@@ -178,7 +178,7 @@
     .card-title { font-size: 14px; font-weight: 600; }
     .card-hint { font-size: 11.5px; color: var(--muted); }
     .chart-box { width: 100%; height: 300px; }
-    .chart-heatmap { width: 100%; height: 270px; }
+    .chart-heatmap { width: 100%; height: 280px; }
 
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid #eef2f7; }
@@ -560,16 +560,20 @@
               return days[p.value[1]] + " " + hours[p.value[0]] + " (UTC)<br/>发帖数：" + fmtInt(p.value[2]);
             }
           },
-          grid: { left: 52, right: 24, top: 14, bottom: 62 },
+          grid: { left: 52, right: 24, top: 14, bottom: 72 },
           xAxis: { type: "category", data: hours, splitArea: { show: false } },
           yAxis: { type: "category", data: days, splitArea: { show: false } },
           visualMap: {
             min: 0,
             max: maxHeat,
-            calculable: true,
+            calculable: false,
             orient: "horizontal",
             left: "center",
-            bottom: 0,
+            bottom: 4,
+            itemWidth: 12,
+            itemHeight: 180,
+            text: ["高 (" + fmtInt(maxHeat) + ")", "低 (0)"],
+            textStyle: { color: "#64748b", fontSize: 11.5 },
             inRange: { color: ["#f1f5f9", "#e0f2fe", "#93c5fd", "#3b82f6", "#1e40af"] }
           },
           series: [{
