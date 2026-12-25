@@ -1,8 +1,8 @@
 # 统一数据应用平台架构设计（轻量 BI 看板 + AI 问数）
 
 > **文档状态**：已定稿（统一归口至 `SlateBI`；MVP 聚焦轻量 BI 看板与 `/mcp` 闭环，AI 问数与数据填报/审批均作为 V2+ 可选演进，不纳入 MVP）  
-> **前序背景**：[architecture-design.md](../architecture-design.md)（轻量级 BI 报表与填报初版）  
-> **相关文档**：[CONTEXT.md](../CONTEXT.md) | [ADR-0001](./adr/0001-hybrid-pi-agent-over-bi-workflow.md) | [ADR-0002](./adr/0002-semantic-as-code-yaml.md) | [ADR-0003](./adr/0003-ast-subquery-wrap-guardrail.md) | [ADR-0004](./adr/0004-v1-no-sandbox-multi-datasource.md) | [ADR-0005](./adr/0005-merge-bi-and-ai-ask-data-gateway.md)
+> **前序背景**：[archive/architecture-design-v0.md](./archive/architecture-design-v0.md)（轻量级 BI 报表与填报初版归档）  
+> **相关文档**：[CONTEXT.md](./CONTEXT.md) | [ADR-0001](./adr/0001-hybrid-pi-agent-over-bi-workflow.md) | [ADR-0002](./adr/0002-semantic-as-code-yaml.md) | [ADR-0003](./adr/0003-ast-subquery-wrap-guardrail.md) | [ADR-0004](./adr/0004-v1-no-sandbox-multi-datasource.md) | [ADR-0005](./adr/0005-merge-bi-and-ai-ask-data-gateway.md) | [ADR-0006](./adr/0006-post-for-dataset-query-apis.md)
 
 ---
 
@@ -160,29 +160,27 @@
 | **前端工作面与模板** | 固定看板/填报：内网实名内部开发定位，`iframe + bi-sdk.js`（可采用 `pages` 子域部署）；**统一本地模板、锁死组件版本、禁用外部 CDN/资源**；上线前配简单静态规则门禁（禁裸 `fetch`/`axios`/`window.parent`/无防抖轮询） |
 | **当前优先级** | **先跑通只读查询底座与 1~2 个真实看板验证**，再接单主题 AI 问数评测，最后补填报与 `admin-web` |
 
-### 8.2 推荐项目目录骨架（`bi-platform/`）
+### 8.2 推荐项目目录骨架（`slate-bi/`）
 
 ```text
-bi-platform/
-├── CONTEXT.md                     # 统一术语表
+slate-bi/
+├── AGENTS.md / CLAUDE.md          # AI Coding Agent 仓库约束（单一真源）
+├── README.md / README.zh-CN.md    # 中英文产品介绍
 ├── docs/
+│   ├── CONTEXT.md                 # 统一术语表
+│   ├── HANDOFF.md                 # 阶段交接与路线
 │   ├── unified-architecture.md    # 本文档
-│   └── adr/                       # 0001~0005 架构决策记录
-├── gateway/                       # 统一 Data Gateway（多方言 + AST Guardrail + 缓存 + 导出 + 填报）
-│   ├── dialects/                  # dm8.py / inceptor.py / pg.py ...
-│   ├── auth_provider.py           # MVP 独立权限表实现（可替换为企业权限中心）
-│   ├── ast_guard.py               # sqlglot AST 校验与内层子查询包裹
-│   ├── dataset_engine.py          # 预编译查询 / 分页 / 排序 / Redis 缓存
-│   ├── writeback_engine.py        # 填报校验 / 暂存 / 审批回调 / MERGE INTO
-│   ├── mcp_server.py              # 可选薄封装：Streamable HTTP /mcp 端点（复用网关与鉴权）
-│   └── excel_exporter.py          # 流式 Excel 导出（防公式注入）
+│   ├── adr/                       # 0001~0006 架构决策记录
+│   └── archive/                   # 历史归档文档
+├── server/                        # 统一后端（FastAPI：数据查询网关 + /mcp + 未来管理 API + static SDK）
+│   ├── slate_server/              # 核心源码（dialects / ast_guard / engine / mcp_endpoint / store ...）
+│   ├── static/                    # slate-sdk.js 与本地锁定版本的 vendor 前端库
+│   ├── tests/                     # 单元测试与 API 测试
+│   └── workspace/                 # 默认工作区（Subject -> Dataset / Board）
 ├── skills/                        # 面向外部 AI Coding 客户端的看板开发规范、模板与护栏
-├── ai-engine/                     # 基于 pi-agent-core 的 AI 问数服务
-│   ├── agent.ts                   # ReAct 循环 + 树状 Session + SSE 流式输出
-│   ├── context_loader.ts          # 精简主题表清单 / Skill 目录 / 时间锚点注入
-│   └── tools/                     # search_meta / load_skill / lookup_dim / run_vqr / run_sql / export_excel
-├── admin-web/                     # 非研发轻量管理 UI（主题 / 语义草稿AI生成 / Dataset / VQR / Skill / Form）
-├── ask-web/                       # 独立轻量 AI 问数 SSE 前端（表格 / ECharts / 溯源 / 点踩）
+├── web/                           # （阶段二）独立管理前端与门户壳（Vue / React）
+└── ai-engine/                     # （阶段三按需）基于 pi-agent-core 的 AI 问数服务
+```
 └── dashboards/                    # 固定看板静态目录（同源 iframe + bi-sdk.js）
 ```
 

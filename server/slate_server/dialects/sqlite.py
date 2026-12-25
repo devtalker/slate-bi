@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from slate_gateway.dialects.base import DialectAdapter, QueryResult, normalize_cell
+from slate_server.dialects.base import DialectAdapter, QueryResult, normalize_cell
 
 
 class SqliteAdapter(DialectAdapter):

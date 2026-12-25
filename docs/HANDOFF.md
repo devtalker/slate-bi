@@ -20,14 +20,14 @@
 | 文件 | 说明 |
 |---|---|
 | [CONTEXT.md](./CONTEXT.md) | 统一领域术语表（Subject / Dataset / Semantic Model / VQR / Form / DialectAdapter / SQL Guardrail 等） |
-| [architecture-design.md](./architecture-design.md) | 初版方案（轻量级 BI 报表与填报背景、痛点、`dashboard.yaml` 示例） |
-| [docs/unified-architecture.md](./docs/unified-architecture.md) | **当前主文档**：合并后架构蓝图、DB Schema 草案、V1 收敛决策、PoC 前置验证清单、分阶段路线 |
-| [docs/adr/0001-hybrid-pi-agent-over-bi-workflow.md](./docs/adr/0001-hybrid-pi-agent-over-bi-workflow.md) | 选用 Pi Agent 混合式架构替代 Smartbi 静态 Workflow |
-| [docs/adr/0002-semantic-as-code-yaml.md](./docs/adr/0002-semantic-as-code-yaml.md) | DB 版本化 JSON/YAML Schema + 面向非研发的轻量 Web 管理 UI |
-| [docs/adr/0003-ast-subquery-wrap-guardrail.md](./docs/adr/0003-ast-subquery-wrap-guardrail.md) | AST 内层子查询包裹守卫（已补充 `sqlglot` 方言限制与 PoC 要求） |
-| [docs/adr/0004-v1-no-sandbox-multi-datasource.md](./docs/adr/0004-v1-no-sandbox-multi-datasource.md) | V1 无计算沙箱、聚焦 1~2 种数据源、暂不考虑多模型切换 |
-| [docs/adr/0005-merge-bi-and-ai-ask-data-gateway.md](./docs/adr/0005-merge-bi-and-ai-ask-data-gateway.md) | 合并 BI 与 AI 问数至统一架构与 Data Gateway |
-| [docs/adr/0006-post-for-dataset-query-apis.md](./docs/adr/0006-post-for-dataset-query-apis.md) | 数据集查询、批量查询与导出接口统一使用 POST + JSON Body |
+| [archive/architecture-design-v0.md](./archive/architecture-design-v0.md) | 初版历史归档方案（含已废弃的早期设想，仅供参考） |
+| [unified-architecture.md](./unified-architecture.md) | **当前主文档**：合并后架构蓝图、DB Schema 草案、V1 收敛决策、PoC 前置验证清单、分阶段路线 |
+| [adr/0001-hybrid-pi-agent-over-bi-workflow.md](./adr/0001-hybrid-pi-agent-over-bi-workflow.md) | 选用 Pi Agent 混合式架构替代 Smartbi 静态 Workflow |
+| [adr/0002-semantic-as-code-yaml.md](./adr/0002-semantic-as-code-yaml.md) | DB 版本化 JSON/YAML Schema + 面向非研发的轻量 Web 管理 UI |
+| [adr/0003-ast-subquery-wrap-guardrail.md](./adr/0003-ast-subquery-wrap-guardrail.md) | AST 内层子查询包裹守卫（已补充 `sqlglot` 方言限制与 PoC 要求） |
+| [adr/0004-v1-no-sandbox-multi-datasource.md](./adr/0004-v1-no-sandbox-multi-datasource.md) | V1 无计算沙箱、聚焦 1~2 种数据源、暂不考虑多模型切换 |
+| [adr/0005-merge-bi-and-ai-ask-data-gateway.md](./adr/0005-merge-bi-and-ai-ask-data-gateway.md) | 合并 BI 与 AI 问数至统一架构与 Data Gateway |
+| [adr/0006-post-for-dataset-query-apis.md](./adr/0006-post-for-dataset-query-apis.md) | 数据集查询、批量查询与导出接口统一使用 POST + JSON Body |
 
 ---
 

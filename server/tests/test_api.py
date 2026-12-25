@@ -6,11 +6,11 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from slate_gateway.auth import LocalAuthProvider, RequestContext
-from slate_gateway.config import Settings
-from slate_gateway.dialects.sqlite import SqliteAdapter
-from slate_gateway.main import create_app
-from slate_gateway.store import BoardSpec, DatasetSpec, SubjectSpec, WorkspaceStore, lint_board_html
+from slate_server.auth import LocalAuthProvider, RequestContext
+from slate_server.config import Settings
+from slate_server.dialects.sqlite import SqliteAdapter
+from slate_server.main import create_app
+from slate_server.store import BoardSpec, DatasetSpec, SubjectSpec, WorkspaceStore, lint_board_html
 
 
 def _build_test_client(tmp_path: Path) -> TestClient:
@@ -168,8 +168,8 @@ def test_admin_wildcard_rls_and_token_revocation(tmp_path: Path) -> None:
 
 def test_board_default_visibility_is_owner_and_adhoc_enforces_allowlist(tmp_path: Path) -> None:
     import asyncio
-    from slate_gateway.ast_guard import GuardrailError
-    from slate_gateway.engine import DatasetEngine
+    from slate_server.ast_guard import GuardrailError
+    from slate_server.engine import DatasetEngine
 
     spec = BoardSpec(code="draft_board", name="Draft")
     assert spec.visibility == "owner"

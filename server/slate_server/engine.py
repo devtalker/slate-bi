@@ -9,12 +9,12 @@ from typing import Any
 
 from openpyxl import Workbook
 
-from slate_gateway.ast_guard import GuardedQuery, guard_and_compile_sql
-from slate_gateway.auth import RequestContext
-from slate_gateway.dialects.base import DialectAdapter, QueryResult
-from slate_gateway.store import AssetStoreError, WorkspaceStore
+from slate_server.ast_guard import GuardedQuery, guard_and_compile_sql
+from slate_server.auth import RequestContext
+from slate_server.dialects.base import DialectAdapter, QueryResult
+from slate_server.store import AssetStoreError, WorkspaceStore
 
-logger = logging.getLogger("slate_gateway.audit")
+logger = logging.getLogger("slate_server.audit")
 
 FORMULA_PREFIXES = ("=", "+", "-", "@")
 

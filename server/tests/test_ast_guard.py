@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from slate_gateway.ast_guard import GuardrailError, guard_and_compile_sql
-from slate_gateway.template_engine import TemplateRenderError, render_sql_template
+from slate_server.ast_guard import GuardrailError, guard_and_compile_sql
+from slate_server.template_engine import TemplateRenderError, render_sql_template
 
 
 def test_template_conditional_blocks_and_params() -> None:
@@ -131,7 +131,7 @@ def test_red_team_forbid_agg_and_select_star() -> None:
 
 
 def test_dm8_custom_dialect_preserves_dayofweek() -> None:
-    from slate_gateway.dialects.dm8 import Dm8Dialect
+    from slate_server.dialects.dm8 import Dm8Dialect
 
     guarded = guard_and_compile_sql(
         "SELECT DAYOFWEEK(TO_DATE(CAST(${p_dt} AS VARCHAR(8)), 'YYYYMMDD')) FROM yxuser.t1",

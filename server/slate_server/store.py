@@ -17,7 +17,7 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from slate_gateway.auth import VisibilityType
+from slate_server.auth import VisibilityType
 
 SAFE_CODE_RE = re.compile(r"^[a-z][a-z0-9_-]{1,63}$")
 SCRIPT_BLOCK_RE = re.compile(r"<script\b[^>]*>(.*?)</script>", re.IGNORECASE | re.DOTALL)

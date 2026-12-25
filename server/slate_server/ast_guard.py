@@ -21,7 +21,7 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.dialects.dialect import Dialect
 
-from slate_gateway.template_engine import render_sql_template
+from slate_server.template_engine import render_sql_template
 
 PlaceholderStyle = Literal["qmark", "pyformat"]
 DialectRef = str | type[Dialect]

@@ -13,14 +13,14 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from slate_gateway.ast_guard import GuardrailError
-from slate_gateway.auth import AuthError, AuthProvider, LocalAuthProvider, RequestContext
-from slate_gateway.config import Settings, get_settings
-from slate_gateway.dialects import DialectAdapter, Dm8Adapter, InceptorAdapter, SqliteAdapter
-from slate_gateway.engine import DatasetEngine
-from slate_gateway.mcp_endpoint import mount_slate_mcp
-from slate_gateway.store import AssetStoreError, WorkspaceStore
-from slate_gateway.template_engine import TemplateRenderError
+from slate_server.ast_guard import GuardrailError
+from slate_server.auth import AuthError, AuthProvider, LocalAuthProvider, RequestContext
+from slate_server.config import Settings, get_settings
+from slate_server.dialects import DialectAdapter, Dm8Adapter, InceptorAdapter, SqliteAdapter
+from slate_server.engine import DatasetEngine
+from slate_server.mcp_endpoint import mount_slate_mcp
+from slate_server.store import AssetStoreError, WorkspaceStore
+from slate_server.template_engine import TemplateRenderError
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 

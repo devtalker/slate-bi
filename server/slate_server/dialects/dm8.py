@@ -9,7 +9,7 @@ from typing import Any
 from sqlglot import exp
 from sqlglot.dialects.oracle import Oracle
 
-from slate_gateway.dialects.base import DialectAdapter, QueryResult, normalize_cell
+from slate_server.dialects.base import DialectAdapter, QueryResult, normalize_cell
 
 
 class Dm8Dialect(Oracle):

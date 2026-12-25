@@ -11,7 +11,7 @@ from datetime import date, datetime, time as dt_time
 from decimal import Decimal
 from typing import Any
 
-from slate_gateway.ast_guard import DialectRef, PlaceholderStyle
+from slate_server.ast_guard import DialectRef, PlaceholderStyle
 
 
 @dataclass(frozen=True)

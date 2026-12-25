@@ -16,9 +16,9 @@ from mcp.server.mcpserver import Context, MCPServer
 from starlette.routing import Route
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from slate_gateway.auth import AuthProvider, RequestContext
-from slate_gateway.engine import DatasetEngine
-from slate_gateway.store import BoardSpec, DatasetSpec
+from slate_server.auth import AuthProvider, RequestContext
+from slate_server.engine import DatasetEngine
+from slate_server.store import BoardSpec, DatasetSpec
 
 MCP_PATH = "/mcp"
 
