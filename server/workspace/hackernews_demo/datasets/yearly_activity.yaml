@@ -1,0 +1,13 @@
+id: yearly_activity
+name: 历年发帖与评论活跃趋势
+sql: |
+  SELECT
+    toYear(time) AS year,
+    countIf(type = 'story') AS stories,
+    countIf(type = 'comment') AS comments,
+    uniq(by) AS authors
+  FROM hackernews
+  WHERE toYear(time) >= 2015 AND toYear(time) <= 2023
+  GROUP BY year
+  ORDER BY year ASC
+params: []

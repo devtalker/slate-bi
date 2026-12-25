@@ -1,0 +1,27 @@
+id: top_stories
+name: 年度高分热门帖子 Top 30
+sql: |
+  SELECT
+    id,
+    title,
+    by AS author,
+    score,
+    descendants AS comments,
+    domainWithoutWWW(url) AS domain,
+    toString(time) AS published_at
+  FROM hackernews
+  WHERE type = 'story'
+    AND toYear(time) = ${p_year}
+    AND title != ''
+  ORDER BY score DESC
+  LIMIT 30
+params:
+  - p_year
+export_columns:
+  id: ID
+  title: 标题
+  author: 作者
+  score: 得分
+  comments: 评论数
+  domain: 来源域名
+  published_at: 发布时间

@@ -1,0 +1,12 @@
+code: sales_overview
+name: 经营销售总览
+description: 零配置离线 SQLite 示例看板：支持月份与大区联动筛选、月度达成趋势、区域与产品线分布及订单明细导出。
+owner_id: dev_admin
+visibility: authenticated
+allowlist: []
+datasets:
+  - filter_options
+  - kpi_summary
+  - monthly_trend
+  - region_product_mix
+  - order_details

@@ -1,0 +1,18 @@
+id: top_domains
+name: 热门分享站点 Top 12
+sql: |
+  SELECT
+    domainWithoutWWW(url) AS domain,
+    count() AS story_count,
+    sum(score) AS total_score,
+    round(avg(score), 1) AS avg_score
+  FROM hackernews
+  WHERE type = 'story'
+    AND toYear(time) = ${p_year}
+    AND url != ''
+  GROUP BY domain
+  HAVING domain != ''
+  ORDER BY total_score DESC
+  LIMIT 12
+params:
+  - p_year

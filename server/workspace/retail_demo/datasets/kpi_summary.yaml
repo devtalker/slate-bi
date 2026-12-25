@@ -1,0 +1,32 @@
+id: kpi_summary
+name: 核心经营指标汇总
+sql: |
+  WITH order_agg AS (
+    SELECT
+      ROUND(SUM(revenue), 2) AS total_revenue,
+      ROUND(SUM(gross_profit), 2) AS total_profit,
+      COUNT(1) AS order_count,
+      SUM(units) AS total_units
+    FROM sales_orders
+    WHERE {[ biz_month = '${p_month}' ]}
+      AND {[ region_code = '${p_region}' ]}
+  ),
+  target_agg AS (
+    SELECT ROUND(SUM(target_revenue), 2) AS target_revenue
+    FROM regional_targets
+    WHERE {[ biz_month = '${p_month}' ]}
+      AND {[ region_code = '${p_region}' ]}
+  )
+  SELECT
+    o.total_revenue,
+    o.total_profit,
+    o.order_count,
+    o.total_units,
+    t.target_revenue,
+    CASE WHEN o.total_revenue > 0 THEN ROUND(o.total_profit * 100.0 / o.total_revenue, 1) ELSE 0 END AS margin_pct,
+    CASE WHEN t.target_revenue > 0 THEN ROUND(o.total_revenue * 100.0 / t.target_revenue, 1) ELSE 0 END AS achievement_pct
+  FROM order_agg o
+  CROSS JOIN target_agg t
+params:
+  - p_month
+  - p_region

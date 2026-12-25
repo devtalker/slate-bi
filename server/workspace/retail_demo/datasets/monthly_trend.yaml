@@ -1,0 +1,31 @@
+id: monthly_trend
+name: 月度营收与目标达成趋势
+sql: |
+  WITH rev AS (
+    SELECT
+      biz_month,
+      ROUND(SUM(revenue), 2) AS revenue,
+      ROUND(SUM(gross_profit), 2) AS gross_profit
+    FROM sales_orders
+    WHERE {[ region_code = '${p_region}' ]}
+    GROUP BY biz_month
+  ),
+  tgt AS (
+    SELECT
+      biz_month,
+      ROUND(SUM(target_revenue), 2) AS target_revenue
+    FROM regional_targets
+    WHERE {[ region_code = '${p_region}' ]}
+    GROUP BY biz_month
+  )
+  SELECT
+    r.biz_month,
+    r.revenue,
+    r.gross_profit,
+    t.target_revenue,
+    CASE WHEN t.target_revenue > 0 THEN ROUND(r.revenue * 100.0 / t.target_revenue, 1) ELSE 0 END AS achievement_pct
+  FROM rev r
+  LEFT JOIN tgt t ON r.biz_month = t.biz_month
+  ORDER BY r.biz_month ASC
+params:
+  - p_region

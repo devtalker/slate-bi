@@ -23,7 +23,7 @@ from sqlglot.dialects.dialect import Dialect
 
 from slate_server.template_engine import render_sql_template
 
-PlaceholderStyle = Literal["qmark", "pyformat"]
+PlaceholderStyle = Literal["qmark", "pyformat", "clickhouse"]
 DialectRef = str | type[Dialect]
 
 IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -111,6 +111,16 @@ def _enforce_row_limit(tree: exp.Expression, max_rows: int) -> exp.Expression:
     return tree
 
 
+def _clickhouse_param_type(value: Any) -> str:
+    if isinstance(value, bool):
+        return "UInt8"
+    if isinstance(value, int):
+        return "Int64"
+    if isinstance(value, float):
+        return "Float64"
+    return "String"
+
+
 def _bind_sentinels(
     sql: str, token_map: dict[str, Any], placeholder_style: PlaceholderStyle
 ) -> tuple[str, list[Any]]:
@@ -121,11 +131,15 @@ def _bind_sentinels(
         sentinel = match.group(1)
         if sentinel not in token_map:
             raise GuardrailError(f"Unknown parameter sentinel: {sentinel}")
-        bound_values.append(token_map[sentinel])
+        val = token_map[sentinel]
+        idx = len(bound_values)
+        bound_values.append(val)
         if placeholder_style == "qmark":
             return "?"
         if placeholder_style == "pyformat":
             return "%s"
+        if placeholder_style == "clickhouse":
+            return f"{{p{idx}:{_clickhouse_param_type(val)}}}"
         raise GuardrailError(f"Unsupported placeholder style: {placeholder_style}")
 
     final_sql = SENTINEL_RE.sub(_sub, sql)

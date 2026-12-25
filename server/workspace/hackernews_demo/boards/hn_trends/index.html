@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HackerNews 趋势分析 — SlateBI ClickHouse Demo</title>
+  <script src="/static/slate-sdk.js"></script>
+  <script src="/static/vendor/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #ea580c;
+      --blue: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 24px 36px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .title-wrap h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .title-wrap .sub { margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      background: #ffedd5;
+      color: #c2410c;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    .controls { display: flex; align-items: center; gap: 10px; }
+    .controls label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    select, button {
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 0 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+    button.primary:hover { background: #c2410c; }
+    .error-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 13px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .kpi-value { font-size: 26px; font-weight: 700; }
+    .kpi-sub { margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .card-title { font-size: 14px; font-weight: 600; }
+    .card-meta { font-size: 12px; color: var(--muted); }
+    .chart-box { width: 100%; height: 310px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eef2f7; }
+    th { background: #f8fafc; color: #475569; font-weight: 600; font-size: 12px; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .domain-pill {
+      display: inline-block;
+      background: #f1f5f9;
+      color: #334155;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title-wrap">
+      <h1>HackerNews 社区趋势分析 <span class="badge">ClickHouse Play · 37M+ 行</span></h1>
+      <div class="sub">直连公开只读 ClickHouse HTTP 接口 · 全程经 SlateBI sqlglot AST 守卫与服务端参数绑定</div>
+    </div>
+    <div class="controls">
+      <label>分析年份
+        <select id="yearSelect">
+          <option value="2023">2023（截至 8 月）</option>
+          <option value="2022" selected>2022</option>
+          <option value="2021">2021</option>
+          <option value="2020">2020</option>
+          <option value="2019">2019</option>
+          <option value="2018">2018</option>
+          <option value="2017">2017</option>
+          <option value="2016">2016</option>
+          <option value="2015">2015</option>
+        </select>
+      </label>
+      <button id="exportBtn" class="primary">导出 Top 30 Excel</button>
+    </div>
+  </div>
+
+  <div id="errorBanner" class="error-banner"></div>
+
+  <div class="kpi-grid">
+    <div class="card">
+      <div class="kpi-label">年度发帖量（Stories）</div>
+      <div class="kpi-value" id="kpiStories">--</div>
+      <div class="kpi-sub" id="kpiLatency">查询耗时 -- ms</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">年度评论量（Comments）</div>
+      <div class="kpi-value" id="kpiComments">--</div>
+      <div class="kpi-sub">社区互动讨论规模</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">年度活跃作者数</div>
+      <div class="kpi-value" id="kpiAuthors">--</div>
+      <div class="kpi-sub">去重发帖与评论用户</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">有效帖子平均得分</div>
+      <div class="kpi-value" id="kpiAvgScore">--</div>
+      <div class="kpi-sub">仅统计 score &gt; 0 的 Story</div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">2015–2023 年度发帖与评论规模趋势</div>
+        <div class="card-meta">实时聚合全表</div>
+      </div>
+      <div id="activityChart" class="chart-box"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">年度热门分享站点 Top 12（按总得分）</div>
+        <div class="card-meta" id="domainMeta">--</div>
+      </div>
+      <div id="domainChart" class="chart-box"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">年度高分热门帖子 Top 30</div>
+      <div class="card-meta" id="storyMeta">加载中...</div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:44px;">#</th>
+            <th>标题</th>
+            <th style="width:130px;">来源域名</th>
+            <th style="width:110px;">作者</th>
+            <th class="num" style="width:80px;">得分</th>
+            <th class="num" style="width:80px;">评论</th>
+            <th style="width:155px;">发布时间</th>
+          </tr>
+        </thead>
+        <tbody id="storyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    slate.configure({ subject: "hackernews_demo" });
+    slate.autoResize();
+
+    var activityChart = echarts.init(document.getElementById("activityChart"));
+    var domainChart = echarts.init(document.getElementById("domainChart"));
+
+    function fmtInt(v) {
+      var n = Number(v || 0);
+      return isNaN(n) ? "--" : Math.round(n).toLocaleString("zh-CN");
+    }
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function showError(msg) {
+      var el = document.getElementById("errorBanner");
+      if (!msg) { el.style.display = "none"; return; }
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    async function refreshBoard() {
+      showError("");
+      var year = Number(document.getElementById("yearSelect").value);
+      document.getElementById("domainMeta").textContent = year + " 年";
+      document.getElementById("storyMeta").textContent = "正在查询 ClickHouse Play (" + year + " 年)...";
+
+      try {
+        var batch = await slate.batchQuery([
+          { key: "kpi", dataset_id: "kpi_summary", params: { p_year: year } },
+          { key: "yearly", dataset_id: "yearly_activity", params: {} },
+          { key: "domains", dataset_id: "top_domains", params: { p_year: year } },
+          { key: "stories", dataset_id: "top_stories", params: { p_year: year } }
+        ]);
+
+        var kpi = (batch.kpi.rows && batch.kpi.rows[0]) || {};
+        document.getElementById("kpiStories").textContent = fmtInt(kpi.story_count);
+        document.getElementById("kpiComments").textContent = fmtInt(kpi.comment_count);
+        document.getElementById("kpiAuthors").textContent = fmtInt(kpi.active_authors);
+        document.getElementById("kpiAvgScore").textContent = Number(kpi.avg_story_score || 0).toFixed(1);
+        document.getElementById("kpiLatency").textContent = "ClickHouse 实时查询耗时 " + (batch.kpi.elapsed_ms || 0) + " ms";
+
+        var yRows = batch.yearly.rows || [];
+        activityChart.setOption({
+          tooltip: { trigger: "axis" },
+          legend: { top: 0, left: "center" },
+          grid: { left: 56, right: 56, top: 44, bottom: 28 },
+          xAxis: { type: "category", data: yRows.map(function (r) { return String(r.year); }) },
+          yAxis: [
+            { type: "value", name: "评论(万)" },
+            { type: "value", name: "发帖(万)" }
+          ],
+          series: [
+            {
+              name: "评论数(万)",
+              type: "bar",
+              barMaxWidth: 26,
+              itemStyle: { color: "#fdba74", borderRadius: [4, 4, 0, 0] },
+              data: yRows.map(function (r) { return Number((Number(r.comments || 0) / 10000).toFixed(1)); })
+            },
+            {
+              name: "发帖数(万)",
+              type: "line",
+              yAxisIndex: 1,
+              smooth: true,
+              itemStyle: { color: "#ea580c" },
+              data: yRows.map(function (r) { return Number((Number(r.stories || 0) / 10000).toFixed(1)); })
+            }
+          ]
+        }, true);
+
+        var dRows = (batch.domains.rows || []).slice().reverse();
+        domainChart.setOption({
+          tooltip: { trigger: "axis" },
+          grid: { left: 132, right: 24, top: 14, bottom: 24 },
+          xAxis: {
+            type: "value",
+            splitNumber: 4,
+            axisLabel: { formatter: function (v) { return v >= 1000 ? Math.round(v / 1000) + "k" : String(v); } }
+          },
+          yAxis: { type: "category", data: dRows.map(function (r) { return r.domain; }) },
+          series: [{
+            name: "累计得分",
+            type: "bar",
+            barMaxWidth: 16,
+            itemStyle: { color: "#2563eb", borderRadius: [0, 4, 4, 0] },
+            data: dRows.map(function (r) { return Number(r.total_score || 0); })
+          }]
+        }, true);
+
+        var sRows = batch.stories.rows || [];
+        document.getElementById("storyBody").innerHTML = sRows.map(function (r, i) {
+          return "<tr>" +
+            "<td>" + (i + 1) + "</td>" +
+            "<td>" + esc(r.title) + "</td>" +
+            '<td><span class="domain-pill">' + esc(r.domain || "news.ycombinator.com") + "</span></td>" +
+            "<td>" + esc(r.author) + "</td>" +
+            '<td class="num"><strong>' + fmtInt(r.score) + "</strong></td>" +
+            '<td class="num">' + fmtInt(r.comments) + "</td>" +
+            "<td>" + esc(r.published_at) + "</td>" +
+          "</tr>";
+        }).join("");
+        document.getElementById("storyMeta").textContent = year + " 年 Top " + sRows.length + "（查询耗时 " + (batch.stories.elapsed_ms || 0) + " ms）";
+      } catch (err) {
+        showError("ClickHouse Play 查询失败（如处于离线环境请切换至本地 SQLite Demo）：" + (err && err.message ? err.message : String(err)));
+      }
+    }
+
+    document.getElementById("yearSelect").addEventListener("change", refreshBoard);
+    document.getElementById("exportBtn").addEventListener("click", function () {
+      var year = Number(document.getElementById("yearSelect").value);
+      slate.exportExcel("top_stories", { p_year: year }, "hackernews_top30_" + year + ".xlsx").catch(function (err) {
+        showError("导出失败：" + (err && err.message ? err.message : String(err)));
+      });
+    });
+    window.addEventListener("resize", function () {
+      activityChart.resize();
+      domainChart.resize();
+    });
+
+    refreshBoard();
+  </script>
+</body>
+</html>

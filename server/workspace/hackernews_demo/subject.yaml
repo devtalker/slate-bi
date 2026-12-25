@@ -1,0 +1,6 @@
+code: hackernews_demo
+name: HackerNews 趋势分析（ClickHouse 公共大数据集）
+description: 直连 ClickHouse Play 公开只读实例（3700 万+ 真实记录），展示 SlateBI 对亿级/千万级 OLAP 引擎的参数化查询与可视化能力。
+datasource: clickhouse_play
+allowed_tables:
+  - hackernews

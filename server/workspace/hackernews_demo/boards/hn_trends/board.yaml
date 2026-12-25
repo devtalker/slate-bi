@@ -1,0 +1,11 @@
+code: hn_trends
+name: HackerNews 趋势分析
+description: 基于 ClickHouse Play 公开大数据集（3700 万+ 记录）的实时 OLAP 趋势看板。
+owner_id: dev_admin
+visibility: authenticated
+allowlist: []
+datasets:
+  - kpi_summary
+  - yearly_activity
+  - top_domains
+  - top_stories

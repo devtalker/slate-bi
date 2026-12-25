@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>经营销售总览 — SlateBI Demo</title>
+  <script src="/static/slate-sdk.js"></script>
+  <script src="/static/vendor/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --border: #e5e9f2;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --accent: #0ea5e9;
+      --success: #059669;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 24px 36px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: .2px;
+    }
+    .title-wrap .sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .controls label {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    select, button {
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 0 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 500;
+    }
+    button.primary:hover { background: #1d4ed8; }
+    .error-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 13px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .kpi-value { font-size: 26px; font-weight: 700; letter-spacing: -.3px; }
+    .kpi-sub { margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .kpi-sub strong { color: var(--success); }
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .charts-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .card-title { font-size: 14px; font-weight: 600; }
+    .card-meta { font-size: 12px; color: var(--muted); }
+    .chart-box { width: 100%; height: 290px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #eef2f7;
+    }
+    th {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tbody tr:hover { background: #f8fafc; }
+    .pager {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pager-btns { display: flex; gap: 8px; }
+    .pager button { height: 30px; padding: 0 10px; font-size: 12px; }
+    .pager button:disabled { opacity: .45; cursor: not-allowed; }
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-row, .charts-row-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title-wrap">
+      <h1>经营销售总览 <span class="badge">离线 SQLite Demo</span></h1>
+      <div class="sub">SlateBI 零配置内置示例库 · 支持多维联动筛选、图表明细与 Excel 一键导出</div>
+    </div>
+    <div class="controls">
+      <label>月份
+        <select id="monthSelect"><option value="">全年（2026）</option></select>
+      </label>
+      <label>大区
+        <select id="regionSelect"><option value="">全部大区</option></select>
+      </label>
+      <button id="exportBtn" class="primary">导出明细 Excel</button>
+    </div>
+  </div>
+
+  <div id="errorBanner" class="error-banner"></div>
+
+  <div class="kpi-grid">
+    <div class="card">
+      <div class="kpi-label">总营收（万元）</div>
+      <div class="kpi-value" id="kpiRev">--</div>
+      <div class="kpi-sub">目标 <span id="kpiTarget">--</span> 万元</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">目标达成率</div>
+      <div class="kpi-value" id="kpiAch">--</div>
+      <div class="kpi-sub">当前筛选口径达成进度</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">总毛利（万元）</div>
+      <div class="kpi-value" id="kpiProfit">--</div>
+      <div class="kpi-sub">综合毛利率 <strong id="kpiMargin">--</strong></div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">成交订单数</div>
+      <div class="kpi-value" id="kpiOrders">--</div>
+      <div class="kpi-sub">累计交付数量 <span id="kpiUnits">--</span> 套</div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">2026 月度营收、目标与达成率趋势</div>
+        <div class="card-meta" id="trendMeta">单位：万元</div>
+      </div>
+      <div id="trendChart" class="chart-box"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">产品线营收占比</div>
+        <div class="card-meta">按当前筛选口径</div>
+      </div>
+      <div id="productChart" class="chart-box"></div>
+    </div>
+  </div>
+
+  <div class="charts-row-2">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">各大区营收与毛利对比</div>
+        <div class="card-meta">单位：万元</div>
+      </div>
+      <div id="regionChart" class="chart-box"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">产品线毛利率排行</div>
+        <div class="card-meta">单位：%</div>
+      </div>
+      <div id="marginChart" class="chart-box"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">销售订单明细</div>
+      <div class="card-meta" id="detailMeta">加载中...</div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>订单编号</th>
+            <th>下单日期</th>
+            <th>销售大区</th>
+            <th>产品线</th>
+            <th>销售渠道</th>
+            <th>客户名称</th>
+            <th class="num">数量</th>
+            <th class="num">营收(万元)</th>
+            <th class="num">毛利(万元)</th>
+          </tr>
+        </thead>
+        <tbody id="detailBody"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span id="pagerInfo">--</span>
+      <div class="pager-btns">
+        <button id="prevBtn">上一页</button>
+        <button id="nextBtn">下一页</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    slate.configure({ subject: "retail_demo" });
+    slate.autoResize();
+
+    var trendChart = echarts.init(document.getElementById("trendChart"));
+    var productChart = echarts.init(document.getElementById("productChart"));
+    var regionChart = echarts.init(document.getElementById("regionChart"));
+    var marginChart = echarts.init(document.getElementById("marginChart"));
+
+    var allOrders = [];
+    var currentPage = 1;
+    var pageSize = 12;
+
+    function fmt(v, digits) {
+      var n = Number(v || 0);
+      return isNaN(n) ? "--" : n.toLocaleString("zh-CN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+
+    function showError(msg) {
+      var el = document.getElementById("errorBanner");
+      if (!msg) { el.style.display = "none"; return; }
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function getFilters() {
+      var p = {};
+      var m = document.getElementById("monthSelect").value;
+      var r = document.getElementById("regionSelect").value;
+      if (m) p.p_month = m;
+      if (r) p.p_region = r;
+      return p;
+    }
+
+    function renderTable() {
+      var total = allOrders.length;
+      var totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      var start = (currentPage - 1) * pageSize;
+      var slice = allOrders.slice(start, start + pageSize);
+
+      var tbody = document.getElementById("detailBody");
+      if (!slice.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:24px;">暂无匹配订单</td></tr>';
+      } else {
+        tbody.innerHTML = slice.map(function (r) {
+          return "<tr>" +
+            "<td>" + r.order_id + "</td>" +
+            "<td>" + r.order_date + "</td>" +
+            "<td>" + r.region_name + "</td>" +
+            "<td>" + r.product_line + "</td>" +
+            "<td>" + r.channel + "</td>" +
+            "<td>" + r.customer_name + "</td>" +
+            '<td class="num">' + fmt(r.units, 0) + "</td>" +
+            '<td class="num">' + fmt(r.revenue, 2) + "</td>" +
+            '<td class="num">' + fmt(r.gross_profit, 2) + "</td>" +
+          "</tr>";
+        }).join("");
+      }
+      document.getElementById("detailMeta").textContent = "共 " + total + " 条订单";
+      document.getElementById("pagerInfo").textContent = "第 " + currentPage + " / " + totalPages + " 页";
+      document.getElementById("prevBtn").disabled = currentPage <= 1;
+      document.getElementById("nextBtn").disabled = currentPage >= totalPages;
+    }
+
+    async function loadFilters() {
+      var res = await slate.query("filter_options", {});
+      var months = [];
+      var regions = {};
+      (res.rows || []).forEach(function (row) {
+        if (months.indexOf(row.biz_month) === -1) months.push(row.biz_month);
+        regions[row.region_code] = row.region_name;
+      });
+      var mSel = document.getElementById("monthSelect");
+      months.forEach(function (m) {
+        var opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m;
+        mSel.appendChild(opt);
+      });
+      var rSel = document.getElementById("regionSelect");
+      Object.keys(regions).sort().forEach(function (code) {
+        var opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = regions[code];
+        rSel.appendChild(opt);
+      });
+    }
+
+    async function refreshBoard() {
+      showError("");
+      var params = getFilters();
+      var trendParams = params.p_region ? { p_region: params.p_region } : {};
+      try {
+        var batch = await slate.batchQuery([
+          { key: "kpi", dataset_id: "kpi_summary", params: params },
+          { key: "trend", dataset_id: "monthly_trend", params: trendParams },
+          { key: "mix", dataset_id: "region_product_mix", params: params },
+          { key: "details", dataset_id: "order_details", params: params }
+        ]);
+
+        var kpi = (batch.kpi.rows && batch.kpi.rows[0]) || {};
+        document.getElementById("kpiRev").textContent = fmt(kpi.total_revenue, 2);
+        document.getElementById("kpiTarget").textContent = fmt(kpi.target_revenue, 2);
+        document.getElementById("kpiAch").textContent = fmt(kpi.achievement_pct, 1) + "%";
+        document.getElementById("kpiProfit").textContent = fmt(kpi.total_profit, 2);
+        document.getElementById("kpiMargin").textContent = fmt(kpi.margin_pct, 1) + "%";
+        document.getElementById("kpiOrders").textContent = fmt(kpi.order_count, 0);
+        document.getElementById("kpiUnits").textContent = fmt(kpi.total_units, 0);
+
+        var tRows = batch.trend.rows || [];
+        trendChart.setOption({
+          tooltip: { trigger: "axis" },
+          legend: { top: 0, right: 0 },
+          grid: { left: 48, right: 48, top: 36, bottom: 28 },
+          xAxis: { type: "category", data: tRows.map(function (r) { return r.biz_month.slice(5) + "月"; }) },
+          yAxis: [
+            { type: "value", name: "万元" },
+            { type: "value", name: "%", min: 60, max: 130 }
+          ],
+          series: [
+            { name: "实际营收", type: "bar", barMaxWidth: 22, itemStyle: { color: "#2563eb", borderRadius: [4, 4, 0, 0] }, data: tRows.map(function (r) { return r.revenue; }) },
+            { name: "目标营收", type: "bar", barMaxWidth: 22, itemStyle: { color: "#cbd5e1", borderRadius: [4, 4, 0, 0] }, data: tRows.map(function (r) { return r.target_revenue; }) },
+            { name: "达成率", type: "line", yAxisIndex: 1, smooth: true, itemStyle: { color: "#059669" }, data: tRows.map(function (r) { return r.achievement_pct; }) }
+          ]
+        }, true);
+
+        var mixRows = batch.mix.rows || [];
+        var byProd = {};
+        var byRegion = {};
+        mixRows.forEach(function (r) {
+          if (!byProd[r.product_line]) byProd[r.product_line] = { rev: 0, profit: 0 };
+          byProd[r.product_line].rev += Number(r.revenue || 0);
+          byProd[r.product_line].profit += Number(r.gross_profit || 0);
+          if (!byRegion[r.region_name]) byRegion[r.region_name] = { rev: 0, profit: 0 };
+          byRegion[r.region_name].rev += Number(r.revenue || 0);
+          byRegion[r.region_name].profit += Number(r.gross_profit || 0);
+        });
+
+        var prodNames = Object.keys(byProd);
+        productChart.setOption({
+          tooltip: { trigger: "item", formatter: "{b}: {c} 万元 ({d}%)" },
+          legend: { bottom: 0 },
+          color: ["#2563eb", "#0ea5e9", "#6366f1", "#14b8a6"],
+          series: [{
+            type: "pie",
+            radius: ["45%", "72%"],
+            center: ["50%", "44%"],
+            label: { formatter: "{b}\n{d}%" },
+            data: prodNames.map(function (n) { return { name: n, value: Number(byProd[n].rev.toFixed(2)) }; })
+          }]
+        }, true);
+
+        var regNames = Object.keys(byRegion);
+        regionChart.setOption({
+          tooltip: { trigger: "axis" },
+          legend: { top: 0, right: 0 },
+          grid: { left: 48, right: 16, top: 36, bottom: 28 },
+          xAxis: { type: "category", data: regNames },
+          yAxis: { type: "value" },
+          series: [
+            { name: "营收", type: "bar", barMaxWidth: 28, itemStyle: { color: "#2563eb", borderRadius: [4, 4, 0, 0] }, data: regNames.map(function (n) { return Number(byRegion[n].rev.toFixed(2)); }) },
+            { name: "毛利", type: "bar", barMaxWidth: 28, itemStyle: { color: "#0ea5e9", borderRadius: [4, 4, 0, 0] }, data: regNames.map(function (n) { return Number(byRegion[n].profit.toFixed(2)); }) }
+          ]
+        }, true);
+
+        var marginList = prodNames.map(function (n) {
+          var m = byProd[n].rev > 0 ? (byProd[n].profit * 100 / byProd[n].rev) : 0;
+          return { name: n, value: Number(m.toFixed(1)) };
+        }).sort(function (a, b) { return a.value - b.value; });
+
+        marginChart.setOption({
+          tooltip: { trigger: "axis", formatter: "{b}: {c}%" },
+          grid: { left: 82, right: 28, top: 20, bottom: 24 },
+          xAxis: { type: "value", max: 100 },
+          yAxis: { type: "category", data: marginList.map(function (x) { return x.name; }) },
+          series: [{
+            type: "bar",
+            barMaxWidth: 22,
+            itemStyle: { color: "#059669", borderRadius: [0, 4, 4, 0] },
+            label: { show: true, position: "right", formatter: "{c}%" },
+            data: marginList.map(function (x) { return x.value; })
+          }]
+        }, true);
+
+        allOrders = batch.details.rows || [];
+        currentPage = 1;
+        renderTable();
+      } catch (err) {
+        showError("数据加载失败：" + (err && err.message ? err.message : String(err)));
+      }
+    }
+
+    document.getElementById("monthSelect").addEventListener("change", refreshBoard);
+    document.getElementById("regionSelect").addEventListener("change", refreshBoard);
+    document.getElementById("prevBtn").addEventListener("click", function () { if (currentPage > 1) { currentPage--; renderTable(); } });
+    document.getElementById("nextBtn").addEventListener("click", function () { currentPage++; renderTable(); });
+    document.getElementById("exportBtn").addEventListener("click", function () {
+      slate.exportExcel("order_details", getFilters(), "sales_orders_demo.xlsx").catch(function (err) {
+        showError("导出失败：" + (err && err.message ? err.message : String(err)));
+      });
+    });
+    window.addEventListener("resize", function () {
+      trendChart.resize();
+      productChart.resize();
+      regionChart.resize();
+      marginChart.resize();
+    });
+
+    loadFilters().then(refreshBoard).catch(function (err) {
+      showError("初始化筛选器失败：" + (err && err.message ? err.message : String(err)));
+    });
+  </script>
+</body>
+</html>

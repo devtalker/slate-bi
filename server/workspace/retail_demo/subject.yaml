@@ -1,0 +1,7 @@
+code: retail_demo
+name: 经营销售分析（离线 SQLite Demo）
+description: 零配置本地 SQLite 示例主题，断网即可体验 SlateBI 的筛选、图表、明细分页与 Excel 导出。
+datasource: demo_sqlite
+allowed_tables:
+  - sales_orders
+  - regional_targets

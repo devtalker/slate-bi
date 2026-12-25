@@ -1,0 +1,7 @@
+id: filter_options
+name: 筛选器选项
+sql: |
+  SELECT DISTINCT biz_month, region_code, region_name
+  FROM sales_orders
+  ORDER BY biz_month DESC, region_code ASC
+params: []

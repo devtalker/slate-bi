@@ -16,7 +16,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from slate_server.ast_guard import GuardrailError
 from slate_server.auth import AuthError, AuthProvider, LocalAuthProvider, RequestContext
 from slate_server.config import Settings, get_settings
-from slate_server.dialects import DialectAdapter, Dm8Adapter, InceptorAdapter, SqliteAdapter
+from slate_server.demo_seed import create_demo_sqlite_adapter
+from slate_server.dialects import (
+    ClickHouseHttpAdapter,
+    DialectAdapter,
+    Dm8Adapter,
+    InceptorAdapter,
+    SqliteAdapter,
+)
 from slate_server.engine import DatasetEngine
 from slate_server.mcp_endpoint import mount_slate_mcp
 from slate_server.store import AssetStoreError, WorkspaceStore
@@ -80,8 +87,19 @@ def build_default_adapters(settings: Settings) -> dict[str, DialectAdapter]:
             password=settings.inceptor_password,
             max_concurrency=settings.slate_max_concurrency,
         )
-    # Fallback local SQLite adapter for demos/tests when no warehouse is configured
-    adapters.setdefault("demo_sqlite", SqliteAdapter(":memory:"))
+    if settings.clickhouse_http_enabled and settings.clickhouse_http_url:
+        adapters["clickhouse_play"] = ClickHouseHttpAdapter(
+            base_url=settings.clickhouse_http_url,
+            username=settings.clickhouse_http_user,
+            password=settings.clickhouse_http_password,
+            database=settings.clickhouse_http_database,
+            max_concurrency=settings.slate_max_concurrency,
+        )
+    # Zero-config local SQLite adapter pre-seeded with offline demo sales data
+    adapters.setdefault(
+        "demo_sqlite",
+        create_demo_sqlite_adapter(max_concurrency=settings.slate_max_concurrency),
+    )
     return adapters
 
 

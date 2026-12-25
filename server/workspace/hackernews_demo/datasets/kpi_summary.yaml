@@ -1,0 +1,12 @@
+id: kpi_summary
+name: 年度社区核心指标
+sql: |
+  SELECT
+    countIf(type = 'story') AS story_count,
+    countIf(type = 'comment') AS comment_count,
+    uniq(by) AS active_authors,
+    round(avgIf(score, type = 'story' AND score > 0), 1) AS avg_story_score
+  FROM hackernews
+  WHERE toYear(time) = ${p_year}
+params:
+  - p_year

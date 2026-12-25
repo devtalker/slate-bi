@@ -38,6 +38,13 @@ class Settings(BaseSettings):
     inceptor_user: str = ""
     inceptor_password: str = ""
 
+    # ClickHouse HTTP (defaults to public ClickHouse Play read-only demo)
+    clickhouse_http_enabled: bool = True
+    clickhouse_http_url: str = "https://play.clickhouse.com/"
+    clickhouse_http_user: str = "play"
+    clickhouse_http_password: str = ""
+    clickhouse_http_database: str = "default"
+
     @property
     def workspace_path(self) -> Path:
         return Path(self.slate_workspace_dir).resolve()

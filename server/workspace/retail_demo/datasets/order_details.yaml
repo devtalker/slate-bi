@@ -1,0 +1,31 @@
+id: order_details
+name: 销售订单明细
+sql: |
+  SELECT
+    order_id,
+    order_date,
+    region_name,
+    product_line,
+    channel,
+    customer_name,
+    units,
+    revenue,
+    gross_profit
+  FROM sales_orders
+  WHERE {[ biz_month = '${p_month}' ]}
+    AND {[ region_code = '${p_region}' ]}
+  ORDER BY order_date DESC, order_id DESC
+params:
+  - p_month
+  - p_region
+max_rows: 1000
+export_columns:
+  order_id: 订单编号
+  order_date: 下单日期
+  region_name: 销售大区
+  product_line: 产品线
+  channel: 销售渠道
+  customer_name: 客户名称
+  units: 数量
+  revenue: 营收(万元)
+  gross_profit: 毛利(万元)
