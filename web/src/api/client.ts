@@ -15,12 +15,38 @@ export interface OverviewResponse {
     endpoint: string;
     auth_hint: string;
   };
+  meta_db?: {
+    engine: string;
+    path: string;
+  };
 }
+
+export interface AuditLogItem {
+  id: number;
+  user_id: string;
+  action: string;
+  subject_code: string;
+  dataset_id: string;
+  datasource: string;
+  row_count: number;
+  elapsed_ms: number;
+  rls_applied: boolean;
+  status: string;
+  error_msg: string;
+  created_at: string;
+}
+
+export type DatasourceKind = "sqlite" | "clickhouse" | "dm8" | "inceptor";
 
 export interface DatasourceItem {
   name: string;
-  dialect: string;
+  dialect: DatasourceKind;
   placeholder_style: string;
+  description: string;
+  summary: string;
+  config: Record<string, unknown>;
+  is_builtin: boolean;
+  updated_at: string;
 }
 
 export interface DatasourceTestResult {
@@ -67,6 +93,7 @@ export interface DatasetItem {
   forbid_select_star?: boolean;
   max_rows?: number | null;
   export_columns?: Record<string, string>;
+  used_by_boards?: Array<{ code: string; name: string }>;
 }
 
 export type VisibilityType = "owner" | "authenticated" | "allowlist";
@@ -118,11 +145,29 @@ export const api = {
   // Portal
   listPortalSubjects: () => request<{ subjects: SubjectItem[] }>("/api/subjects"),
 
-  // Admin overview
+  // Admin overview & audit
   getOverview: () => request<OverviewResponse>("/api/admin/overview"),
+  listAuditLogs: (limit = 20) => request<{ logs: AuditLogItem[] }>(`/api/admin/audit-logs?limit=${limit}`),
 
   // Datasources
   listDatasources: () => request<{ datasources: DatasourceItem[] }>("/api/admin/datasources"),
+  getDatasource: (name: string) =>
+    request<DatasourceItem>(`/api/admin/datasources/${encodeURIComponent(name)}`),
+  upsertDatasource: (payload: {
+    name: string;
+    dialect: DatasourceKind;
+    description: string;
+    config: Record<string, unknown>;
+  }) =>
+    request<{ saved: boolean; datasource: DatasourceItem }>("/api/admin/datasources", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteDatasource: (name: string) =>
+    request<{ deleted: boolean; name: string }>(
+      `/api/admin/datasources/${encodeURIComponent(name)}`,
+      { method: "DELETE" }
+    ),
   testDatasource: (name: string) =>
     request<DatasourceTestResult>(`/api/admin/datasources/${encodeURIComponent(name)}/test`, {
       method: "POST",
@@ -143,7 +188,7 @@ export const api = {
   // Subjects
   listAdminSubjects: () => request<{ subjects: SubjectItem[] }>("/api/admin/subjects"),
   upsertSubject: (payload: {
-    code: string;
+    code?: string;
     name: string;
     description: string;
     datasource: string;
@@ -167,7 +212,7 @@ export const api = {
   upsertDataset: (
     subjectCode: string,
     payload: {
-      id: string;
+      id?: string;
       name: string;
       datasource?: string | null;
       sql: string;
@@ -202,7 +247,10 @@ export const api = {
     }),
 
   // Boards
-  listBoards: () => request<{ boards: BoardItem[] }>("/api/admin/boards"),
+  listBoards: (subjectCode?: string) => {
+    const q = subjectCode ? `?subject_code=${encodeURIComponent(subjectCode)}` : "";
+    return request<{ boards: BoardItem[] }>(`/api/admin/boards${q}`);
+  },
   updateBoardMeta: (
     subjectCode: string,
     boardCode: string,

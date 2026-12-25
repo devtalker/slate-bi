@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from slate_server.admin_api import create_admin_router
+from slate_server.admin_api import build_adapter_from_config, create_admin_router
 from slate_server.ast_guard import GuardrailError
 from slate_server.auth import AuthError, AuthProvider, LocalAuthProvider, RequestContext
 from slate_server.config import Settings, get_settings
@@ -27,6 +27,7 @@ from slate_server.dialects import (
 )
 from slate_server.engine import DatasetEngine
 from slate_server.mcp_endpoint import mount_slate_mcp
+from slate_server.meta_db import MetaDatabase
 from slate_server.store import AssetStoreError, WorkspaceStore
 from slate_server.template_engine import TemplateRenderError
 
@@ -105,20 +106,97 @@ def build_default_adapters(settings: Settings) -> dict[str, DialectAdapter]:
     return adapters
 
 
+def _seed_builtin_datasources_meta(
+    meta_db: MetaDatabase,
+    settings: Settings,
+    adapters: dict[str, DialectAdapter],
+) -> None:
+    """Register environment/built-in adapters in meta_db and hydrate user-created ones."""
+    builtin_configs: dict[str, tuple[str, dict[str, Any], str]] = {}
+    if "dm8" in adapters:
+        builtin_configs["dm8"] = (
+            "dm8",
+            {
+                "host": settings.dm8_host,
+                "port": settings.dm8_port,
+                "schema": settings.dm8_schema,
+                "username": settings.dm8_user,
+                "password": settings.dm8_password,
+                "jdbc_jar": settings.dm8_jdbc_jar,
+            },
+            "达梦 DM8（环境变量配置）",
+        )
+    if "inceptor" in adapters:
+        builtin_configs["inceptor"] = (
+            "inceptor",
+            {
+                "host": settings.inceptor_host,
+                "port": settings.inceptor_port,
+                "database": settings.inceptor_db,
+                "username": settings.inceptor_user,
+                "password": settings.inceptor_password,
+            },
+            "星环 Inceptor（环境变量配置）",
+        )
+    if "clickhouse_play" in adapters:
+        builtin_configs["clickhouse_play"] = (
+            "clickhouse",
+            {
+                "url": settings.clickhouse_http_url,
+                "username": settings.clickhouse_http_user,
+                "password": settings.clickhouse_http_password,
+                "database": settings.clickhouse_http_database,
+            },
+            "ClickHouse Play 公开只读大数据集（37M+ 行）",
+        )
+    if "demo_sqlite" in adapters:
+        builtin_configs["demo_sqlite"] = (
+            "sqlite",
+            {"db_path": ":memory:"},
+            "内置零配置离线演示库（销售订单与区域目标）",
+        )
+
+    for name, (dialect, cfg_dict, desc) in builtin_configs.items():
+        meta_db.upsert_datasource(
+            name=name,
+            dialect=dialect,
+            config=cfg_dict,
+            description=desc,
+            is_builtin=True,
+        )
+
+    # Hydrate custom datasources persisted in SQLite meta_db
+    for rec in meta_db.list_datasources():
+        if rec["is_builtin"] or rec["name"] in adapters:
+            continue
+        try:
+            adapters[rec["name"]] = build_adapter_from_config(
+                rec["dialect"],
+                rec["config"],
+                max_concurrency=settings.slate_max_concurrency,
+            )
+        except Exception:
+            continue
+
+
 def create_app(
     *,
     settings: Settings | None = None,
     store: WorkspaceStore | None = None,
     adapters: dict[str, DialectAdapter] | None = None,
     auth: AuthProvider | None = None,
+    meta_db: MetaDatabase | None = None,
 ) -> FastAPI:
     cfg = settings or get_settings()
     ws_store = store or WorkspaceStore(cfg.workspace_path)
     ds_adapters = adapters if adapters is not None else build_default_adapters(cfg)
+    mdb = meta_db or MetaDatabase(cfg.meta_db_path if store is None else ws_store.root / ".slate_meta.db")
+    _seed_builtin_datasources_meta(mdb, cfg, ds_adapters)
     auth_provider = auth or LocalAuthProvider(default_dev_token=cfg.slate_dev_token)
     engine = DatasetEngine(
         ws_store,
         ds_adapters,
+        meta_db=mdb,
         default_timeout_sec=cfg.slate_query_timeout_sec,
         default_max_rows=cfg.slate_max_rows,
     )
@@ -129,6 +207,7 @@ def create_app(
             yield
         for adapter in ds_adapters.values():
             await adapter.close()
+        mdb.close()
 
     app = FastAPI(
         title="SlateBI Data Gateway",
@@ -151,7 +230,7 @@ def create_app(
     if (WEB_DIST_DIR / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=str(WEB_DIST_DIR / "assets")), name="web_assets")
 
-    app.include_router(create_admin_router(engine, auth_provider, cfg))
+    app.include_router(create_admin_router(engine, auth_provider, cfg, mdb))
 
     @app.exception_handler(AssetStoreError)
     @app.exception_handler(TemplateRenderError)

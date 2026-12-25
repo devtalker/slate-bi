@@ -2,27 +2,135 @@
 
 Mounted under `/api/admin` inside the unified FastAPI server (`slate_server`).
 All endpoints require `admin` or `developer` role and reuse `WorkspaceStore`,
-`DatasetEngine`, and `sqlglot` AST guardrails.
+`MetaDatabase`, `DatasetEngine`, and `sqlglot` AST guardrails.
 """
 
 from __future__ import annotations
 
+import secrets
 import time
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from slate_server.auth import AuthError, AuthProvider, RequestContext, VisibilityType
 from slate_server.config import Settings
+from slate_server.dialects import (
+    ClickHouseHttpAdapter,
+    DialectAdapter,
+    Dm8Adapter,
+    InceptorAdapter,
+    SqliteAdapter,
+)
 from slate_server.engine import DatasetEngine
-from slate_server.store import AssetStoreError, DatasetSpec, SubjectSpec
+from slate_server.meta_db import MetaDatabase
+from slate_server.store import SAFE_CODE_RE, AssetStoreError, DatasetSpec, SubjectSpec
+
+DatasourceKind = Literal["sqlite", "clickhouse", "dm8", "inceptor"]
+SECRET_KEYS = {"password"}
+
+
+def build_adapter_from_config(
+    dialect: str,
+    config: dict[str, Any],
+    *,
+    max_concurrency: int = 8,
+) -> DialectAdapter:
+    """Instantiate a concrete DialectAdapter from persisted JSON config."""
+    if dialect == "sqlite":
+        db_path = str(config.get("db_path") or ":memory:").strip()
+        return SqliteAdapter(db_path=db_path, max_concurrency=max_concurrency)
+    if dialect == "clickhouse":
+        url = str(config.get("url") or "").strip()
+        if not url:
+            raise AssetStoreError("ClickHouse HTTP datasource requires 'url'")
+        return ClickHouseHttpAdapter(
+            base_url=url,
+            username=str(config.get("username") or ""),
+            password=str(config.get("password") or ""),
+            database=str(config.get("database") or "default"),
+            max_concurrency=max_concurrency,
+        )
+    if dialect == "dm8":
+        host = str(config.get("host") or "").strip()
+        username = str(config.get("username") or "").strip()
+        jdbc_jar = str(config.get("jdbc_jar") or "").strip()
+        if not host or not username or not jdbc_jar:
+            raise AssetStoreError("DM8 datasource requires 'host', 'username', and 'jdbc_jar'")
+        return Dm8Adapter(
+            host=host,
+            port=int(config.get("port") or 15236),
+            schema=str(config.get("schema") or ""),
+            username=username,
+            password=str(config.get("password") or ""),
+            jdbc_jar=jdbc_jar,
+            max_concurrency=max_concurrency,
+        )
+    if dialect == "inceptor":
+        host = str(config.get("host") or "").strip()
+        username = str(config.get("username") or "").strip()
+        if not host or not username:
+            raise AssetStoreError("Inceptor datasource requires 'host' and 'username'")
+        return InceptorAdapter(
+            host=host,
+            port=int(config.get("port") or 10000),
+            database=str(config.get("database") or "default"),
+            username=username,
+            password=str(config.get("password") or ""),
+            max_concurrency=max_concurrency,
+        )
+    raise AssetStoreError(f"Unsupported datasource dialect: {dialect}")
+
+
+def _mask_config(config: dict[str, Any]) -> dict[str, Any]:
+    masked: dict[str, Any] = {}
+    for k, v in config.items():
+        if k in SECRET_KEYS:
+            masked[k] = "******" if v else ""
+        else:
+            masked[k] = v
+    return masked
+
+
+def _summarize_config(dialect: str, config: dict[str, Any]) -> str:
+    if dialect == "sqlite":
+        path = str(config.get("db_path") or ":memory:")
+        return "内置演示库 (:memory:)" if path == ":memory:" else path
+    if dialect == "clickhouse":
+        url = str(config.get("url") or "").rstrip("/")
+        db = config.get("database") or "default"
+        return f"{url} / {db}"
+    if dialect == "dm8":
+        host = config.get("host") or ""
+        port = config.get("port") or 15236
+        schema = config.get("schema") or ""
+        return f"{host}:{port}" + (f" / {schema}" if schema else "")
+    if dialect == "inceptor":
+        host = config.get("host") or ""
+        port = config.get("port") or 10000
+        db = config.get("database") or "default"
+        return f"{host}:{port} / {db}"
+    return ""
+
+
+def _generate_code(prefix: str) -> str:
+    return f"{prefix}_{secrets.token_hex(4)}"
+
+
+class DatasourceUpsertPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    dialect: DatasourceKind
+    description: str = ""
+    config: dict[str, Any] = Field(default_factory=dict)
 
 
 class SubjectUpsertPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    code: str
+    code: str | None = None
     name: str
     description: str = ""
     datasource: str = "demo_sqlite"
@@ -32,7 +140,7 @@ class SubjectUpsertPayload(BaseModel):
 class DatasetUpsertPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    id: str
+    id: str | None = None
     name: str
     datasource: str | None = None
     sql: str
@@ -69,6 +177,7 @@ def create_admin_router(
     engine: DatasetEngine,
     auth: AuthProvider,
     cfg: Settings,
+    meta_db: MetaDatabase,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -111,21 +220,135 @@ def create_admin_router(
                 "endpoint": f"{base}/mcp",
                 "auth_hint": cfg.slate_dev_token if cfg.slate_env == "dev" else "<YOUR_SLATE_TOKEN>",
             },
+            "meta_db": {
+                "engine": "sqlite",
+                "path": meta_db.db_path,
+            },
         }
 
-    # --- Datasources ---
+    @router.get("/audit-logs")
+    async def list_audit_logs(
+        limit: int = Query(default=30, ge=1, le=200),
+        _: RequestContext = Depends(require_author),
+    ) -> dict[str, Any]:
+        return {"logs": meta_db.list_audit_logs(limit=limit)}
+
+    # --- Datasources (persisted in SQLite meta_db + hot-reloaded) ---
 
     @router.get("/datasources")
     async def list_datasources(_: RequestContext = Depends(require_author)) -> dict[str, Any]:
-        items = [
-            {
+        meta_by_name = {d["name"]: d for d in meta_db.list_datasources()}
+        items = []
+        for name, adapter in sorted(engine.adapters.items()):
+            rec = meta_by_name.get(name)
+            cfg_dict = rec["config"] if rec else {}
+            items.append(
+                {
+                    "name": name,
+                    "dialect": adapter.dialect_name,
+                    "placeholder_style": adapter.placeholder_style,
+                    "description": rec["description"] if rec else "",
+                    "summary": _summarize_config(adapter.dialect_name, cfg_dict),
+                    "config": _mask_config(cfg_dict),
+                    "is_builtin": rec["is_builtin"] if rec else True,
+                    "updated_at": rec["updated_at"] if rec else "",
+                }
+            )
+        return {"datasources": items}
+
+    @router.get("/datasources/{name}")
+    async def get_datasource_detail(
+        name: str,
+        _: RequestContext = Depends(require_author),
+    ) -> dict[str, Any]:
+        adapter = engine.get_adapter(name)
+        rec = meta_db.get_datasource(name)
+        cfg_dict = rec["config"] if rec else {}
+        return {
+            "name": name,
+            "dialect": adapter.dialect_name,
+            "placeholder_style": adapter.placeholder_style,
+            "description": rec["description"] if rec else "",
+            "summary": _summarize_config(adapter.dialect_name, cfg_dict),
+            "config": _mask_config(cfg_dict),
+            "is_builtin": rec["is_builtin"] if rec else True,
+            "updated_at": rec["updated_at"] if rec else "",
+        }
+
+    @router.post("/datasources")
+    async def upsert_datasource(
+        payload: DatasourceUpsertPayload,
+        _: RequestContext = Depends(require_author),
+    ) -> dict[str, Any]:
+        name = payload.name.strip()
+        if not SAFE_CODE_RE.match(name):
+            raise AssetStoreError(
+                f"Invalid datasource name '{name}': must match {SAFE_CODE_RE.pattern}"
+            )
+        existing = meta_db.get_datasource(name)
+        if existing and existing["is_builtin"]:
+            raise AssetStoreError(f"Built-in datasource '{name}' is managed by environment config")
+
+        merged_cfg = dict(payload.config)
+        # Preserve existing password when edit form leaves it blank or masked
+        if existing:
+            old_pw = existing["config"].get("password", "")
+            new_pw = merged_cfg.get("password")
+            if new_pw in (None, "", "******"):
+                merged_cfg["password"] = old_pw
+
+        adapter = build_adapter_from_config(
+            payload.dialect,
+            merged_cfg,
+            max_concurrency=cfg.slate_max_concurrency,
+        )
+        saved = meta_db.upsert_datasource(
+            name=name,
+            dialect=payload.dialect,
+            config=merged_cfg,
+            description=payload.description.strip(),
+            is_builtin=False,
+        )
+        prev = engine.register_adapter(name, adapter)
+        if prev is not None:
+            await prev.close()
+
+        return {
+            "saved": True,
+            "datasource": {
                 "name": name,
                 "dialect": adapter.dialect_name,
                 "placeholder_style": adapter.placeholder_style,
-            }
-            for name, adapter in sorted(engine.adapters.items())
-        ]
-        return {"datasources": items}
+                "description": saved["description"],
+                "summary": _summarize_config(adapter.dialect_name, merged_cfg),
+                "config": _mask_config(merged_cfg),
+                "is_builtin": False,
+                "updated_at": saved["updated_at"],
+            },
+        }
+
+    @router.delete("/datasources/{name}")
+    async def delete_datasource(
+        name: str,
+        _: RequestContext = Depends(require_author),
+    ) -> dict[str, Any]:
+        rec = meta_db.get_datasource(name)
+        if rec is None:
+            raise AssetStoreError(f"Datasource not found: {name}")
+        if rec["is_builtin"]:
+            raise AssetStoreError(f"Built-in datasource '{name}' cannot be deleted")
+
+        referencing = [s.code for s in engine.store.list_subjects() if s.datasource == name]
+        if referencing:
+            raise AssetStoreError(
+                f"Datasource '{name}' is referenced by subject(s): {', '.join(referencing)}"
+            )
+
+        meta_db.delete_datasource(name)
+        prev = engine.remove_adapter(name)
+        if prev is not None:
+            await prev.close()
+        return {"deleted": True, "name": name}
 
     @router.post("/datasources/{name}/test")
     async def test_datasource(
@@ -198,12 +421,12 @@ def create_admin_router(
         payload: SubjectUpsertPayload,
         _: RequestContext = Depends(require_author),
     ) -> dict[str, Any]:
-        # Verify target datasource exists before saving
         engine.get_adapter(payload.datasource)
+        code = (payload.code or "").strip() or _generate_code("subj")
         spec = SubjectSpec(
-            code=payload.code,
-            name=payload.name,
-            description=payload.description,
+            code=code,
+            name=payload.name.strip(),
+            description=payload.description.strip(),
             datasource=payload.datasource,
             allowed_tables=[t.strip() for t in payload.allowed_tables if t.strip()],
         )
@@ -226,7 +449,19 @@ def create_admin_router(
         subject_code: str,
         _: RequestContext = Depends(require_author),
     ) -> dict[str, Any]:
-        datasets = [d.model_dump() for d in engine.store.list_datasets(subject_code)]
+        boards = engine.store.list_boards(subject_code)
+        usage: dict[str, list[dict[str, str]]] = {}
+        for b in boards:
+            for ds_id in b.datasets:
+                usage.setdefault(ds_id, []).append({"code": b.code, "name": b.name})
+
+        datasets = [
+            {
+                **d.model_dump(),
+                "used_by_boards": usage.get(d.id, []),
+            }
+            for d in engine.store.list_datasets(subject_code)
+        ]
         return {"subject_code": subject_code, "datasets": datasets}
 
     @router.post("/subjects/{subject_code}/datasets")
@@ -237,9 +472,10 @@ def create_admin_router(
     ) -> dict[str, Any]:
         if payload.datasource:
             engine.get_adapter(payload.datasource)
+        ds_id = (payload.id or "").strip() or _generate_code("ds")
         spec = DatasetSpec(
-            id=payload.id,
-            name=payload.name,
+            id=ds_id,
+            name=payload.name.strip(),
             datasource=payload.datasource or None,
             sql=payload.sql,
             params=[p.strip() for p in payload.params if p.strip()],
@@ -286,9 +522,17 @@ def create_admin_router(
     # --- Boards ---
 
     @router.get("/boards")
-    async def list_admin_boards(_: RequestContext = Depends(require_author)) -> dict[str, Any]:
+    async def list_admin_boards(
+        subject_code: str | None = Query(default=None),
+        _: RequestContext = Depends(require_author),
+    ) -> dict[str, Any]:
+        target_subjects = (
+            [engine.store.get_subject(subject_code)]
+            if subject_code
+            else engine.store.list_subjects()
+        )
         items = []
-        for s in engine.store.list_subjects():
+        for s in target_subjects:
             for b in engine.store.list_boards(s.code):
                 items.append(
                     {

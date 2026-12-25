@@ -17,6 +17,7 @@ class Settings(BaseSettings):
 
     slate_env: str = "dev"
     slate_workspace_dir: str = "./workspace"
+    slate_meta_db_path: str = ""
     slate_dev_token: str = "slate_dev_token_change_me"
     slate_query_timeout_sec: int = 30
     slate_max_rows: int = 5000
@@ -48,6 +49,12 @@ class Settings(BaseSettings):
     @property
     def workspace_path(self) -> Path:
         return Path(self.slate_workspace_dir).resolve()
+
+    @property
+    def meta_db_path(self) -> Path:
+        if self.slate_meta_db_path:
+            return Path(self.slate_meta_db_path).resolve()
+        return self.workspace_path / ".slate_meta.db"
 
 
 @lru_cache(maxsize=1)

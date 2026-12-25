@@ -2,83 +2,105 @@
   <div class="page-shell">
     <div class="page-head">
       <div>
-        <h1 class="page-title">分析主题（Subject）</h1>
-        <p class="page-desc">每个分析主题绑定一个默认数据源和物理表白名单（Fail-Closed 安全边界）</p>
+        <h1 class="page-title">分析主题</h1>
+        <p class="page-desc">分析主题是 SlateBI 的核心资产容器：绑定数据源与表白名单，统一管理旗下的可复用数据集与看板</p>
       </div>
-      <el-button type="primary" @click="openCreate">新建分析主题</el-button>
+      <el-button type="primary" @click="openCreate">
+        <Plus :size="15" style="margin-right: 5px;" />新建分析主题
+      </el-button>
     </div>
 
     <div class="subject-grid" v-loading="loading">
-      <div v-for="s in subjects" :key="s.code" class="surface-card subject-card">
+      <div
+        v-for="s in subjects"
+        :key="s.code"
+        class="surface-card subject-card"
+        @click="enterWorkspace(s.code)"
+      >
         <div class="subject-top">
-          <div>
+          <div class="subject-head-left">
             <div class="subject-name">{{ s.name }}</div>
-            <div class="subject-code mono">{{ s.code }}</div>
+            <div class="subject-meta-line">
+              <span class="ds-pill">
+                <Database :size="12" />
+                <span class="mono">{{ s.datasource }}</span>
+              </span>
+              <span class="subject-code mono">{{ s.code }}</span>
+            </div>
           </div>
-          <el-tag size="small" effect="light">{{ s.datasource }}</el-tag>
-        </div>
-
-        <p class="subject-desc">{{ s.description || "暂无描述" }}</p>
-
-        <div class="allow-section">
-          <div class="allow-label">允许查询表白名单（{{ s.allowed_tables.length }}）</div>
-          <div class="allow-tags">
-            <el-tag
-              v-for="t in s.allowed_tables"
-              :key="t"
-              size="small"
-              type="info"
-              effect="plain"
-              class="mono"
-            >
-              {{ t }}
-            </el-tag>
-            <span v-if="!s.allowed_tables.length" class="warn-text">空（Fail-Closed 拒绝查询）</span>
-          </div>
-        </div>
-
-        <div class="subject-footer">
-          <div class="counts">
-            <span>{{ s.dataset_count ?? 0 }} 个数据集</span>
-            <span>·</span>
-            <span>{{ s.board_count ?? 0 }} 个看板</span>
-          </div>
-          <div class="actions">
-            <el-button size="small" text type="primary" @click="openEdit(s)">编辑</el-button>
+          <div class="top-actions" @click.stop>
+            <el-button size="small" text @click="openEdit(s)">编辑</el-button>
             <el-button size="small" text type="danger" @click="handleDelete(s)">删除</el-button>
           </div>
+        </div>
+
+        <p class="subject-desc">{{ s.description || "暂无业务场景描述" }}</p>
+
+        <div class="metric-strip">
+          <div class="metric-box">
+            <span class="metric-num">{{ s.dataset_count ?? 0 }}</span>
+            <span class="metric-lbl">数据集</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-num">{{ s.board_count ?? 0 }}</span>
+            <span class="metric-lbl">看板</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-num">{{ s.allowed_tables.length }}</span>
+            <span class="metric-lbl">白名单表</span>
+          </div>
+        </div>
+
+        <div class="allow-tags">
+          <el-tag
+            v-for="t in s.allowed_tables.slice(0, 4)"
+            :key="t"
+            size="small"
+            type="info"
+            effect="plain"
+            class="mono"
+          >
+            {{ t }}
+          </el-tag>
+          <span v-if="s.allowed_tables.length > 4" class="more-tbl">+{{ s.allowed_tables.length - 4 }}</span>
+          <span v-if="!s.allowed_tables.length" class="warn-text">未配置白名单表（Fail-Closed）</span>
+        </div>
+
+        <div class="enter-row">
+          <span>进入主题工作空间管理数据集与看板</span>
+          <ArrowRight :size="14" />
         </div>
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑分析主题' : '新建分析主题'" width="560px">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑分析主题' : '新建分析主题'" width="540px">
       <el-form label-position="top">
-        <el-form-item label="主题编码（code，小写字母开头）" required>
-          <el-input v-model="form.code" :disabled="isEdit" placeholder="例如：sales_analytics" />
-        </el-form-item>
         <el-form-item label="主题名称" required>
           <el-input v-model="form.name" placeholder="例如：经营销售分析" />
         </el-form-item>
-        <el-form-item label="默认数据源" required>
+        <el-form-item label="绑定数据源" required>
           <el-select v-model="form.datasource" style="width: 100%;" @change="loadAvailableTables">
             <el-option v-for="ds in datasources" :key="ds.name" :label="`${ds.name} (${ds.dialect})`" :value="ds.name" />
           </el-select>
         </el-form-item>
-        <el-form-item label="允许查询表白名单（allowed_tables）">
+        <el-form-item label="允许查询表白名单（Fail-Closed 安全边界）">
           <el-select
             v-model="form.allowed_tables"
             multiple
             filterable
             allow-create
             default-first-option
-            placeholder="选择或输入允许该主题查询的物理表"
+            placeholder="从数据源选择或输入物理表名"
             style="width: 100%;"
           >
             <el-option v-for="t in availableTables" :key="t" :label="t" :value="t" />
           </el-select>
         </el-form-item>
-        <el-form-item label="描述">
-          <el-input v-model="form.description" type="textarea" :rows="2" placeholder="简要说明该主题覆盖的业务场景" />
+        <el-form-item label="业务描述">
+          <el-input v-model="form.description" type="textarea" :rows="2" placeholder="简要说明该主题覆盖的分析场景" />
+        </el-form-item>
+        <el-form-item v-if="!isEdit" label="自定义标识（可选，留空自动生成随机 ID）">
+          <el-input v-model="form.code" class="mono" placeholder="留空自动生成如 subj_a1b2c3d4" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -91,10 +113,13 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { ArrowRight, Database, Plus } from "lucide-vue-next";
 import { api, type DatasourceItem, type SubjectItem } from "../api/client";
 
 const emit = defineEmits<{ (e: "refresh-nav"): void }>();
+const router = useRouter();
 
 const loading = ref(false);
 const saving = ref(false);
@@ -111,6 +136,10 @@ const form = ref({
   datasource: "demo_sqlite",
   allowed_tables: [] as string[],
 });
+
+function enterWorkspace(code: string) {
+  router.push(`/console/subjects/${code}`);
+}
 
 async function loadData() {
   loading.value = true;
@@ -162,20 +191,20 @@ function openEdit(s: SubjectItem) {
 }
 
 async function handleSave() {
-  if (!form.value.code.trim() || !form.value.name.trim()) {
-    ElMessage.warning("请填写主题编码与名称");
+  if (!form.value.name.trim()) {
+    ElMessage.warning("请填写主题名称");
     return;
   }
   saving.value = true;
   try {
     await api.upsertSubject({
-      code: form.value.code.trim(),
+      code: form.value.code.trim() || undefined,
       name: form.value.name.trim(),
       description: form.value.description.trim(),
       datasource: form.value.datasource,
       allowed_tables: form.value.allowed_tables,
     });
-    ElMessage.success("主题已保存");
+    ElMessage.success("分析主题已保存");
     dialogVisible.value = false;
     await loadData();
     emit("refresh-nav");
@@ -188,7 +217,7 @@ async function handleSave() {
 
 async function handleDelete(s: SubjectItem) {
   try {
-    await ElMessageBox.confirm(`确认删除分析主题「${s.name} (${s.code})」？`, "删除确认", {
+    await ElMessageBox.confirm(`确认删除分析主题「${s.name}」？`, "删除确认", {
       type: "warning",
       confirmButtonText: "删除",
       cancelButtonText: "取消",
@@ -210,15 +239,22 @@ onMounted(loadData);
 <style scoped>
 .subject-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
 .subject-card {
-  padding: 18px 20px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.subject-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
 }
 
 .subject-top {
@@ -228,35 +264,94 @@ onMounted(loadData);
   gap: 10px;
 }
 
+.subject-head-left {
+  min-width: 0;
+  flex: 1;
+}
+
 .subject-name {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.subject-meta-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.ds-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
 }
 
 .subject-code {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-muted);
-  margin-top: 2px;
+}
+
+.top-actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
 }
 
 .subject-desc {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
   line-height: 1.55;
-  min-height: 38px;
+  min-height: 22px;
 }
 
-.allow-label {
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  background: var(--bg-canvas);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.metric-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.metric-num {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-lbl {
   font-size: 11.5px;
   color: var(--text-muted);
-  margin-bottom: 6px;
 }
 
 .allow-tags {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+}
+
+.more-tbl {
+  font-size: 11.5px;
+  color: var(--text-muted);
 }
 
 .warn-text {
@@ -264,32 +359,19 @@ onMounted(loadData);
   color: #dc2626;
 }
 
-.subject-footer {
+.enter-row {
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 12px;
   border-top: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
 }
 
-.counts {
-  display: flex;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.actions {
-  display: flex;
-  gap: 4px;
-}
-
-@media (max-width: 1120px) {
-  .subject-grid { grid-template-columns: repeat(2, 1fr); }
-}
-
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .subject-grid { grid-template-columns: 1fr; }
 }
 </style>

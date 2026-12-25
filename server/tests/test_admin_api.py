@@ -149,3 +149,72 @@ def test_admin_subject_dataset_trial_and_board_lifecycle(tmp_path: Path) -> None
         assert client.delete("/api/admin/subjects/sales_test/boards/b1", headers=hdr).status_code == 200
         assert client.delete("/api/admin/subjects/sales_test/datasets/region_rev", headers=hdr).status_code == 200
         assert client.delete("/api/admin/subjects/sales_test", headers=hdr).status_code == 200
+
+
+def test_admin_meta_db_datasource_crud_auto_ids_and_audit(tmp_path: Path) -> None:
+    hdr = {"Authorization": "Bearer tok_admin"}
+    custom_db = tmp_path / "custom_biz.db"
+    with _build_admin_client(tmp_path) as client:
+        # 1. Create custom SQLite datasource via API & verify persistence + config masking
+        create_ds = client.post(
+            "/api/admin/datasources",
+            headers=hdr,
+            json={
+                "name": "local_biz",
+                "dialect": "sqlite",
+                "description": "自定义本地业务库",
+                "config": {"db_path": str(custom_db)},
+            },
+        )
+        assert create_ds.status_code == 200
+        assert create_ds.json()["datasource"]["is_builtin"] is False
+
+        detail = client.get("/api/admin/datasources/local_biz", headers=hdr)
+        assert detail.status_code == 200
+        assert detail.json()["config"]["db_path"] == str(custom_db)
+
+        # Built-in datasource cannot be deleted
+        assert client.delete("/api/admin/datasources/demo_sqlite", headers=hdr).status_code == 400
+
+        # 2. Auto-generated IDs for subject and dataset when code/id omitted
+        subj_resp = client.post(
+            "/api/admin/subjects",
+            headers=hdr,
+            json={
+                "name": "自动编码主题",
+                "datasource": "demo_sqlite",
+                "allowed_tables": ["sales_orders"],
+            },
+        )
+        assert subj_resp.status_code == 200
+        subj_code = subj_resp.json()["subject"]["code"]
+        assert subj_code.startswith("subj_")
+
+        ds_resp = client.post(
+            f"/api/admin/subjects/{subj_code}/datasets",
+            headers=hdr,
+            json={
+                "name": "自动编码数据集",
+                "sql": "SELECT COUNT(1) AS cnt FROM sales_orders",
+            },
+        )
+        assert ds_resp.status_code == 200
+        ds_id = ds_resp.json()["dataset"]["id"]
+        assert ds_id.startswith("ds_")
+
+        # 3. Trial query writes to SQLite audit log
+        trial = client.post(
+            "/api/admin/sql/trial",
+            headers=hdr,
+            json={"subject_code": subj_code, "sql": "SELECT COUNT(1) AS cnt FROM sales_orders"},
+        )
+        assert trial.status_code == 200
+
+        logs = client.get("/api/admin/audit-logs?limit=10", headers=hdr)
+        assert logs.status_code == 200
+        assert len(logs.json()["logs"]) >= 1
+        assert logs.json()["logs"][0]["action"] == "sql_trial"
+
+        # 4. Delete custom datasource
+        assert client.delete("/api/admin/datasources/local_biz", headers=hdr).status_code == 200
+        assert client.get("/api/admin/datasources/local_biz", headers=hdr).status_code == 400

@@ -69,7 +69,7 @@
             v-for="item in consoleItems"
             :key="item.path"
             class="nav-item"
-            :class="{ active: route.path === item.path, 'icon-only': collapsed }"
+            :class="{ active: isConsoleActive(item.path), 'icon-only': collapsed }"
             :title="item.label"
             @click="router.push(item.path)"
           >
@@ -111,8 +111,6 @@ import {
   LayoutDashboard,
   PanelLeftClose,
   PanelLeftOpen,
-  Presentation,
-  Table2,
 } from "lucide-vue-next";
 import { api, type SubjectItem, type UserInfo } from "./api/client";
 
@@ -124,12 +122,14 @@ const currentUser = ref<UserInfo>({ user_id: "dev_admin", role: "admin" });
 
 const consoleItems = [
   { path: "/console/overview", label: "工作台概览", icon: Gauge },
-  { path: "/console/datasources", label: "数据源与 Schema", icon: Database },
+  { path: "/console/datasources", label: "数据源", icon: Database },
   { path: "/console/subjects", label: "分析主题", icon: Blocks },
-  { path: "/console/datasets", label: "数据集与 SQL", icon: Table2 },
-  { path: "/console/boards", label: "看板管理", icon: Presentation },
   { path: "/console/mcp", label: "MCP 接入", icon: Cpu },
 ];
+
+function isConsoleActive(path: string) {
+  return route.path === path || route.path.startsWith(`${path}/`);
+}
 
 const totalBoards = computed(() =>
   portalSubjects.value.reduce((acc, s) => acc + (s.boards?.length || 0), 0)

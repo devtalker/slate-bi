@@ -12,6 +12,7 @@ from openpyxl import Workbook
 from slate_server.ast_guard import GuardedQuery, guard_and_compile_sql
 from slate_server.auth import RequestContext
 from slate_server.dialects.base import DialectAdapter, QueryResult
+from slate_server.meta_db import MetaDatabase
 from slate_server.store import AssetStoreError, WorkspaceStore
 
 logger = logging.getLogger("slate_server.audit")
@@ -34,13 +35,30 @@ class DatasetEngine:
         store: WorkspaceStore,
         adapters: dict[str, DialectAdapter],
         *,
+        meta_db: MetaDatabase | None = None,
         default_timeout_sec: int = 30,
         default_max_rows: int = 5000,
     ) -> None:
         self.store = store
         self.adapters = adapters
+        self.meta_db = meta_db
         self.default_timeout_sec = default_timeout_sec
         self.default_max_rows = default_max_rows
+
+    def register_adapter(self, name: str, adapter: DialectAdapter) -> DialectAdapter | None:
+        prev = self.adapters.get(name)
+        self.adapters[name] = adapter
+        return prev
+
+    def remove_adapter(self, name: str) -> DialectAdapter | None:
+        return self.adapters.pop(name, None)
+
+    def _audit(self, **kwargs: Any) -> None:
+        if self.meta_db is not None:
+            try:
+                self.meta_db.record_audit(**kwargs)
+            except Exception:
+                logger.warning("Failed to persist audit record", exc_info=True)
 
     def get_adapter(self, datasource_name: str) -> DialectAdapter:
         adapter = self.adapters.get(datasource_name)
@@ -101,6 +119,16 @@ class DatasetEngine:
             guarded.rls_applied,
             result.row_count,
             result.elapsed_ms,
+        )
+        self._audit(
+            user_id=ctx.user_id,
+            action="dataset_query",
+            subject_code=subject_code,
+            dataset_id=dataset_id,
+            datasource=ds_name,
+            row_count=result.row_count,
+            elapsed_ms=result.elapsed_ms,
+            rls_applied=guarded.rls_applied,
         )
         return result, guarded
 
@@ -209,5 +237,14 @@ class DatasetEngine:
             guarded.rls_applied,
             result.row_count,
             result.elapsed_ms,
+        )
+        self._audit(
+            user_id=ctx.user_id,
+            action="sql_trial",
+            subject_code=subject_code,
+            datasource=ds_name,
+            row_count=result.row_count,
+            elapsed_ms=result.elapsed_ms,
+            rls_applied=guarded.rls_applied,
         )
         return result

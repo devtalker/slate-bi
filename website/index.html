@@ -29,7 +29,7 @@
 <body>
   <div id="scroll-progress" aria-hidden="true"></div>
 
-  <!-- Pure White / Clean Canvas Magnetic Geometric Field -->
+  <!-- Pure White / Dark Interactive Magnetic Vector Field -->
   <canvas id="magnetic-field" class="magnetic-field" aria-hidden="true"></canvas>
 
   <header class="site-header" id="top">
@@ -87,21 +87,25 @@
     <section class="hero">
       <div class="container">
         <div class="hero-copy">
-          <div class="eyebrow-pill">
-            <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span data-i18n="hero.badge">开源演进中 · 轻量 BI 新形态</span>
+          <div class="eyebrow-beam hero-enter" style="--d: 0ms">
+            <span class="eyebrow-inner">
+              <span class="eyebrow-pulse" aria-hidden="true"></span>
+              <span class="eyebrow-tag">AI-Native BI</span>
+              <span class="eyebrow-sep" aria-hidden="true">·</span>
+              <span data-i18n="hero.badge">开源演进中</span>
+            </span>
           </div>
 
-          <h1 class="hero-title">
-            <span class="title-primary" data-i18n="hero.titleMain">AI-Native BI</span>
-            <span class="title-sub" data-i18n="hero.titleSub">更轻盈的看板，更可信的洞察</span>
+          <h1 class="hero-title hero-enter" style="--d: 90ms">
+            <span class="title-brand">SlateBI</span>
+            <span class="title-slogan" data-i18n="hero.titleSub">更轻盈的看板，更可信的洞察</span>
           </h1>
 
-          <p class="hero-subtitle" data-i18n="hero.subtitle">
-            告别沉重的拖拉拽画布与繁琐配置。把数据加工留给数仓，把自由表达交给 AI，把统一口径与安全边界交给平台。
+          <p class="hero-subtitle hero-enter" style="--d: 180ms" data-i18n="hero.subtitle">
+            新一代 AI-Native BI。告别沉重的拖拉拽画布与繁琐配置——把数据加工留给数仓，把自由表达交给 AI，把统一口径与安全边界交给平台。
           </p>
 
-          <div class="hero-actions">
+          <div class="hero-actions hero-enter" style="--d: 260ms">
             <a href="#philosophy" class="btn btn-primary">
               <span data-i18n="hero.ctaPrimary">了解产品理念</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -112,111 +116,131 @@
           </div>
         </div>
 
-        <!-- 3D Tilt Interactive Showcase: Prompt -> Living Dashboard Morph -->
-        <div class="showcase-shell" id="showcase-shell">
-          <div class="showcase-card" id="showcase-card">
-            <div class="showcase-topbar">
-              <div class="scenario-tabs" role="tablist" aria-label="Business scenarios">
-                <button type="button" class="scenario-tab is-active" role="tab" aria-selected="true" data-scenario="executive" data-i18n="stage.tab1">经营复盘</button>
-                <button type="button" class="scenario-tab" role="tab" aria-selected="false" data-scenario="growth" data-i18n="stage.tab2">增长归因</button>
-                <button type="button" class="scenario-tab" role="tab" aria-selected="false" data-scenario="ops" data-i18n="stage.tab3">运营预警</button>
-              </div>
-              <div class="showcase-tools">
-                <span class="showcase-hint" data-i18n="stage.hint">交互概念演示</span>
-                <button type="button" class="motion-btn" id="motion-toggle" data-paused="false" data-i18n="stage.pause">暂停动效</button>
-              </div>
+        <!-- 3D Floating Prism Showcase with Laser Border Beam -->
+        <div class="showcase-scene hero-enter" style="--d: 350ms" id="showcase-scene">
+          <!-- Floating Spatial Satellite Pills -->
+          <div class="float-satellite sat-left" aria-hidden="true">
+            <span class="sat-icon icon-blue">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+            </span>
+            <div>
+              <strong data-i18n="stage.sat1Title">权限自动隔离</strong>
+              <small data-i18n="stage.sat1Sub">千人千面 · 零凭证暴露</small>
             </div>
+          </div>
 
-            <!-- Prompt Bar -->
-            <div class="prompt-strip">
-              <span class="prompt-spark" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.5l-1.9-5.9L4.3 10.7l5.8-1.9L12 3z"/>
-                </svg>
-              </span>
-              <p class="prompt-text" id="stage-prompt"></p>
-              <span class="prompt-status" data-i18n="stage.ready">已对齐业务口径</span>
+          <div class="float-satellite sat-right" aria-hidden="true">
+            <span class="sat-icon icon-teal">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.5l-1.9-5.9L4.3 10.7l5.8-1.9L12 3z"/>
+              </svg>
+            </span>
+            <div>
+              <strong data-i18n="stage.sat2Title">口径同源复用</strong>
+              <small data-i18n="stage.sat2Sub">看板与问数 100% 一致</small>
             </div>
+          </div>
 
-            <!-- Living Board Canvas -->
-            <div class="board-canvas" id="board-canvas">
-              <div class="board-kpis">
-                <div class="kpi-tile">
-                  <span class="kpi-name" id="kpi1-name"></span>
-                  <div class="kpi-row-main">
-                    <strong class="kpi-num" id="kpi1-val"></strong>
-                    <span class="kpi-badge is-up" id="kpi1-delta"></span>
-                  </div>
-                </div>
-                <div class="kpi-tile">
-                  <span class="kpi-name" id="kpi2-name"></span>
-                  <div class="kpi-row-main">
-                    <strong class="kpi-num" id="kpi2-val"></strong>
-                    <span class="kpi-badge is-up" id="kpi2-delta"></span>
-                  </div>
-                </div>
-                <div class="kpi-tile">
-                  <span class="kpi-name" id="kpi3-name"></span>
-                  <div class="kpi-row-main">
-                    <strong class="kpi-num" id="kpi3-val"></strong>
-                    <span class="kpi-badge is-neutral" id="kpi3-delta"></span>
-                  </div>
-                </div>
-              </div>
+          <div class="showcase-tilt" id="showcase-tilt">
+            <div class="showcase-beam-frame">
+              <div class="showcase-card">
+                <div class="showcase-glare" id="showcase-glare" aria-hidden="true"></div>
 
-              <div class="board-visuals">
-                <div class="visual-panel visual-trend">
-                  <div class="visual-head">
-                    <span class="visual-title" id="trend-title"></span>
-                    <span class="visual-sub" id="trend-sub"></span>
+                <div class="showcase-topbar">
+                  <div class="scenario-tabs" role="tablist" aria-label="Business scenarios">
+                    <button type="button" class="scenario-tab is-active" role="tab" aria-selected="true" data-scenario="executive" data-i18n="stage.tab1">经营复盘</button>
+                    <button type="button" class="scenario-tab" role="tab" aria-selected="false" data-scenario="growth" data-i18n="stage.tab2">增长归因</button>
+                    <button type="button" class="scenario-tab" role="tab" aria-selected="false" data-scenario="ops" data-i18n="stage.tab3">运营预警</button>
                   </div>
-                  <svg class="trend-svg" viewBox="0 0 420 156" preserveAspectRatio="none" role="img" aria-label="Trend visualization">
-                    <defs>
-                      <linearGradient id="area-grad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#2563EB" stop-opacity="0.16"/>
-                        <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
-                      </linearGradient>
-                    </defs>
-                    <g class="svg-grid">
-                      <line x1="0" y1="32" x2="420" y2="32"/>
-                      <line x1="0" y1="78" x2="420" y2="78"/>
-                      <line x1="0" y1="124" x2="420" y2="124"/>
-                    </g>
-                    <path id="trend-area" class="svg-area" d="" fill="url(#area-grad)"/>
-                    <path id="trend-line" class="svg-line" d="" fill="none" stroke="#2563EB" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle id="trend-dot" class="svg-dot" cx="412" cy="40" r="5"/>
-                  </svg>
+                  <div class="showcase-tools">
+                    <span class="showcase-hint" data-i18n="stage.hint">交互概念演示 · 点击空白处触发磁场涟漪</span>
+                    <button type="button" class="motion-btn" id="motion-toggle" data-paused="false" data-i18n="stage.pause">暂停动效</button>
+                  </div>
                 </div>
 
-                <div class="visual-panel visual-breakdown">
-                  <div class="visual-head">
-                    <span class="visual-title" id="bars-title"></span>
-                    <span class="visual-sub" id="bars-sub"></span>
-                  </div>
-                  <div class="breakdown-list" id="breakdown-list"></div>
+                <!-- Live Typewriter Prompt Strip -->
+                <div class="prompt-strip">
+                  <span class="prompt-spark" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.5l-1.9-5.9L4.3 10.7l5.8-1.9L12 3z"/>
+                    </svg>
+                  </span>
+                  <p class="prompt-text"><span id="stage-prompt"></span><span class="type-caret" aria-hidden="true"></span></p>
+                  <span class="prompt-status">
+                    <i class="status-live-dot" aria-hidden="true"></i>
+                    <span data-i18n="stage.ready">已对齐业务口径</span>
+                  </span>
                 </div>
-              </div>
 
-              <div class="board-footer">
-                <span class="trust-pill">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
-                    <path d="m9 12 2 2 4-4"/>
-                  </svg>
-                  <span data-i18n="stage.trust1">权限按人自动隔离</span>
-                </span>
-                <span class="trust-pill">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>
-                  </svg>
-                  <span data-i18n="stage.trust2">看板与问数共享同一口径</span>
-                </span>
-                <span class="trust-pill">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>
-                  </svg>
-                  <span data-i18n="stage.trust3">自由排版 · 随时迭代</span>
-                </span>
+                <!-- Living Board Canvas -->
+                <div class="board-canvas" id="board-canvas">
+                  <div class="board-kpis">
+                    <div class="kpi-tile">
+                      <span class="kpi-name" id="kpi1-name"></span>
+                      <div class="kpi-row-main">
+                        <strong class="kpi-num" id="kpi1-val"></strong>
+                        <span class="kpi-badge is-up" id="kpi1-delta"></span>
+                      </div>
+                    </div>
+                    <div class="kpi-tile">
+                      <span class="kpi-name" id="kpi2-name"></span>
+                      <div class="kpi-row-main">
+                        <strong class="kpi-num" id="kpi2-val"></strong>
+                        <span class="kpi-badge is-up" id="kpi2-delta"></span>
+                      </div>
+                    </div>
+                    <div class="kpi-tile">
+                      <span class="kpi-name" id="kpi3-name"></span>
+                      <div class="kpi-row-main">
+                        <strong class="kpi-num" id="kpi3-val"></strong>
+                        <span class="kpi-badge is-neutral" id="kpi3-delta"></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="board-visuals">
+                    <div class="visual-panel visual-trend">
+                      <div class="visual-head">
+                        <span class="visual-title" id="trend-title"></span>
+                        <span class="visual-sub" id="trend-sub"></span>
+                      </div>
+                      <svg class="trend-svg" viewBox="0 0 420 160" preserveAspectRatio="none" role="img" aria-label="Trend visualization">
+                        <defs>
+                          <linearGradient id="area-grad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#2563EB" stop-opacity="0.22"/>
+                            <stop offset="100%" stop-color="#0D9488" stop-opacity="0"/>
+                          </linearGradient>
+                          <linearGradient id="line-grad" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#2563EB"/>
+                            <stop offset="55%" stop-color="#0EA5E9"/>
+                            <stop offset="100%" stop-color="#0D9488"/>
+                          </linearGradient>
+                        </defs>
+                        <g class="svg-grid">
+                          <line x1="0" y1="34" x2="420" y2="34"/>
+                          <line x1="0" y1="80" x2="420" y2="80"/>
+                          <line x1="0" y1="126" x2="420" y2="126"/>
+                        </g>
+                        <path id="trend-area" class="svg-area" d="" fill="url(#area-grad)"/>
+                        <path id="trend-line" class="svg-line" d="" fill="none" stroke="url(#line-grad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path id="trend-beam" class="svg-beam" d="" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/>
+                        <circle id="trend-ping" class="svg-ping" cx="412" cy="40" r="10"/>
+                        <circle id="trend-dot" class="svg-dot" cx="412" cy="40" r="5"/>
+                      </svg>
+                    </div>
+
+                    <div class="visual-panel visual-breakdown">
+                      <div class="visual-head">
+                        <span class="visual-title" id="bars-title"></span>
+                        <span class="visual-sub" id="bars-sub"></span>
+                      </div>
+                      <div class="breakdown-list" id="breakdown-list"></div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -276,7 +300,7 @@
           <article class="bento-card bento-wide reveal">
             <span class="bento-index">01</span>
             <h3 data-i18n="philosophy.p1Title">只做轻薄呈现层，不做重型数据工厂</h3>
-            <p data-i18n="philosophy.p1Desc">刻意不介入 ETL、数据清洗与重型治理。数仓团队已经把数据准备好了，SlateBI 只专注“最后一公里”——把好数据变成直观、轻快的业务体验。</p>
+            <p data-i18n="philosophy.p1Desc">刻意不介入数据清洗与重型治理。数仓团队已经把数据准备好了，SlateBI 只专注“最后一公里”——把好数据变成直观、轻快的业务体验。</p>
           </article>
 
           <article class="bento-card bento-wide reveal">
@@ -306,7 +330,7 @@
       </div>
     </section>
 
-    <!-- How It Works (Product Experience, Zero Jargon) -->
+    <!-- How It Works -->
     <section class="section section-divider" id="experience">
       <div class="container">
         <div class="section-head reveal">
@@ -375,7 +399,7 @@
             <ul>
               <li data-i18n="bounds.no1">沉重的拖拉拽可视化画布设计器</li>
               <li data-i18n="bounds.no2">脱离业务口径的黑盒自由问答</li>
-              <li data-i18n="bounds.no3">ETL、数仓建模与重型数据治理平台</li>
+              <li data-i18n="bounds.no3">数据加工流水线与重型数据治理平台</li>
               <li data-i18n="bounds.no4">臃肿的组织架构树与复杂审批流套件</li>
             </ul>
           </div>
@@ -405,7 +429,7 @@
     <section class="section closing-section">
       <div class="container">
         <div class="closing-box reveal">
-          <h2 data-i18n="closing.title">AI-Native BI —— 更轻盈的看板，更可信的洞察</h2>
+          <h2 data-i18n="closing.title">SlateBI —— 更轻盈的看板，更可信的洞察</h2>
           <p data-i18n="closing.desc">SlateBI 正在开源演进中，持续打磨面向 AI 时代的轻量数据呈现体验。</p>
           <div class="closing-actions">
             <a href="#top" class="btn btn-primary" data-i18n="closing.backTop">回到顶部</a>
@@ -422,7 +446,7 @@
         <img src="./favicon.svg" alt="" width="20" height="20" />
         <strong>SlateBI</strong>
         <span class="footer-sep" aria-hidden="true">·</span>
-        <span data-i18n="footer.slogan">更轻盈的看板，更可信的洞察</span>
+        <span data-i18n="footer.slogan">AI-Native BI · 更轻盈的看板，更可信的洞察</span>
       </div>
       <div class="footer-note" data-i18n="footer.note">开源演进中 · 域名待定</div>
     </div>
