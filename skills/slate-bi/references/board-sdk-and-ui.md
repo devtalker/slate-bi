@@ -81,6 +81,7 @@
 4. **禁止外部资源域名**：`src="..."` 与 `href="..."` 不得引用外网 URL（如 `https://cdn.jsdelivr.net/...`、`//unpkg.com/...`）。仅使用网关自带同源路径：
    - `/static/slate-sdk.js`
    - `/static/vendor/echarts.min.js`
+   - `/static/vendor/flatpickr/flatpickr.min.css`、`/static/vendor/flatpickr/flatpickr.min.js`、`/static/vendor/flatpickr/zh.js`（日期/日期区间选择器，优先使用 `flatpickr` 双月中文区间模式替代原生 `<input type="date">`）
 
 ## 前端实现要点
 

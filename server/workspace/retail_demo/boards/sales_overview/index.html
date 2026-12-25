@@ -6,6 +6,9 @@
   <title>经营销售总览 — SlateBI Demo</title>
   <script src="/static/slate-sdk.js"></script>
   <script src="/static/vendor/echarts.min.js"></script>
+  <link rel="stylesheet" href="/static/vendor/flatpickr/flatpickr.min.css" />
+  <script src="/static/vendor/flatpickr/flatpickr.min.js"></script>
+  <script src="/static/vendor/flatpickr/zh.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -125,6 +128,36 @@
       outline: none;
       border-color: var(--primary);
       box-shadow: 0 0 0 2px rgba(37, 99, 235, .12);
+    }
+    .date-range-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .date-range-icon {
+      position: absolute;
+      left: 10px;
+      width: 14px;
+      height: 14px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .date-range-input {
+      width: 224px;
+      padding-left: 30px !important;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      background: #fff;
+    }
+    .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange,
+    .flatpickr-day.selected:hover, .flatpickr-day.startRange:hover, .flatpickr-day.endRange:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .flatpickr-day.inRange {
+      background: #dbeafe;
+      border-color: #dbeafe;
+      box-shadow: -5px 0 0 #dbeafe, 5px 0 0 #dbeafe;
     }
     .seg-group {
       display: inline-flex;
@@ -352,9 +385,15 @@
     <div class="filter-row">
       <div class="filter-group">
         <span class="filter-label">统计日期</span>
-        <input id="startDate" type="date" value="2026-01-01" min="2026-01-01" max="2026-12-31" />
-        <span>至</span>
-        <input id="endDate" type="date" value="2026-12-31" min="2026-01-01" max="2026-12-31" />
+        <div class="date-range-wrap">
+          <svg class="date-range-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <input id="dateRange" class="date-range-input" type="text" readonly placeholder="选择起止日期" />
+        </div>
       </div>
       <div class="seg-group" id="datePresets">
         <button class="seg-btn active" data-range="2026-01-01,2026-12-31">全年</button>
@@ -584,8 +623,9 @@
     }
 
     function syncFilterUI() {
-      document.getElementById("startDate").value = state.startDate;
-      document.getElementById("endDate").value = state.endDate;
+      if (datePicker) {
+        datePicker.setDate([state.startDate, state.endDate], false);
+      }
       document.getElementById("productSelect").value = state.product;
 
       document.querySelectorAll("#regionSeg .seg-btn").forEach(function (b) {
@@ -832,17 +872,26 @@
       }
     }
 
+    // Flatpickr dual-month range picker (Chinese locale)
+    var datePicker = flatpickr("#dateRange", {
+      mode: "range",
+      showMonths: 2,
+      locale: "zh",
+      dateFormat: "Y-m-d",
+      minDate: "2026-01-01",
+      maxDate: "2026-12-31",
+      defaultDate: [state.startDate, state.endDate],
+      onChange: function (selectedDates, dateStr, instance) {
+        if (selectedDates.length === 2) {
+          state.startDate = instance.formatDate(selectedDates[0], "Y-m-d");
+          state.endDate = instance.formatDate(selectedDates[1], "Y-m-d");
+          document.querySelectorAll("#datePresets .seg-btn").forEach(function (b) { b.classList.remove("active"); });
+          refreshBoard();
+        }
+      }
+    });
+
     // Event bindings
-    document.getElementById("startDate").addEventListener("change", function (e) {
-      state.startDate = e.target.value;
-      document.querySelectorAll("#datePresets .seg-btn").forEach(function (b) { b.classList.remove("active"); });
-      refreshBoard();
-    });
-    document.getElementById("endDate").addEventListener("change", function (e) {
-      state.endDate = e.target.value;
-      document.querySelectorAll("#datePresets .seg-btn").forEach(function (b) { b.classList.remove("active"); });
-      refreshBoard();
-    });
     document.querySelectorAll("#datePresets .seg-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var parts = btn.dataset.range.split(",");
