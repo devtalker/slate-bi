@@ -1,0 +1,25 @@
+id: top_customers
+name: 核心客户营收贡献排行
+sql: |
+  SELECT
+    customer_name,
+    COUNT(1) AS order_count,
+    SUM(units) AS total_units,
+    ROUND(SUM(revenue), 2) AS revenue,
+    ROUND(SUM(gross_profit), 2) AS gross_profit,
+    CASE WHEN SUM(revenue) > 0 THEN ROUND(SUM(gross_profit) * 100.0 / SUM(revenue), 1) ELSE 0 END AS margin_pct
+  FROM sales_orders
+  WHERE {[ order_date >= '${p_start_date}' ]}
+    AND {[ order_date <= '${p_end_date}' ]}
+    AND {[ region_code = '${p_region}' ]}
+    AND {[ channel = '${p_channel}' ]}
+    AND {[ product_line = '${p_product}' ]}
+  GROUP BY customer_name
+  ORDER BY revenue DESC
+  LIMIT 10
+params:
+  - p_start_date
+  - p_end_date
+  - p_region
+  - p_channel
+  - p_product

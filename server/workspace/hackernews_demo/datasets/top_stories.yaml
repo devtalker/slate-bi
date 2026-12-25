@@ -1,5 +1,5 @@
 id: top_stories
-name: 年度高分热门帖子 Top 30
+name: 区间高分热门帖子 Top 50
 sql: |
   SELECT
     id,
@@ -11,12 +11,22 @@ sql: |
     toString(time) AS published_at
   FROM hackernews
   WHERE type = 'story'
-    AND toYear(time) = ${p_year}
+    AND time >= toDateTime('${p_start_date}')
+    AND time < toDateTime('${p_end_date}') + INTERVAL 1 DAY
     AND title != ''
+    /*% if p_min_score %*/
+    AND score >= ${p_min_score}
+    /*% end %*/
+    /*% if p_keyword %*/
+    AND positionCaseInsensitive(title, '${p_keyword}') > 0
+    /*% end %*/
   ORDER BY score DESC
-  LIMIT 30
+  LIMIT 50
 params:
-  - p_year
+  - p_start_date
+  - p_end_date
+  - p_min_score
+  - p_keyword
 export_columns:
   id: ID
   title: 标题

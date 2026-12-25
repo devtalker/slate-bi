@@ -239,10 +239,31 @@ def test_bundled_demo_workspace_and_board_lint() -> None:
                 "subject_code": "retail_demo",
                 "queries": [
                     {"key": "opts", "dataset_id": "filter_options", "params": {}},
-                    {"key": "kpi", "dataset_id": "kpi_summary", "params": {"p_month": "2026-06", "p_region": "East"}},
-                    {"key": "trend", "dataset_id": "monthly_trend", "params": {"p_region": "East"}},
-                    {"key": "mix", "dataset_id": "region_product_mix", "params": {"p_month": "2026-06"}},
-                    {"key": "orders", "dataset_id": "order_details", "params": {"p_month": "2026-06", "p_region": "East"}},
+                    {
+                        "key": "kpi",
+                        "dataset_id": "kpi_summary",
+                        "params": {"p_start_date": "2026-04-01", "p_end_date": "2026-06-30", "p_region": "East"},
+                    },
+                    {
+                        "key": "trend",
+                        "dataset_id": "monthly_trend",
+                        "params": {"p_start_date": "2026-01-01", "p_end_date": "2026-12-31", "p_region": "East"},
+                    },
+                    {
+                        "key": "mix",
+                        "dataset_id": "region_product_mix",
+                        "params": {"p_start_date": "2026-04-01", "p_end_date": "2026-06-30", "p_channel": "直销"},
+                    },
+                    {
+                        "key": "customers",
+                        "dataset_id": "top_customers",
+                        "params": {"p_start_date": "2026-01-01", "p_end_date": "2026-12-31"},
+                    },
+                    {
+                        "key": "orders",
+                        "dataset_id": "order_details",
+                        "params": {"p_start_date": "2026-04-01", "p_end_date": "2026-06-30", "p_region": "East"},
+                    },
                 ],
             },
         )
@@ -250,14 +271,20 @@ def test_bundled_demo_workspace_and_board_lint() -> None:
         results = batch.json()["results"]
         assert results["opts"]["row_count"] == 48
         assert results["kpi"]["rows"][0]["total_revenue"] > 0
+        assert results["kpi"]["rows"][0]["active_customers"] > 0
         assert results["trend"]["row_count"] == 12
         assert results["mix"]["row_count"] > 0
+        assert results["customers"]["row_count"] == 10
         assert results["orders"]["row_count"] > 0
 
         exp_resp = client.post(
             "/api/datasets/export",
             headers={"Authorization": "Bearer tok_demo"},
-            json={"subject_code": "retail_demo", "dataset_id": "order_details", "params": {"p_month": "2026-06"}},
+            json={
+                "subject_code": "retail_demo",
+                "dataset_id": "order_details",
+                "params": {"p_start_date": "2026-06-01", "p_end_date": "2026-06-30"},
+            },
         )
         assert exp_resp.status_code == 200
         assert exp_resp.content[:2] == b"PK"
@@ -270,8 +297,14 @@ def test_clickhouse_demo_datasets_compile_with_typed_params() -> None:
     store = WorkspaceStore(workspace_root)
     subj = store.get_subject("hackernews_demo")
 
+    sample_params = {
+        "p_start_date": "2022-01-01",
+        "p_end_date": "2022-12-31",
+        "p_min_score": 50,
+        "p_keyword": "AI",
+    }
     for ds in store.list_datasets("hackernews_demo"):
-        params = {"p_year": 2022} if "p_year" in ds.params else {}
+        params = {k: v for k, v in sample_params.items() if k in ds.params}
         guarded = guard_and_compile_sql(
             ds.sql,
             params=params,
@@ -281,6 +314,6 @@ def test_clickhouse_demo_datasets_compile_with_typed_params() -> None:
             allowed_tables=set(subj.allowed_tables),
         )
         assert guarded.tables == ["hackernews"]
-        if "p_year" in ds.params:
-            assert "{p0:Int64}" in guarded.sql
-            assert guarded.params == [2022]
+        if "p_start_date" in ds.params:
+            assert "{p0:String}" in guarded.sql
+            assert guarded.params[0] == "2022-01-01"

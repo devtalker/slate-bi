@@ -8,84 +8,178 @@
   <script src="/static/vendor/echarts.min.js"></script>
   <style>
     :root {
-      --bg: #f4f6fa;
+      --bg: #f1f5f9;
       --card: #ffffff;
-      --border: #e5e9f2;
+      --border: #e2e8f0;
       --text: #0f172a;
       --muted: #64748b;
       --primary: #2563eb;
-      --accent: #0ea5e9;
-      --success: #059669;
-      --warn: #d97706;
+      --primary-soft: #eff6ff;
+      --teal: #0d9488;
+      --indigo: #4f46e5;
+      --amber: #d97706;
+      --emerald: #059669;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 20px 24px 36px;
+      padding: 18px 22px 40px;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     }
-    .header {
+    .page-header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
-    .title-wrap h1 {
+    .page-title h1 {
       margin: 0;
       font-size: 20px;
       font-weight: 700;
-      letter-spacing: .2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .title-wrap .sub {
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    .page-sub {
       margin-top: 4px;
       font-size: 12px;
       color: var(--muted);
     }
-    .badge {
-      display: inline-block;
-      background: #dbeafe;
-      color: #1d4ed8;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      margin-left: 8px;
-      vertical-align: middle;
-    }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-    .controls label {
-      font-size: 12px;
-      color: var(--muted);
+    .header-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
-    select, button {
+    .btn {
       height: 34px;
+      padding: 0 13px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: #fff;
       color: var(--text);
-      padding: 0 12px;
       font-size: 13px;
+      font-weight: 500;
       cursor: pointer;
+      transition: all .15s ease;
     }
-    button.primary {
-      background: var(--primary);
+    .btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.primary:hover { background: #1d4ed8; }
+    .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
+
+    /* Filter Toolbar */
+    .filter-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .filter-label {
+      font-weight: 600;
+      color: #475569;
+      white-space: nowrap;
+    }
+    input[type="date"], input[type="text"], select {
+      height: 32px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+    input[type="date"]:focus, input[type="text"]:focus, select:focus {
+      outline: none;
       border-color: var(--primary);
-      color: #fff;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, .12);
+    }
+    .seg-group {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 2px;
+      border-radius: 8px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, .08);
+    }
+    .active-tags {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--primary-soft);
+      color: #1d4ed8;
+      padding: 2px 9px;
+      border-radius: 999px;
       font-weight: 500;
     }
-    button.primary:hover { background: #1d4ed8; }
+    .tag button {
+      border: 0;
+      background: transparent;
+      color: #1d4ed8;
+      cursor: pointer;
+      padding: 0;
+      font-size: 14px;
+      line-height: 1;
+    }
+
     .error-banner {
       display: none;
       margin-bottom: 14px;
@@ -96,173 +190,334 @@
       color: #b91c1c;
       font-size: 13px;
     }
+
+    /* 6-Column KPI Grid */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
       margin-bottom: 16px;
     }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px 18px;
+      padding: 15px 16px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
     }
-    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-    .kpi-value { font-size: 26px; font-weight: 700; letter-spacing: -.3px; }
-    .kpi-sub { margin-top: 6px; font-size: 12px; color: var(--muted); }
-    .kpi-sub strong { color: var(--success); }
-    .charts-row {
-      display: grid;
-      grid-template-columns: 1.55fr 1fr;
-      gap: 14px;
-      margin-bottom: 16px;
+    .kpi-card {
+      position: relative;
+      overflow: hidden;
+      padding-top: 16px;
     }
-    .charts-row-2 {
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; right: 0;
+      height: 3px;
+      background: var(--accent-bar, var(--primary));
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .kpi-value { font-size: 22px; font-weight: 700; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+    .kpi-sub strong { color: var(--emerald); }
+    .progress-track {
+      margin-top: 8px;
+      height: 5px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb, #0ea5e9);
+      width: 0%;
+      transition: width .35s ease;
+    }
+
+    /* Chart Layout Grids */
+    .grid-main {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1.65fr 1fr;
       gap: 14px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 1.15fr;
+      gap: 14px;
+      margin-bottom: 14px;
     }
     .card-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       margin-bottom: 10px;
     }
-    .card-title { font-size: 14px; font-weight: 600; }
-    .card-meta { font-size: 12px; color: var(--muted); }
-    .chart-box { width: 100%; height: 290px; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
+    .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .card-hint { font-size: 11.5px; color: var(--muted); }
+    .chart-box { width: 100%; height: 295px; }
+    .chart-box-sm { width: 100%; height: 270px; }
+
+    /* Customer Rank List */
+    .rank-list { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
+    .rank-item { display: flex; flex-direction: column; gap: 4px; }
+    .rank-top { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; }
+    .rank-name { display: flex; align-items: center; gap: 7px; font-weight: 500; }
+    .rank-idx {
+      width: 18px; height: 18px; border-radius: 5px;
+      background: #f1f5f9; color: #475569;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700;
     }
-    th, td {
-      padding: 10px 12px;
-      text-align: left;
-      border-bottom: 1px solid #eef2f7;
+    .rank-idx.top { background: #dbeafe; color: #1d4ed8; }
+    .rank-val { font-variant-numeric: tabular-nums; color: #334155; font-weight: 600; }
+    .rank-bar-bg { height: 6px; border-radius: 999px; background: #f1f5f9; overflow: hidden; }
+    .rank-bar { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #3b82f6, #06b6d4); }
+
+    /* Data Table */
+    .table-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
     }
+    .table-tools-right { display: flex; align-items: center; gap: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid #eef2f7; }
     th {
       background: #f8fafc;
       color: #475569;
       font-weight: 600;
       font-size: 12px;
+      white-space: nowrap;
+      user-select: none;
     }
+    th.sortable { cursor: pointer; }
+    th.sortable:hover { color: var(--primary); }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     tbody tr:hover { background: #f8fafc; }
+    .channel-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .channel-badge.direct { background: #eff6ff; color: #1d4ed8; }
+    .channel-badge.partner { background: #ecfdf5; color: #047857; }
+    .channel-badge.online { background: #fef3c7; color: #b45309; }
     .pager {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       margin-top: 12px;
       font-size: 12px;
       color: var(--muted);
     }
-    .pager-btns { display: flex; gap: 8px; }
-    .pager button { height: 30px; padding: 0 10px; font-size: 12px; }
+    .pager-btns { display: flex; align-items: center; gap: 6px; }
     .pager button:disabled { opacity: .45; cursor: not-allowed; }
-    @media (max-width: 960px) {
+
+    @media (max-width: 1280px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+      .grid-3 { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 860px) {
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .charts-row, .charts-row-2 { grid-template-columns: 1fr; }
+      .grid-main, .grid-3 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div class="header">
-    <div class="title-wrap">
-      <h1>经营销售总览 <span class="badge">离线 SQLite Demo</span></h1>
-      <div class="sub">SlateBI 零配置内置示例库 · 支持多维联动筛选、图表明细与 Excel 一键导出</div>
+  <div class="page-header">
+    <div class="page-title">
+      <h1>经营销售总览 <span class="pill">离线 SQLite Demo</span></h1>
+      <div class="page-sub">日期区间选择器 · 多维联动筛选 · 图表点击下钻 · 客户贡献排行 · 明细搜索排序与 Excel 导出</div>
     </div>
-    <div class="controls">
-      <label>月份
-        <select id="monthSelect"><option value="">全年（2026）</option></select>
-      </label>
-      <label>大区
-        <select id="regionSelect"><option value="">全部大区</option></select>
-      </label>
-      <button id="exportBtn" class="primary">导出明细 Excel</button>
+    <div class="header-actions">
+      <button id="resetBtn" class="btn">重置筛选</button>
+      <button id="exportBtn" class="btn primary">导出明细 Excel</button>
     </div>
+  </div>
+
+  <div class="filter-card">
+    <div class="filter-row">
+      <div class="filter-group">
+        <span class="filter-label">统计日期</span>
+        <input id="startDate" type="date" value="2026-01-01" min="2026-01-01" max="2026-12-31" />
+        <span>至</span>
+        <input id="endDate" type="date" value="2026-12-31" min="2026-01-01" max="2026-12-31" />
+      </div>
+      <div class="seg-group" id="datePresets">
+        <button class="seg-btn active" data-range="2026-01-01,2026-12-31">全年</button>
+        <button class="seg-btn" data-range="2026-01-01,2026-03-31">Q1</button>
+        <button class="seg-btn" data-range="2026-04-01,2026-06-30">Q2</button>
+        <button class="seg-btn" data-range="2026-07-01,2026-09-30">Q3</button>
+        <button class="seg-btn" data-range="2026-10-01,2026-12-31">Q4</button>
+        <button class="seg-btn" data-range="2026-12-01,2026-12-31">近30天</button>
+      </div>
+    </div>
+    <div class="filter-row">
+      <div class="filter-group">
+        <span class="filter-label">销售大区</span>
+        <div class="seg-group" id="regionSeg">
+          <button class="seg-btn active" data-val="">全部</button>
+          <button class="seg-btn" data-val="East">华东区</button>
+          <button class="seg-btn" data-val="North">华北区</button>
+          <button class="seg-btn" data-val="South">华南区</button>
+          <button class="seg-btn" data-val="West">西南区</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">销售渠道</span>
+        <div class="seg-group" id="channelSeg">
+          <button class="seg-btn active" data-val="">全部</button>
+          <button class="seg-btn" data-val="直销">直销</button>
+          <button class="seg-btn" data-val="渠道代理">渠道代理</button>
+          <button class="seg-btn" data-val="线上自助">线上自助</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">产品线</span>
+        <select id="productSelect">
+          <option value="">全部产品线</option>
+          <option value="云平台">云平台</option>
+          <option value="数据套件">数据套件</option>
+          <option value="智能终端">智能终端</option>
+          <option value="企业服务">企业服务</option>
+        </select>
+      </div>
+    </div>
+    <div id="activeTags" class="active-tags"></div>
   </div>
 
   <div id="errorBanner" class="error-banner"></div>
 
   <div class="kpi-grid">
-    <div class="card">
+    <div class="card kpi-card" style="--accent-bar:#2563eb;">
       <div class="kpi-label">总营收（万元）</div>
       <div class="kpi-value" id="kpiRev">--</div>
       <div class="kpi-sub">目标 <span id="kpiTarget">--</span> 万元</div>
     </div>
-    <div class="card">
+    <div class="card kpi-card" style="--accent-bar:#0ea5e9;">
       <div class="kpi-label">目标达成率</div>
       <div class="kpi-value" id="kpiAch">--</div>
-      <div class="kpi-sub">当前筛选口径达成进度</div>
+      <div class="progress-track"><div id="kpiAchBar" class="progress-fill"></div></div>
     </div>
-    <div class="card">
+    <div class="card kpi-card" style="--accent-bar:#059669;">
       <div class="kpi-label">总毛利（万元）</div>
       <div class="kpi-value" id="kpiProfit">--</div>
       <div class="kpi-sub">综合毛利率 <strong id="kpiMargin">--</strong></div>
     </div>
-    <div class="card">
+    <div class="card kpi-card" style="--accent-bar:#4f46e5;">
       <div class="kpi-label">成交订单数</div>
       <div class="kpi-value" id="kpiOrders">--</div>
-      <div class="kpi-sub">累计交付数量 <span id="kpiUnits">--</span> 套</div>
+      <div class="kpi-sub">交付总量 <span id="kpiUnits">--</span> 套</div>
+    </div>
+    <div class="card kpi-card" style="--accent-bar:#0d9488;">
+      <div class="kpi-label">平均客单价（万元）</div>
+      <div class="kpi-value" id="kpiAov">--</div>
+      <div class="kpi-sub">单笔订单均值</div>
+    </div>
+    <div class="card kpi-card" style="--accent-bar:#d97706;">
+      <div class="kpi-label">活跃成交客户</div>
+      <div class="kpi-value" id="kpiCustomers">--</div>
+      <div class="kpi-sub">当前口径去重客户数</div>
     </div>
   </div>
 
-  <div class="charts-row">
+  <div class="grid-main">
     <div class="card">
       <div class="card-head">
-        <div class="card-title">2026 月度营收、目标与达成率趋势</div>
-        <div class="card-meta" id="trendMeta">单位：万元</div>
+        <div>
+          <div class="card-title">月度经营趋势</div>
+          <div class="card-hint">支持切换“目标达成”与“毛利走势”视图</div>
+        </div>
+        <div class="seg-group" id="trendModeSeg">
+          <button class="seg-btn active" data-mode="target">营收 vs 目标</button>
+          <button class="seg-btn" data-mode="profit">营收 vs 毛利率</button>
+        </div>
       </div>
       <div id="trendChart" class="chart-box"></div>
     </div>
     <div class="card">
       <div class="card-head">
-        <div class="card-title">产品线营收占比</div>
-        <div class="card-meta">按当前筛选口径</div>
+        <div>
+          <div class="card-title">产品线营收占比</div>
+          <div class="card-hint">点击扇区可联动筛选产品线</div>
+        </div>
       </div>
       <div id="productChart" class="chart-box"></div>
     </div>
   </div>
 
-  <div class="charts-row-2">
+  <div class="grid-3">
     <div class="card">
       <div class="card-head">
-        <div class="card-title">各大区营收与毛利对比</div>
-        <div class="card-meta">单位：万元</div>
+        <div>
+          <div class="card-title">大区营收与毛利对比</div>
+          <div class="card-hint">点击柱体可下钻对应大区</div>
+        </div>
       </div>
-      <div id="regionChart" class="chart-box"></div>
+      <div id="regionChart" class="chart-box-sm"></div>
     </div>
     <div class="card">
       <div class="card-head">
-        <div class="card-title">产品线毛利率排行</div>
-        <div class="card-meta">单位：%</div>
+        <div>
+          <div class="card-title">销售渠道结构分布</div>
+          <div class="card-hint">按营收与订单量双维度</div>
+        </div>
       </div>
-      <div id="marginChart" class="chart-box"></div>
+      <div id="channelChart" class="chart-box-sm"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Top 客户营收贡献榜</div>
+          <div class="card-hint">单位：万元 · 含毛利率</div>
+        </div>
+      </div>
+      <div id="customerRank" class="rank-list"></div>
     </div>
   </div>
 
   <div class="card">
-    <div class="card-head">
-      <div class="card-title">销售订单明细</div>
-      <div class="card-meta" id="detailMeta">加载中...</div>
+    <div class="table-tools">
+      <div>
+        <div class="card-title">销售订单明细</div>
+        <div class="card-hint" id="detailMeta">加载中...</div>
+      </div>
+      <div class="table-tools-right">
+        <input id="searchInput" type="text" placeholder="搜索订单号 / 客户 / 产品线..." style="width:220px;" />
+        <select id="pageSizeSelect">
+          <option value="10" selected>10 条/页</option>
+          <option value="20">20 条/页</option>
+          <option value="50">50 条/页</option>
+        </select>
+      </div>
     </div>
     <div style="overflow-x:auto;">
       <table>
         <thead>
           <tr>
             <th>订单编号</th>
-            <th>下单日期</th>
+            <th class="sortable" data-sort="order_date">下单日期 ↕</th>
             <th>销售大区</th>
             <th>产品线</th>
             <th>销售渠道</th>
             <th>客户名称</th>
-            <th class="num">数量</th>
-            <th class="num">营收(万元)</th>
-            <th class="num">毛利(万元)</th>
+            <th class="num sortable" data-sort="units">数量 ↕</th>
+            <th class="num sortable" data-sort="revenue">营收(万元) ↕</th>
+            <th class="num sortable" data-sort="gross_profit">毛利(万元) ↕</th>
+            <th class="num sortable" data-sort="margin_pct">毛利率 ↕</th>
           </tr>
         </thead>
         <tbody id="detailBody"></tbody>
@@ -271,8 +526,8 @@
     <div class="pager">
       <span id="pagerInfo">--</span>
       <div class="pager-btns">
-        <button id="prevBtn">上一页</button>
-        <button id="nextBtn">下一页</button>
+        <button id="prevBtn" class="btn sm">上一页</button>
+        <button id="nextBtn" class="btn sm">下一页</button>
       </div>
     </div>
   </div>
@@ -284,11 +539,27 @@
     var trendChart = echarts.init(document.getElementById("trendChart"));
     var productChart = echarts.init(document.getElementById("productChart"));
     var regionChart = echarts.init(document.getElementById("regionChart"));
-    var marginChart = echarts.init(document.getElementById("marginChart"));
+    var channelChart = echarts.init(document.getElementById("channelChart"));
 
+    var REGION_MAP = { East: "华东区", North: "华北区", South: "华南区", West: "西南区" };
+    var REGION_CODE_BY_NAME = { "华东区": "East", "华北区": "North", "华南区": "South", "西南区": "West" };
+
+    var state = {
+      startDate: "2026-01-01",
+      endDate: "2026-12-31",
+      region: "",
+      channel: "",
+      product: "",
+      trendMode: "target",
+      search: "",
+      sortKey: "order_date",
+      sortDir: "desc",
+      page: 1,
+      pageSize: 10
+    };
+
+    var cachedTrendRows = [];
     var allOrders = [];
-    var currentPage = 1;
-    var pageSize = 12;
 
     function fmt(v, digits) {
       var n = Number(v || 0);
@@ -302,79 +573,169 @@
       el.style.display = "block";
     }
 
-    function getFilters() {
+    function buildQueryParams() {
       var p = {};
-      var m = document.getElementById("monthSelect").value;
-      var r = document.getElementById("regionSelect").value;
-      if (m) p.p_month = m;
-      if (r) p.p_region = r;
+      if (state.startDate) p.p_start_date = state.startDate;
+      if (state.endDate) p.p_end_date = state.endDate;
+      if (state.region) p.p_region = state.region;
+      if (state.channel) p.p_channel = state.channel;
+      if (state.product) p.p_product = state.product;
       return p;
     }
 
+    function syncFilterUI() {
+      document.getElementById("startDate").value = state.startDate;
+      document.getElementById("endDate").value = state.endDate;
+      document.getElementById("productSelect").value = state.product;
+
+      document.querySelectorAll("#regionSeg .seg-btn").forEach(function (b) {
+        b.classList.toggle("active", b.dataset.val === state.region);
+      });
+      document.querySelectorAll("#channelSeg .seg-btn").forEach(function (b) {
+        b.classList.toggle("active", b.dataset.val === state.channel);
+      });
+
+      var tags = [];
+      if (state.region) tags.push({ key: "region", label: "大区：" + (REGION_MAP[state.region] || state.region) });
+      if (state.channel) tags.push({ key: "channel", label: "渠道：" + state.channel });
+      if (state.product) tags.push({ key: "product", label: "产品线：" + state.product });
+
+      var tagBar = document.getElementById("activeTags");
+      if (!tags.length) {
+        tagBar.style.display = "none";
+        tagBar.innerHTML = "";
+      } else {
+        tagBar.style.display = "flex";
+        tagBar.innerHTML = "<span>当前下钻条件：</span>" + tags.map(function (t) {
+          return '<span class="tag">' + t.label + '<button data-clear="' + t.key + '" title="移除">×</button></span>';
+        }).join("");
+        tagBar.querySelectorAll("button[data-clear]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state[btn.dataset.clear] = "";
+            syncFilterUI();
+            refreshBoard();
+          });
+        });
+      }
+    }
+
+    function renderTrendChart() {
+      var rows = cachedTrendRows;
+      var months = rows.map(function (r) { return r.biz_month.slice(5) + "月"; });
+      if (state.trendMode === "target") {
+        trendChart.setOption({
+          tooltip: { trigger: "axis" },
+          legend: { top: 0, left: "center" },
+          grid: { left: 50, right: 50, top: 40, bottom: 26 },
+          xAxis: { type: "category", data: months },
+          yAxis: [
+            { type: "value", name: "万元" },
+            { type: "value", name: "达成率%", min: 0, max: 140 }
+          ],
+          series: [
+            { name: "实际营收", type: "bar", barMaxWidth: 20, itemStyle: { color: "#2563eb", borderRadius: [4, 4, 0, 0] }, data: rows.map(function (r) { return r.revenue; }) },
+            { name: "目标营收", type: "bar", barMaxWidth: 20, itemStyle: { color: "#cbd5e1", borderRadius: [4, 4, 0, 0] }, data: rows.map(function (r) { return r.target_revenue; }) },
+            { name: "达成率", type: "line", yAxisIndex: 1, smooth: true, symbolSize: 6, itemStyle: { color: "#059669" }, data: rows.map(function (r) { return r.achievement_pct; }) }
+          ]
+        }, true);
+      } else {
+        trendChart.setOption({
+          tooltip: { trigger: "axis" },
+          legend: { top: 0, left: "center" },
+          grid: { left: 50, right: 50, top: 40, bottom: 26 },
+          xAxis: { type: "category", data: months },
+          yAxis: [
+            { type: "value", name: "万元" },
+            { type: "value", name: "毛利率%", min: 40, max: 90 }
+          ],
+          series: [
+            { name: "实际营收", type: "bar", barMaxWidth: 20, itemStyle: { color: "#2563eb", borderRadius: [4, 4, 0, 0] }, data: rows.map(function (r) { return r.revenue; }) },
+            { name: "毛利额", type: "bar", barMaxWidth: 20, itemStyle: { color: "#14b8a6", borderRadius: [4, 4, 0, 0] }, data: rows.map(function (r) { return r.gross_profit; }) },
+            { name: "毛利率", type: "line", yAxisIndex: 1, smooth: true, symbolSize: 6, itemStyle: { color: "#d97706" }, data: rows.map(function (r) { return r.margin_pct; }) }
+          ]
+        }, true);
+      }
+    }
+
+    function renderCustomers(rows) {
+      var box = document.getElementById("customerRank");
+      if (!rows.length) {
+        box.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:40px 0;font-size:12px;">暂无客户数据</div>';
+        return;
+      }
+      var top = rows.slice(0, 7);
+      var maxRev = Math.max.apply(null, top.map(function (r) { return Number(r.revenue || 0); })) || 1;
+      box.innerHTML = top.map(function (r, idx) {
+        var pct = Math.min(100, Math.round(Number(r.revenue || 0) * 100 / maxRev));
+        return '<div class="rank-item">' +
+          '<div class="rank-top">' +
+            '<span class="rank-name"><span class="rank-idx ' + (idx < 3 ? "top" : "") + '">' + (idx + 1) + "</span>" + r.customer_name + "</span>" +
+            '<span class="rank-val">' + fmt(r.revenue, 1) + ' 万 <span style="color:#64748b;font-weight:400;font-size:11px;">(' + fmt(r.margin_pct, 1) + "%)</span></span>" +
+          "</div>" +
+          '<div class="rank-bar-bg"><div class="rank-bar" style="width:' + pct + '%;"></div></div>' +
+        "</div>";
+      }).join("");
+    }
+
+    function channelClass(ch) {
+      if (ch === "直销") return "direct";
+      if (ch === "渠道代理") return "partner";
+      return "online";
+    }
+
     function renderTable() {
-      var total = allOrders.length;
-      var totalPages = Math.max(1, Math.ceil(total / pageSize));
-      if (currentPage > totalPages) currentPage = totalPages;
-      var start = (currentPage - 1) * pageSize;
-      var slice = allOrders.slice(start, start + pageSize);
+      var kw = state.search.trim().toLowerCase();
+      var filtered = !kw ? allOrders.slice() : allOrders.filter(function (r) {
+        return (r.order_id + " " + r.customer_name + " " + r.product_line + " " + r.region_name).toLowerCase().indexOf(kw) !== -1;
+      });
+
+      var k = state.sortKey;
+      var dir = state.sortDir === "asc" ? 1 : -1;
+      filtered.sort(function (a, b) {
+        var va = a[k], vb = b[k];
+        if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
+        return String(va || "").localeCompare(String(vb || "")) * dir;
+      });
+
+      var total = filtered.length;
+      var totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+      if (state.page > totalPages) state.page = totalPages;
+      var slice = filtered.slice((state.page - 1) * state.pageSize, state.page * state.pageSize);
 
       var tbody = document.getElementById("detailBody");
       if (!slice.length) {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:24px;">暂无匹配订单</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#94a3b8;padding:26px;">暂无匹配订单</td></tr>';
       } else {
         tbody.innerHTML = slice.map(function (r) {
           return "<tr>" +
-            "<td>" + r.order_id + "</td>" +
+            "<td><strong>" + r.order_id + "</strong></td>" +
             "<td>" + r.order_date + "</td>" +
             "<td>" + r.region_name + "</td>" +
             "<td>" + r.product_line + "</td>" +
-            "<td>" + r.channel + "</td>" +
+            '<td><span class="channel-badge ' + channelClass(r.channel) + '">' + r.channel + "</span></td>" +
             "<td>" + r.customer_name + "</td>" +
             '<td class="num">' + fmt(r.units, 0) + "</td>" +
-            '<td class="num">' + fmt(r.revenue, 2) + "</td>" +
+            '<td class="num"><strong>' + fmt(r.revenue, 2) + "</strong></td>" +
             '<td class="num">' + fmt(r.gross_profit, 2) + "</td>" +
+            '<td class="num">' + fmt(r.margin_pct, 1) + "%</td>" +
           "</tr>";
         }).join("");
       }
-      document.getElementById("detailMeta").textContent = "共 " + total + " 条订单";
-      document.getElementById("pagerInfo").textContent = "第 " + currentPage + " / " + totalPages + " 页";
-      document.getElementById("prevBtn").disabled = currentPage <= 1;
-      document.getElementById("nextBtn").disabled = currentPage >= totalPages;
-    }
-
-    async function loadFilters() {
-      var res = await slate.query("filter_options", {});
-      var months = [];
-      var regions = {};
-      (res.rows || []).forEach(function (row) {
-        if (months.indexOf(row.biz_month) === -1) months.push(row.biz_month);
-        regions[row.region_code] = row.region_name;
-      });
-      var mSel = document.getElementById("monthSelect");
-      months.forEach(function (m) {
-        var opt = document.createElement("option");
-        opt.value = m;
-        opt.textContent = m;
-        mSel.appendChild(opt);
-      });
-      var rSel = document.getElementById("regionSelect");
-      Object.keys(regions).sort().forEach(function (code) {
-        var opt = document.createElement("option");
-        opt.value = code;
-        opt.textContent = regions[code];
-        rSel.appendChild(opt);
-      });
+      document.getElementById("detailMeta").textContent = "筛选命中 " + total + " 条订单（总池 " + allOrders.length + " 条）";
+      document.getElementById("pagerInfo").textContent = "第 " + state.page + " / " + totalPages + " 页";
+      document.getElementById("prevBtn").disabled = state.page <= 1;
+      document.getElementById("nextBtn").disabled = state.page >= totalPages;
     }
 
     async function refreshBoard() {
       showError("");
-      var params = getFilters();
-      var trendParams = params.p_region ? { p_region: params.p_region } : {};
+      var params = buildQueryParams();
       try {
         var batch = await slate.batchQuery([
           { key: "kpi", dataset_id: "kpi_summary", params: params },
-          { key: "trend", dataset_id: "monthly_trend", params: trendParams },
+          { key: "trend", dataset_id: "monthly_trend", params: params },
           { key: "mix", dataset_id: "region_product_mix", params: params },
+          { key: "customers", dataset_id: "top_customers", params: params },
           { key: "details", dataset_id: "order_details", params: params }
         ]);
 
@@ -382,100 +743,194 @@
         document.getElementById("kpiRev").textContent = fmt(kpi.total_revenue, 2);
         document.getElementById("kpiTarget").textContent = fmt(kpi.target_revenue, 2);
         document.getElementById("kpiAch").textContent = fmt(kpi.achievement_pct, 1) + "%";
+        document.getElementById("kpiAchBar").style.width = Math.min(100, Math.max(0, Number(kpi.achievement_pct || 0))) + "%";
         document.getElementById("kpiProfit").textContent = fmt(kpi.total_profit, 2);
         document.getElementById("kpiMargin").textContent = fmt(kpi.margin_pct, 1) + "%";
         document.getElementById("kpiOrders").textContent = fmt(kpi.order_count, 0);
         document.getElementById("kpiUnits").textContent = fmt(kpi.total_units, 0);
+        document.getElementById("kpiAov").textContent = fmt(kpi.avg_order_value, 2);
+        document.getElementById("kpiCustomers").textContent = fmt(kpi.active_customers, 0);
 
-        var tRows = batch.trend.rows || [];
-        trendChart.setOption({
-          tooltip: { trigger: "axis" },
-          legend: { top: 0, right: 0 },
-          grid: { left: 48, right: 48, top: 36, bottom: 28 },
-          xAxis: { type: "category", data: tRows.map(function (r) { return r.biz_month.slice(5) + "月"; }) },
-          yAxis: [
-            { type: "value", name: "万元" },
-            { type: "value", name: "%", min: 60, max: 130 }
-          ],
-          series: [
-            { name: "实际营收", type: "bar", barMaxWidth: 22, itemStyle: { color: "#2563eb", borderRadius: [4, 4, 0, 0] }, data: tRows.map(function (r) { return r.revenue; }) },
-            { name: "目标营收", type: "bar", barMaxWidth: 22, itemStyle: { color: "#cbd5e1", borderRadius: [4, 4, 0, 0] }, data: tRows.map(function (r) { return r.target_revenue; }) },
-            { name: "达成率", type: "line", yAxisIndex: 1, smooth: true, itemStyle: { color: "#059669" }, data: tRows.map(function (r) { return r.achievement_pct; }) }
-          ]
-        }, true);
+        cachedTrendRows = batch.trend.rows || [];
+        renderTrendChart();
 
         var mixRows = batch.mix.rows || [];
-        var byProd = {};
-        var byRegion = {};
+        var byProd = {}, byRegion = {}, byChannel = {};
+        var totalMixRev = 0;
         mixRows.forEach(function (r) {
-          if (!byProd[r.product_line]) byProd[r.product_line] = { rev: 0, profit: 0 };
-          byProd[r.product_line].rev += Number(r.revenue || 0);
-          byProd[r.product_line].profit += Number(r.gross_profit || 0);
-          if (!byRegion[r.region_name]) byRegion[r.region_name] = { rev: 0, profit: 0 };
-          byRegion[r.region_name].rev += Number(r.revenue || 0);
-          byRegion[r.region_name].profit += Number(r.gross_profit || 0);
+          var rev = Number(r.revenue || 0);
+          var prof = Number(r.gross_profit || 0);
+          var ord = Number(r.order_count || 0);
+          totalMixRev += rev;
+          if (!byProd[r.product_line]) byProd[r.product_line] = 0;
+          byProd[r.product_line] += rev;
+          if (!byRegion[r.region_name]) byRegion[r.region_name] = { rev: 0, prof: 0 };
+          byRegion[r.region_name].rev += rev;
+          byRegion[r.region_name].prof += prof;
+          if (!byChannel[r.channel]) byChannel[r.channel] = { rev: 0, ord: 0 };
+          byChannel[r.channel].rev += rev;
+          byChannel[r.channel].ord += ord;
         });
 
-        var prodNames = Object.keys(byProd);
         productChart.setOption({
-          tooltip: { trigger: "item", formatter: "{b}: {c} 万元 ({d}%)" },
-          legend: { bottom: 0 },
+          tooltip: { trigger: "item", formatter: "{b}<br/>营收：{c} 万元 ({d}%)" },
+          legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 11.5 } },
           color: ["#2563eb", "#0ea5e9", "#6366f1", "#14b8a6"],
+          title: {
+            text: fmt(totalMixRev, 0),
+            subtext: "总营收(万)",
+            left: "center",
+            top: "35%",
+            textStyle: { fontSize: 18, fontWeight: 700, color: "#0f172a" },
+            subtextStyle: { fontSize: 11, color: "#64748b" }
+          },
           series: [{
             type: "pie",
-            radius: ["45%", "72%"],
-            center: ["50%", "44%"],
-            label: { formatter: "{b}\n{d}%" },
-            data: prodNames.map(function (n) { return { name: n, value: Number(byProd[n].rev.toFixed(2)) }; })
+            radius: ["44%", "64%"],
+            center: ["50%", "42%"],
+            label: { formatter: "{d}%", fontSize: 11 },
+            labelLine: { length: 10, length2: 8 },
+            data: Object.keys(byProd).map(function (n) { return { name: n, value: Number(byProd[n].toFixed(2)) }; })
           }]
         }, true);
 
         var regNames = Object.keys(byRegion);
         regionChart.setOption({
           tooltip: { trigger: "axis" },
-          legend: { top: 0, right: 0 },
-          grid: { left: 48, right: 16, top: 36, bottom: 28 },
+          legend: { top: 0, left: "center" },
+          grid: { left: 46, right: 14, top: 36, bottom: 26 },
           xAxis: { type: "category", data: regNames },
-          yAxis: { type: "value" },
+          yAxis: { type: "value", name: "万元" },
           series: [
-            { name: "营收", type: "bar", barMaxWidth: 28, itemStyle: { color: "#2563eb", borderRadius: [4, 4, 0, 0] }, data: regNames.map(function (n) { return Number(byRegion[n].rev.toFixed(2)); }) },
-            { name: "毛利", type: "bar", barMaxWidth: 28, itemStyle: { color: "#0ea5e9", borderRadius: [4, 4, 0, 0] }, data: regNames.map(function (n) { return Number(byRegion[n].profit.toFixed(2)); }) }
+            { name: "营收", type: "bar", barMaxWidth: 24, itemStyle: { color: "#2563eb", borderRadius: [4, 4, 0, 0] }, data: regNames.map(function (n) { return Number(byRegion[n].rev.toFixed(2)); }) },
+            { name: "毛利", type: "bar", barMaxWidth: 24, itemStyle: { color: "#0ea5e9", borderRadius: [4, 4, 0, 0] }, data: regNames.map(function (n) { return Number(byRegion[n].prof.toFixed(2)); }) }
           ]
         }, true);
 
-        var marginList = prodNames.map(function (n) {
-          var m = byProd[n].rev > 0 ? (byProd[n].profit * 100 / byProd[n].rev) : 0;
-          return { name: n, value: Number(m.toFixed(1)) };
-        }).sort(function (a, b) { return a.value - b.value; });
-
-        marginChart.setOption({
-          tooltip: { trigger: "axis", formatter: "{b}: {c}%" },
-          grid: { left: 82, right: 28, top: 20, bottom: 24 },
-          xAxis: { type: "value", max: 100 },
-          yAxis: { type: "category", data: marginList.map(function (x) { return x.name; }) },
+        var chNames = Object.keys(byChannel);
+        channelChart.setOption({
+          tooltip: { trigger: "item", formatter: "{b}<br/>营收：{c} 万元 ({d}%)" },
+          legend: { bottom: 0 },
+          color: ["#4f46e5", "#0d9488", "#f59e0b"],
           series: [{
-            type: "bar",
-            barMaxWidth: 22,
-            itemStyle: { color: "#059669", borderRadius: [0, 4, 4, 0] },
-            label: { show: true, position: "right", formatter: "{c}%" },
-            data: marginList.map(function (x) { return x.value; })
+            type: "pie",
+            roseType: "radius",
+            radius: ["24%", "70%"],
+            center: ["50%", "44%"],
+            label: { formatter: "{b}\n{d}%", fontSize: 11 },
+            data: chNames.map(function (n) { return { name: n, value: Number(byChannel[n].rev.toFixed(2)) }; })
           }]
         }, true);
 
+        renderCustomers(batch.customers.rows || []);
+
         allOrders = batch.details.rows || [];
-        currentPage = 1;
+        state.page = 1;
         renderTable();
       } catch (err) {
         showError("数据加载失败：" + (err && err.message ? err.message : String(err)));
       }
     }
 
-    document.getElementById("monthSelect").addEventListener("change", refreshBoard);
-    document.getElementById("regionSelect").addEventListener("change", refreshBoard);
-    document.getElementById("prevBtn").addEventListener("click", function () { if (currentPage > 1) { currentPage--; renderTable(); } });
-    document.getElementById("nextBtn").addEventListener("click", function () { currentPage++; renderTable(); });
+    // Event bindings
+    document.getElementById("startDate").addEventListener("change", function (e) {
+      state.startDate = e.target.value;
+      document.querySelectorAll("#datePresets .seg-btn").forEach(function (b) { b.classList.remove("active"); });
+      refreshBoard();
+    });
+    document.getElementById("endDate").addEventListener("change", function (e) {
+      state.endDate = e.target.value;
+      document.querySelectorAll("#datePresets .seg-btn").forEach(function (b) { b.classList.remove("active"); });
+      refreshBoard();
+    });
+    document.querySelectorAll("#datePresets .seg-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var parts = btn.dataset.range.split(",");
+        state.startDate = parts[0];
+        state.endDate = parts[1];
+        document.querySelectorAll("#datePresets .seg-btn").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        syncFilterUI();
+        refreshBoard();
+      });
+    });
+    document.querySelectorAll("#regionSeg .seg-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.region = btn.dataset.val;
+        syncFilterUI();
+        refreshBoard();
+      });
+    });
+    document.querySelectorAll("#channelSeg .seg-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.channel = btn.dataset.val;
+        syncFilterUI();
+        refreshBoard();
+      });
+    });
+    document.getElementById("productSelect").addEventListener("change", function (e) {
+      state.product = e.target.value;
+      syncFilterUI();
+      refreshBoard();
+    });
+    document.querySelectorAll("#trendModeSeg .seg-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.trendMode = btn.dataset.mode;
+        document.querySelectorAll("#trendModeSeg .seg-btn").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        renderTrendChart();
+      });
+    });
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      state.startDate = "2026-01-01";
+      state.endDate = "2026-12-31";
+      state.region = "";
+      state.channel = "";
+      state.product = "";
+      state.search = "";
+      document.getElementById("searchInput").value = "";
+      document.querySelectorAll("#datePresets .seg-btn").forEach(function (b, i) { b.classList.toggle("active", i === 0); });
+      syncFilterUI();
+      refreshBoard();
+    });
+
+    // Cross-filtering via chart clicks
+    regionChart.on("click", function (p) {
+      var code = REGION_CODE_BY_NAME[p.name];
+      if (!code) return;
+      state.region = state.region === code ? "" : code;
+      syncFilterUI();
+      refreshBoard();
+    });
+    productChart.on("click", function (p) {
+      if (!p.name) return;
+      state.product = state.product === p.name ? "" : p.name;
+      syncFilterUI();
+      refreshBoard();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", function (e) {
+      state.search = e.target.value;
+      state.page = 1;
+      renderTable();
+    });
+    document.getElementById("pageSizeSelect").addEventListener("change", function (e) {
+      state.pageSize = Number(e.target.value);
+      state.page = 1;
+      renderTable();
+    });
+    document.querySelectorAll("th.sortable").forEach(function (th) {
+      th.addEventListener("click", function () {
+        var k = th.dataset.sort;
+        if (state.sortKey === k) state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+        else { state.sortKey = k; state.sortDir = "desc"; }
+        renderTable();
+      });
+    });
+    document.getElementById("prevBtn").addEventListener("click", function () { if (state.page > 1) { state.page--; renderTable(); } });
+    document.getElementById("nextBtn").addEventListener("click", function () { state.page++; renderTable(); });
     document.getElementById("exportBtn").addEventListener("click", function () {
-      slate.exportExcel("order_details", getFilters(), "sales_orders_demo.xlsx").catch(function (err) {
+      slate.exportExcel("order_details", buildQueryParams(), "sales_orders_demo.xlsx").catch(function (err) {
         showError("导出失败：" + (err && err.message ? err.message : String(err)));
       });
     });
@@ -483,12 +938,11 @@
       trendChart.resize();
       productChart.resize();
       regionChart.resize();
-      marginChart.resize();
+      channelChart.resize();
     });
 
-    loadFilters().then(refreshBoard).catch(function (err) {
-      showError("初始化筛选器失败：" + (err && err.message ? err.message : String(err)));
-    });
+    syncFilterUI();
+    refreshBoard();
   </script>
 </body>
 </html>

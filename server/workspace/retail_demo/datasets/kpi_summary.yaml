@@ -3,18 +3,24 @@ name: 核心经营指标汇总
 sql: |
   WITH order_agg AS (
     SELECT
-      ROUND(SUM(revenue), 2) AS total_revenue,
-      ROUND(SUM(gross_profit), 2) AS total_profit,
+      ROUND(COALESCE(SUM(revenue), 0), 2) AS total_revenue,
+      ROUND(COALESCE(SUM(gross_profit), 0), 2) AS total_profit,
       COUNT(1) AS order_count,
-      SUM(units) AS total_units
+      COALESCE(SUM(units), 0) AS total_units,
+      COUNT(DISTINCT customer_name) AS active_customers,
+      ROUND(COALESCE(AVG(revenue), 0), 2) AS avg_order_value
     FROM sales_orders
-    WHERE {[ biz_month = '${p_month}' ]}
+    WHERE {[ order_date >= '${p_start_date}' ]}
+      AND {[ order_date <= '${p_end_date}' ]}
       AND {[ region_code = '${p_region}' ]}
+      AND {[ channel = '${p_channel}' ]}
+      AND {[ product_line = '${p_product}' ]}
   ),
   target_agg AS (
-    SELECT ROUND(SUM(target_revenue), 2) AS target_revenue
+    SELECT ROUND(COALESCE(SUM(target_revenue), 0), 2) AS target_revenue
     FROM regional_targets
-    WHERE {[ biz_month = '${p_month}' ]}
+    WHERE {[ biz_month >= substr('${p_start_date}', 1, 7) ]}
+      AND {[ biz_month <= substr('${p_end_date}', 1, 7) ]}
       AND {[ region_code = '${p_region}' ]}
   )
   SELECT
@@ -22,11 +28,16 @@ sql: |
     o.total_profit,
     o.order_count,
     o.total_units,
+    o.active_customers,
+    o.avg_order_value,
     t.target_revenue,
     CASE WHEN o.total_revenue > 0 THEN ROUND(o.total_profit * 100.0 / o.total_revenue, 1) ELSE 0 END AS margin_pct,
     CASE WHEN t.target_revenue > 0 THEN ROUND(o.total_revenue * 100.0 / t.target_revenue, 1) ELSE 0 END AS achievement_pct
   FROM order_agg o
   CROSS JOIN target_agg t
 params:
-  - p_month
+  - p_start_date
+  - p_end_date
   - p_region
+  - p_channel
+  - p_product

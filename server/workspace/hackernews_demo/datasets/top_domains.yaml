@@ -8,11 +8,21 @@ sql: |
     round(avg(score), 1) AS avg_score
   FROM hackernews
   WHERE type = 'story'
-    AND toYear(time) = ${p_year}
+    AND time >= toDateTime('${p_start_date}')
+    AND time < toDateTime('${p_end_date}') + INTERVAL 1 DAY
     AND url != ''
+    /*% if p_min_score %*/
+    AND score >= ${p_min_score}
+    /*% end %*/
+    /*% if p_keyword %*/
+    AND positionCaseInsensitive(title, '${p_keyword}') > 0
+    /*% end %*/
   GROUP BY domain
   HAVING domain != ''
   ORDER BY total_score DESC
   LIMIT 12
 params:
-  - p_year
+  - p_start_date
+  - p_end_date
+  - p_min_score
+  - p_keyword

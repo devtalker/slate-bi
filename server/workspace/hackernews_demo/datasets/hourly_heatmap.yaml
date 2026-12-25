@@ -1,0 +1,20 @@
+id: hourly_heatmap
+name: 星期与小时发帖热度分布
+sql: |
+  SELECT
+    toDayOfWeek(time) AS dow,
+    toHour(time) AS hr,
+    count() AS story_count
+  FROM hackernews
+  WHERE type = 'story'
+    AND time >= toDateTime('${p_start_date}')
+    AND time < toDateTime('${p_end_date}') + INTERVAL 1 DAY
+    /*% if p_keyword %*/
+    AND positionCaseInsensitive(title, '${p_keyword}') > 0
+    /*% end %*/
+  GROUP BY dow, hr
+  ORDER BY dow ASC, hr ASC
+params:
+  - p_start_date
+  - p_end_date
+  - p_keyword

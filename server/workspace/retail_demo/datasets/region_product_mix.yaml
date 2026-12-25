@@ -1,18 +1,26 @@
 id: region_product_mix
-name: 区域与产品线营收结构
+name: 大区、产品线与渠道营收结构
 sql: |
   SELECT
     region_code,
     region_name,
     product_line,
+    channel,
     COUNT(1) AS order_count,
+    SUM(units) AS total_units,
     ROUND(SUM(revenue), 2) AS revenue,
     ROUND(SUM(gross_profit), 2) AS gross_profit
   FROM sales_orders
-  WHERE {[ biz_month = '${p_month}' ]}
+  WHERE {[ order_date >= '${p_start_date}' ]}
+    AND {[ order_date <= '${p_end_date}' ]}
     AND {[ region_code = '${p_region}' ]}
-  GROUP BY region_code, region_name, product_line
+    AND {[ channel = '${p_channel}' ]}
+    AND {[ product_line = '${p_product}' ]}
+  GROUP BY region_code, region_name, product_line, channel
   ORDER BY revenue DESC
 params:
-  - p_month
+  - p_start_date
+  - p_end_date
   - p_region
+  - p_channel
+  - p_product

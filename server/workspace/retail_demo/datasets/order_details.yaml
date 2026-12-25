@@ -4,20 +4,28 @@ sql: |
   SELECT
     order_id,
     order_date,
+    region_code,
     region_name,
     product_line,
     channel,
     customer_name,
     units,
     revenue,
-    gross_profit
+    gross_profit,
+    CASE WHEN revenue > 0 THEN ROUND(gross_profit * 100.0 / revenue, 1) ELSE 0 END AS margin_pct
   FROM sales_orders
-  WHERE {[ biz_month = '${p_month}' ]}
+  WHERE {[ order_date >= '${p_start_date}' ]}
+    AND {[ order_date <= '${p_end_date}' ]}
     AND {[ region_code = '${p_region}' ]}
+    AND {[ channel = '${p_channel}' ]}
+    AND {[ product_line = '${p_product}' ]}
   ORDER BY order_date DESC, order_id DESC
 params:
-  - p_month
+  - p_start_date
+  - p_end_date
   - p_region
+  - p_channel
+  - p_product
 max_rows: 1000
 export_columns:
   order_id: 订单编号
@@ -29,3 +37,4 @@ export_columns:
   units: 数量
   revenue: 营收(万元)
   gross_profit: 毛利(万元)
+  margin_pct: 毛利率(%)

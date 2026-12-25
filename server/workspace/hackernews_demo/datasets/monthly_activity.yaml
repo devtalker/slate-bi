@@ -1,0 +1,26 @@
+id: monthly_activity
+name: 区间月度发帖与评论趋势
+sql: |
+  SELECT
+    formatDateTime(toStartOfMonth(time), '%Y-%m') AS month,
+    countIf(type = 'story') AS stories,
+    /*% if p_keyword %*/
+    sumIf(greatest(descendants, 0), type = 'story') AS comments,
+    /*% end %*/
+    /*% if p_no_keyword %*/
+    countIf(type = 'comment') AS comments,
+    /*% end %*/
+    uniq(by) AS authors
+  FROM hackernews
+  WHERE time >= toDateTime('${p_start_date}')
+    AND time < toDateTime('${p_end_date}') + INTERVAL 1 DAY
+    /*% if p_keyword %*/
+    AND positionCaseInsensitive(title, '${p_keyword}') > 0
+    /*% end %*/
+  GROUP BY month
+  ORDER BY month ASC
+params:
+  - p_start_date
+  - p_end_date
+  - p_keyword
+  - p_no_keyword
