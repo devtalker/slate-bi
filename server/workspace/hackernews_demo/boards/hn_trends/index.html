@@ -6,9 +6,7 @@
   <title>HackerNews 趋势分析 — SlateBI ClickHouse Demo</title>
   <script src="/static/slate-sdk.js"></script>
   <script src="/static/vendor/echarts.min.js"></script>
-  <link rel="stylesheet" href="/static/vendor/flatpickr/flatpickr.min.css" />
-  <script src="/static/vendor/flatpickr/flatpickr.min.js"></script>
-  <script src="/static/vendor/flatpickr/zh.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@easepick/bundle@1.2.1/dist/index.umd.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -110,21 +108,11 @@
       pointer-events: none;
     }
     .date-range-input {
-      width: 224px;
+      width: 236px;
       padding-left: 30px !important;
       cursor: pointer;
       font-variant-numeric: tabular-nums;
       background: #fff;
-    }
-    .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange,
-    .flatpickr-day.selected:hover, .flatpickr-day.startRange:hover, .flatpickr-day.endRange:hover {
-      background: var(--accent);
-      border-color: var(--accent);
-    }
-    .flatpickr-day.inRange {
-      background: #ffedd5;
-      border-color: #ffedd5;
-      box-shadow: -5px 0 0 #ffedd5, 5px 0 0 #ffedd5;
     }
     .seg-group { display: inline-flex; background: #f1f5f9; padding: 2px; border-radius: 8px; gap: 2px; }
     .seg-btn {
@@ -573,8 +561,8 @@
             }
           },
           grid: { left: 52, right: 24, top: 14, bottom: 62 },
-          xAxis: { type: "category", data: hours, splitArea: { show: true } },
-          yAxis: { type: "category", data: days, splitArea: { show: true } },
+          xAxis: { type: "category", data: hours, splitArea: { show: false } },
+          yAxis: { type: "category", data: days, splitArea: { show: false } },
           visualMap: {
             min: 0,
             max: maxHeat,
@@ -582,9 +570,13 @@
             orient: "horizontal",
             left: "center",
             bottom: 0,
-            inRange: { color: ["#fff7ed", "#fed7aa", "#fb923c", "#ea580c", "#9a3412"] }
+            inRange: { color: ["#f1f5f9", "#e0f2fe", "#93c5fd", "#3b82f6", "#1e40af"] }
           },
-          series: [{ type: "heatmap", data: heatData }]
+          series: [{
+            type: "heatmap",
+            data: heatData,
+            itemStyle: { borderColor: "#ffffff", borderWidth: 2, borderRadius: 4 }
+          }]
         }, true);
 
         cachedStories = batch.stories.rows || [];
@@ -597,21 +589,52 @@
       }
     }
 
-    var datePicker = flatpickr("#dateRange", {
-      mode: "range",
-      showMonths: 2,
-      locale: "zh",
-      dateFormat: "Y-m-d",
-      minDate: "2015-01-01",
-      maxDate: "2023-08-18",
-      defaultDate: [state.startDate, state.endDate],
-      onChange: function (selectedDates, dateStr, instance) {
-        if (selectedDates.length === 2) {
-          state.startDate = instance.formatDate(selectedDates[0], "Y-m-d");
-          state.endDate = instance.formatDate(selectedDates[1], "Y-m-d");
-          document.querySelectorAll("#datePresets .seg-btn").forEach(function (b) { b.classList.remove("active"); });
-          refreshBoard();
+    var datePicker = new easepick.create({
+      element: document.getElementById("dateRange"),
+      css: ["https://cdn.jsdelivr.net/npm/@easepick/bundle@1.2.1/dist/index.css"],
+      lang: "zh-CN",
+      zIndex: 100,
+      grid: 2,
+      calendars: 2,
+      autoApply: true,
+      plugins: ["RangePlugin", "PresetPlugin", "AmpPlugin", "LockPlugin"],
+      RangePlugin: {
+        delimiter: " ~ ",
+        startDate: state.startDate,
+        endDate: state.endDate,
+        locale: { one: "天", other: "天" }
+      },
+      PresetPlugin: {
+        position: "left",
+        customPreset: {
+          "2023 年": [new Date(2023, 0, 1), new Date(2023, 7, 18)],
+          "2022 年": [new Date(2022, 0, 1), new Date(2022, 11, 31)],
+          "2021 年": [new Date(2021, 0, 1), new Date(2021, 11, 31)],
+          "2020 年": [new Date(2020, 0, 1), new Date(2020, 11, 31)],
+          "近三年": [new Date(2021, 0, 1), new Date(2023, 7, 18)]
         }
+      },
+      AmpPlugin: {
+        dropdown: { months: true, years: true, minYear: 2015, maxYear: 2023 },
+        resetButton: false
+      },
+      LockPlugin: {
+        minDate: new Date(2015, 0, 1),
+        maxDate: new Date(2023, 7, 18)
+      },
+      setup: function (picker) {
+        picker.on("select", function (e) {
+          var s = e.detail.start;
+          var en = e.detail.end;
+          if (s && en) {
+            state.startDate = s.format("YYYY-MM-DD");
+            state.endDate = en.format("YYYY-MM-DD");
+            document.querySelectorAll("#datePresets .seg-btn").forEach(function (b) {
+              b.classList.toggle("active", b.dataset.range === state.startDate + "," + state.endDate);
+            });
+            refreshBoard();
+          }
+        });
       }
     });
 
@@ -620,7 +643,7 @@
         var parts = btn.dataset.range.split(",");
         state.startDate = parts[0];
         state.endDate = parts[1];
-        datePicker.setDate([state.startDate, state.endDate], false);
+        datePicker.setDateRange(state.startDate, state.endDate);
         document.querySelectorAll("#datePresets .seg-btn").forEach(function (b) { b.classList.remove("active"); });
         btn.classList.add("active");
         refreshBoard();
@@ -662,7 +685,7 @@
       state.endDate = "2022-12-31";
       state.keyword = "";
       state.minScore = 0;
-      datePicker.setDate([state.startDate, state.endDate], false);
+      datePicker.setDateRange(state.startDate, state.endDate);
       document.getElementById("keywordInput").value = "";
       document.getElementById("minScoreInput").value = "0";
       document.querySelectorAll("#datePresets .seg-btn").forEach(function (b, i) { b.classList.toggle("active", i === 1); });

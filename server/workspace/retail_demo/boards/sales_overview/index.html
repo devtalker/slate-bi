@@ -6,9 +6,7 @@
   <title>经营销售总览 — SlateBI Demo</title>
   <script src="/static/slate-sdk.js"></script>
   <script src="/static/vendor/echarts.min.js"></script>
-  <link rel="stylesheet" href="/static/vendor/flatpickr/flatpickr.min.css" />
-  <script src="/static/vendor/flatpickr/flatpickr.min.js"></script>
-  <script src="/static/vendor/flatpickr/zh.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@easepick/bundle@1.2.1/dist/index.umd.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -143,21 +141,11 @@
       pointer-events: none;
     }
     .date-range-input {
-      width: 224px;
+      width: 236px;
       padding-left: 30px !important;
       cursor: pointer;
       font-variant-numeric: tabular-nums;
       background: #fff;
-    }
-    .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange,
-    .flatpickr-day.selected:hover, .flatpickr-day.startRange:hover, .flatpickr-day.endRange:hover {
-      background: var(--primary);
-      border-color: var(--primary);
-    }
-    .flatpickr-day.inRange {
-      background: #dbeafe;
-      border-color: #dbeafe;
-      box-shadow: -5px 0 0 #dbeafe, 5px 0 0 #dbeafe;
     }
     .seg-group {
       display: inline-flex;
@@ -624,7 +612,7 @@
 
     function syncFilterUI() {
       if (datePicker) {
-        datePicker.setDate([state.startDate, state.endDate], false);
+        datePicker.setDateRange(state.startDate, state.endDate);
       }
       document.getElementById("productSelect").value = state.product;
 
@@ -872,22 +860,54 @@
       }
     }
 
-    // Flatpickr dual-month range picker (Chinese locale)
-    var datePicker = flatpickr("#dateRange", {
-      mode: "range",
-      showMonths: 2,
-      locale: "zh",
-      dateFormat: "Y-m-d",
-      minDate: "2026-01-01",
-      maxDate: "2026-12-31",
-      defaultDate: [state.startDate, state.endDate],
-      onChange: function (selectedDates, dateStr, instance) {
-        if (selectedDates.length === 2) {
-          state.startDate = instance.formatDate(selectedDates[0], "Y-m-d");
-          state.endDate = instance.formatDate(selectedDates[1], "Y-m-d");
-          document.querySelectorAll("#datePresets .seg-btn").forEach(function (b) { b.classList.remove("active"); });
-          refreshBoard();
+    // Easepick dual-month range picker with left presets & year/month dropdowns
+    var datePicker = new easepick.create({
+      element: document.getElementById("dateRange"),
+      css: ["https://cdn.jsdelivr.net/npm/@easepick/bundle@1.2.1/dist/index.css"],
+      lang: "zh-CN",
+      zIndex: 100,
+      grid: 2,
+      calendars: 2,
+      autoApply: true,
+      plugins: ["RangePlugin", "PresetPlugin", "AmpPlugin", "LockPlugin"],
+      RangePlugin: {
+        delimiter: " ~ ",
+        startDate: state.startDate,
+        endDate: state.endDate,
+        locale: { one: "天", other: "天" }
+      },
+      PresetPlugin: {
+        position: "left",
+        customPreset: {
+          "2026 全年": [new Date(2026, 0, 1), new Date(2026, 11, 31)],
+          "第一季度 Q1": [new Date(2026, 0, 1), new Date(2026, 2, 31)],
+          "第二季度 Q2": [new Date(2026, 3, 1), new Date(2026, 5, 30)],
+          "第三季度 Q3": [new Date(2026, 6, 1), new Date(2026, 8, 30)],
+          "第四季度 Q4": [new Date(2026, 9, 1), new Date(2026, 11, 31)],
+          "近 30 天": [new Date(2026, 11, 1), new Date(2026, 11, 31)]
         }
+      },
+      AmpPlugin: {
+        dropdown: { months: true, years: true, minYear: 2026, maxYear: 2026 },
+        resetButton: false
+      },
+      LockPlugin: {
+        minDate: new Date(2026, 0, 1),
+        maxDate: new Date(2026, 11, 31)
+      },
+      setup: function (picker) {
+        picker.on("select", function (e) {
+          var s = e.detail.start;
+          var en = e.detail.end;
+          if (s && en) {
+            state.startDate = s.format("YYYY-MM-DD");
+            state.endDate = en.format("YYYY-MM-DD");
+            document.querySelectorAll("#datePresets .seg-btn").forEach(function (b) {
+              b.classList.toggle("active", b.dataset.range === state.startDate + "," + state.endDate);
+            });
+            refreshBoard();
+          }
+        });
       }
     });
 

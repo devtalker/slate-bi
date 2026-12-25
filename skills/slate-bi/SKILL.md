@@ -49,7 +49,7 @@ SlateBI 网关在 `/mcp` 暴露无状态 Streamable HTTP 工具（需 `admin` �
 
 1. 如修改现有看板，先用 `read_board_page` 读取当前实现。
 2. 编写单文件 `index.html`（详参 [`references/board-sdk-and-ui.md`](references/board-sdk-and-ui.md)）：
-   - 优先使用网关自带的同源静态资源：`/static/slate-sdk.js`、`/static/vendor/echarts.min.js`、`/static/vendor/flatpickr/*`；需要其他前端组件库时也允许按需引入外部 CDN 资源。
+   - 优先使用网关自带的同源静态资源：`/static/slate-sdk.js`、`/static/vendor/echarts.min.js`；需要日期选择器或其他前端组件库时可按需引入外部 CDN（如 `@easepick/bundle`）。
    - 初始化时调用 `slate.configure({ subject: "<subject_code>" })` 与 `slate.autoResize()`。
    - 首屏多数据集并发拉取优先使用 `slate.batchQuery(...)`，单次查询用 `slate.query(...)`，导出用 `slate.exportExcel(...)`。
    - 页面内绝不出现任何 SQL 字符串或数据库连接信息。

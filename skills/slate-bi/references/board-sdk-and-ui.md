@@ -82,9 +82,8 @@
 **静态资源建议**：常用库优先复用网关自带的同源路径（离线/内网也可用）：
 - `/static/slate-sdk.js`
 - `/static/vendor/echarts.min.js`
-- `/static/vendor/flatpickr/flatpickr.min.css`、`/static/vendor/flatpickr/flatpickr.min.js`、`/static/vendor/flatpickr/zh.js`（日期/日期区间选择器）
 
-同时允许看板按需引入外部 CDN 前端组件库（如 Tailwind、Lucide、Leaflet、Day.js 等）。
+同时允许看板按需引入外部 CDN 前端组件库（如 `@easepick/bundle` 双月带预设日期区间选择器、Tailwind、Lucide、Leaflet、Day.js 等）。
 
 ## 前端实现要点
 
