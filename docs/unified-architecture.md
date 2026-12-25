@@ -1,6 +1,6 @@
-# 统一数据应用平台架构设计（BI 看板 + AI 问数 + 数据填报）
+# 统一数据应用平台架构设计（轻量 BI 看板 + AI 问数）
 
-> **文档状态**：已定稿（统一归口至 `bi-platform`）  
+> **文档状态**：已定稿（统一归口至 `bi-platform`；数据填报/审批保留为可选扩展，不纳入 MVP）  
 > **前序背景**：[architecture-design.md](../architecture-design.md)（轻量级 BI 报表与填报初版）  
 > **相关文档**：[CONTEXT.md](../CONTEXT.md) | [ADR-0001](./adr/0001-hybrid-pi-agent-over-bi-workflow.md) | [ADR-0002](./adr/0002-semantic-as-code-yaml.md) | [ADR-0003](./adr/0003-ast-subquery-wrap-guardrail.md) | [ADR-0004](./adr/0004-v1-no-sandbox-multi-datasource.md) | [ADR-0005](./adr/0005-merge-bi-and-ai-ask-data-gateway.md)
 
@@ -106,6 +106,7 @@
   3. **预览与版本发布**：`preview_url`（向沙箱注入 `sample_data.json` 草稿预览）、`save_version`（触发静态规则检查，保存版本快照并支持回滚）
 - **看板三件套资产**：每个看板收敛为 **数据契约**（数据源/SQL/参数/RLS 映射）+ **自包含 `index.html`**（仅经 `bi-sdk.js` 取数）+ **`sample_data.json`**（草稿预览隔离）。
 - **AI 开发护栏**：通过仓库内 `skills/` 目录提供标准前端模板与约束说明，指导 AI 客户端正确调用 SDK 与契约。
+- **后续演进（低优先级 / 非 MVP）**：平台内置**对话式 AI 建模与看板生成入口**，直接复用上述同一套受控工具与 `pi-agent-core` 底座，消除非研发人员缺乏外部 AI Coding 客户端的门槛与跨平台割裂感。
 
 ### 5.2 极简权限配置边界（V1 不自建重型组织/RBAC）
 
@@ -203,5 +204,5 @@ bi-platform/
 
 1. **阶段一（只读看板最小闭环）**：建平台库基础 Schema → 实现 `Data Gateway`（聚焦 1~2 种目标数据源、只读查询、分页、导出、行级权限、超时/行数/并发限流）→ 交付 `bi-sdk.js` + 1 套锁定本地组件版本且无外部依赖的前端模板 + 发布前静态规则门禁 → 用 1~2 个真实看板验证效率是否优于 SmartBI。
 2. **阶段二（单主题 AI 问数验证）**：接 `pi-agent-core` + 受控 Tools + `ask-web` SSE 页面 → 基于 1 个真实业务主题与 10~20 个高频问题做准确率、越权与耗时评测（同时验证模板渲染与 AST 解析顺序）。
-3. **阶段三（填报闭环 + 非研发管理 UI）**：实现 `Writeback Engine`（含批大小上限、回调幂等、重试告警）→ 上线 `admin-web`（主题管理、语义草稿生成与版本回滚、`Dataset` 一键转 `VQR`）。
-4. **阶段四（V2 按需扩展）**：对接企业 SSO/权限中心、补齐大导出异步队列、按需扩展更多数据源方言或引入 K8s 断网 `sandbox-service`（定制 PPT/Python 统计）。
+3. **阶段三（非研发管理 UI）**：上线 `admin-web`（主题管理、语义草稿生成与版本回滚、`Dataset` 一键转 `VQR`）。
+4. **阶段四（V2 按需扩展）**：内置对话式 AI 建模与看板生成（复用 `/mcp` 工具集与 `pi-agent-core`，降低非研发门槛）、对接企业 SSO/权限中心、补齐大导出异步队列、按需扩展更多数据源方言、引入 K8s 断网 `sandbox-service`（定制 PPT/Python 统计）或按需启用 `Writeback Engine`（填报与审批）。
