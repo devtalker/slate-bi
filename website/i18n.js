@@ -1,597 +1,394 @@
 export const TRANSLATIONS = {
   'zh-CN': {
     meta: {
-      title: 'SlateBI — 为 AI 原生 BI 准备的一块干净底板',
-      description: 'SlateBI 是面向 AI 时代的轻量级 BI 呈现层：声明式数据契约与独立前端页面两层解耦，原生支持 MCP 与 Fail-Closed SQL 治理，告别沉重拖拉拽画布。',
+      title: 'SlateBI — AI-Native BI：更轻盈的看板，更可信的洞察',
+      description: 'SlateBI 是新一代 AI-Native BI：告别沉重拖拉拽画布，让 AI 自由创造轻盈现代的业务看板，让平台在底层守住统一口径与数据安全。',
       themeToDark: '切换深色模式',
-      themeToLight: '切换明亮模式',
+      themeToLight: '切换纯白明亮模式',
       menuOpen: '打开导航菜单',
       menuClose: '关闭导航菜单',
     },
-    brand: { tag: 'AI-Native BI' },
     nav: {
-      why: '为何而生',
+      why: '告别画布',
       philosophy: '产品理念',
-      architecture: '双层架构',
-      security: '安全底线',
+      experience: '产品体验',
       boundaries: '定位边界',
     },
     hero: {
-      badge: '架构设计 & 开源演进中 · 轻量 AI 原生 BI',
-      titleLine1: '为 AI 原生 BI 准备的',
-      titleLine2: '一块干净底板',
-      subtitle: '告别沉重的拖拉拽画布与脆弱宏脚本。SlateBI 将“声明式数据契约”与“标准前端呈现层”彻底解耦，让 AI 自由编排轻盈看板，让平台网关牢牢守住安全底线。',
-      ctaPrimary: '探索产品理念',
-      ctaSecondary: '了解双层解耦架构',
-      metric1: '看板前端零 SQL 泄漏',
-      metric2: 'Fail-Closed AST 治理链路',
-      metric3: '无状态流式 HTTP 智能体协议',
+      badge: '开源演进中 · 轻量 BI 新形态',
+      titleMain: 'AI-Native BI',
+      titleSub: '更轻盈的看板，更可信的洞察',
+      subtitle: '告别沉重的拖拉拽画布与繁琐配置。把数据加工留给数仓，把自由表达交给 AI，把统一口径与安全边界交给平台。',
+      ctaPrimary: '了解产品理念',
+      ctaSecondary: '看看它如何工作',
     },
     stage: {
-      tabRevenue: '经营总览',
-      tabChannel: '渠道归因',
-      tabInventory: '运营预警',
-      conceptBadge: '架构概念示意 · 纯静态渲染',
+      tab1: '经营复盘',
+      tab2: '增长归因',
+      tab3: '运营预警',
+      hint: '交互概念演示',
       pause: '暂停动效',
       play: '恢复动效',
-      mcpTag: 'via /mcp · Agent 编排',
-      guardrail: 'SQL 守卫',
-      verified: 'AST & RLS 已校验',
+      ready: '已对齐业务口径',
+      trust1: '权限按人自动隔离',
+      trust2: '看板与问数共享同一口径',
+      trust3: '自由排版 · 随时迭代',
     },
     why: {
-      kicker: 'PARADIGM SHIFT · 范式转移',
-      title: '为什么是 SlateBI？',
-      lead: '传统拖拉拽 BI 诞生于手写前端昂贵的年代。AI 时代已经到来：大模型天然精通结构化文本、SQL 与标准 Web 代码，却不擅长在封闭的私有画布里点选属性面板。',
-      legacyBadge: '旧抽象层',
-      legacyTitle: '沉重的拖拉拽画布',
-      legacyDesc: '为了“免代码”，团队在嵌套属性面板、私有 JSON Schema 与脆弱的宏脚本中不断妥协。',
-      legacyItem1: '闭源私有画布，AI 编程助手难以直接读写与重构',
-      legacyItem2: '受限于厂商预设组件壳子，复杂交互与视觉表现力封顶',
-      legacyItem3: '看板配置与指标口径散落各处，难以代码评审与版本回滚',
-      legacyItem4: '重型平台捆绑 ETL 与复杂组织树，部署与维护成本高昂',
-      modernBadge: 'AI 原生底板',
-      modernTitle: 'SlateBI：回归干净、可控的底板',
-      modernDesc: '去掉多余的画布负担，用“声明式数据契约 + 标准 Web 页面”释放 AI 的全部表达力。',
-      modernItem1: '原生适配 AI Agent：通过 /mcp 协议直接创建、校验与迭代资产',
-      modernItem2: '标准 HTML / CSS / JS 交付，布局、动效与联动体验无上限',
-      modernItem3: '一切皆文本与声明式契约，天然支持 Diff 评审与一键回滚',
-      modernItem4: '统一 Data Gateway 兜底 AST 与行级权限，创作者零凭证接触',
+      kicker: 'PARADIGM SHIFT',
+      title: '为什么告别传统拖拉拽 BI？',
+      lead: '拖拉拽画布诞生于手写界面昂贵的时代。今天，AI 天然擅长直接构建清晰、现代的数据体验——继续把团队困在封闭的画布里，只会让工具成为效率的瓶颈。',
+      oldLabel: '传统方式',
+      oldTitle: '沉重的拖拉拽画布',
+      old1: '层层嵌套的属性面板，改一个细节要反复点选对齐',
+      old2: '被厂商预设组件框死，版式与交互体验很快碰到天花板',
+      old3: '封闭画布难以被 AI 理解，协作评审与版本回退都很痛苦',
+      old4: '动辄捆绑全套数据加工与复杂权限树，落地沉重缓慢',
+      newLabel: 'SlateBI 方式',
+      newTitle: '为 AI 时代重塑的轻盈体验',
+      new1: '直接与 AI 协作共创，几分钟内完成从想法到成稿的迭代',
+      new2: '打破固定组件束缚，排版、叙事与互动自由度全面释放',
+      new3: '页面与数据口径清晰分离，变更一目了然、随时安全回滚',
+      new4: '轻巧接入既有数仓与企业账号，不增加多余的系统包袱',
     },
     philosophy: {
-      kicker: 'PRODUCT PHILOSOPHY · 产品理念',
-      title: '五大原则，定义轻盈而可信的 BI 体验',
-      lead: '克制边界，把复杂留在应该待的地方，把自由还给表达与洞察。',
-      p1Title: '只做轻薄的呈现层，不做重型数据工厂',
-      p1Desc: 'SlateBI 刻意不介入 ETL、数据加工与重型数据治理。数据的清洗与建模属于上游数仓与数据团队；SlateBI 专注于“最后一公里”——把准备好的数据轻盈、直观、可靠地转化为业务体验。',
-      p2Title: 'AI 原生看板，打破组件与布局上限',
-      p2Desc: '看板以“声明式数据契约 + 独立前端页面”交付。标准可读的代码让 AI 能高效生成、调整与重构，排版、联动与细节交互不再受制于组件壳子。',
+      kicker: 'PRODUCT PHILOSOPHY',
+      title: '五大产品理念',
+      lead: '克制边界，把复杂留在应该待的地方，把轻盈和可信还给每一次决策。',
+      p1Title: '只做轻薄呈现层，不做重型数据工厂',
+      p1Desc: '刻意不介入数据清洗与重型治理。数仓团队已经把数据准备好了，SlateBI 只专注“最后一公里”——把好数据变成直观、轻快的业务体验。',
+      p2Title: 'AI 原生创作，打破布局与交互上限',
+      p2Desc: '不再被死板的预设图表壳子限制。因为每一张看板都是清晰、开放的现代网页，AI 可以流畅地帮你生成、调整布局与打磨交互细节。',
       p3Title: '上层自由创造，底层守住底线',
-      p3Desc: '表达自由与安全边界清晰解耦。数据访问、权限与审计始终由平台统一兜底，创作者无需接触底层凭证即可自由迭代，看板之间彼此隔离、可评审、可回滚。',
-      p4Title: '一次定义，多端复用',
-      p4Desc: '固定看板与对话式问数不再割裂。业务主题（Subject）、指标口径与已验证查询（VQR）只需沉淀一次，即可同时驱动看板与 AI 问数，口径统一、答案可信。',
+      p3Desc: '表达自由与安全边界彻底分开。创作者无需接触数据库凭证即可放手迭代，权限控制、数据隔离与访问审计始终由平台统一兜底。',
+      p4Title: '一次定义，看板与问数同源',
+      p4Desc: '固定看板与对话式问数不再是两套割裂的系统。业务主题与核心指标只需定义一次，即可同时支撑看板展示与 AI 问答，口径始终一致。',
       p5Title: '默认克制，逐步覆盖更多人群',
-      p5Desc: '不重复造沉重的组织架构与复杂权限树：独立使用极简开箱，企业落地自然融入既有身份体系。研发者顺滑接入日常 AI 编程助手，非技术人员逐步享受平台内置的对话式创作体验。',
+      p5Desc: '不造臃肿的组织架构与复杂管理后台。研发团队可顺滑接入日常 AI 工具，业务团队也将逐步获得开箱即用的自然语言共创体验。',
     },
-    arch: {
-      kicker: 'DECOUPLED ARCHITECTURE · 双层资产模型',
-      title: 'Subject → Dataset / Board 清晰解耦',
-      lead: 'SQL 严格收敛在声明式数据契约中，看板页面保持零 SQL 纯净；所有数据请求统一通过轻量 SDK 经由 Data Gateway 安全执行。',
-      layer1Name: 'Subject · 分析主题',
-      layer1Sub: '业务域边界与安全作用域',
-      layer2Name: 'Dataset · 声明式数据契约',
-      layer2Sub: '参数化 SQL 与可复用 VQR 资产',
-      layer3Name: 'Board · 纯净前端呈现层',
-      layer3Sub: '零 SQL 独立页面 + slate-sdk.js',
-      layer4Name: '/mcp · 智能体编排协议',
-      layer4Sub: '无状态 Streamable HTTP 创作闭环',
-    },
-    security: {
-      kicker: 'FAIL-CLOSED GOVERNANCE · 铁壁安全底线',
-      title: '每一条查询，都必须穿越 6 道硬核防线',
-      lead: '不靠 Prompt 祈祷，不靠脆弱正则。无论是看板查询还是 AI 通过 /mcp 发起的试跑，都必须经过基于 sqlglot AST 的 Fail-Closed 校验与重写。',
-      s1: '模板渲染',
-      s2: '注释剥离',
-      s3: 'AST 语法校验',
-      s4: '表白名单拦截',
-      s5: '内层 RLS 包裹',
-      s6: 'LIMIT 封顶',
-      ruleLabel: '底线策略',
-      gateTitle: '前端静态安全闸门（Board Static Gate）',
-      gateDesc: '所有看板页面在发布前均通过静态扫描：禁止原始 fetch / axios / XHR、禁止跨帧访问 window.parent / top.location、禁止失控的 setInterval，确保数据访问 100% 走受控 SDK。',
+    exp: {
+      kicker: 'HOW IT WORKS',
+      title: '三步，让数据从数仓走向团队眼前',
+      lead: '不需要漫长的实施周期，也不需要重建一套数据体系。',
+      s1Title: '连接既有数据与口径',
+      s1Desc: '直接对接现有数仓，按业务主题圈定可见范围与指标定义，不搬运、不冗余。',
+      s2Title: '与 AI 一起构思与打磨',
+      s2Desc: '说出你想看的视角、维度和叙事节奏，几分钟内生成高颜值看板并随时微调。',
+      s3Title: '安全分享，持续沉淀洞察',
+      s3Desc: '千人千面自动按权限隔离，每次沉淀下来的指标口径，都能被团队反复复用。',
     },
     bounds: {
-      kicker: 'SCOPE DISCIPLINE · 克制的边界',
-      title: 'SlateBI 聚焦什么，刻意不做什么',
-      lead: '优秀的基础设施不是大而全的巨无霸，而是边界清晰、可组合、长期可维护的干净模块。',
-      yesTitle: 'SlateBI 聚焦于',
-      yes1: '轻量、灵活、AI 原生的 BI 看板呈现体验',
-      yes2: '有口径约束、基于 VQR 与语义模型的可信 AI 问数',
-      yes3: '清晰、薄而稳的 Fail-Closed 安全与权限边界',
-      yes4: '极简开箱体验与可插拔的企业身份接入',
+      kicker: 'SCOPE & VISION',
+      title: '清晰聚焦，保持轻盈',
+      lead: '好产品不仅在于做了什么，更在于懂得克制、知道什么不该做。',
+      yesTitle: 'SlateBI 专注做好',
+      yes1: '轻盈、灵活、AI 原生的现代业务看板',
+      yes2: '有口径约束、回答一致可信的对话式问数',
+      yes3: '薄而稳的数据安全边界与透明权限隔离',
+      yes4: '极简开箱部署与可插拔的企业身份接入',
       noTitle: 'SlateBI 刻意不做',
       no1: '沉重的拖拉拽可视化画布设计器',
-      no2: '脱离业务定义的黑盒自由问答',
-      no3: 'ETL、数仓加工与重型数据治理流水线',
-      no4: '臃肿的组织架构树与复杂 RBAC 权限管理',
+      no2: '脱离业务口径的黑盒自由问答',
+      no3: '数据加工流水线与重型数据治理平台',
+      no4: '臃肿的组织架构树与复杂审批流套件',
     },
-    roadmap: {
-      p1Tag: 'Phase 1 · 进行中',
-      p1Title: '轻量看板内核 & /mcp 协议',
-      p1Desc: 'Subject / Dataset / Board 两层模型、sqlglot AST 守卫、静态闸门与 AI Agent 创作闭环。',
-      p2Tag: 'Phase 2 · 演进',
-      p2Title: '门户管理与语义模型',
-      p2Desc: '独立轻量门户、指标口径与 VQR 版本化管理、多数据源方言适配器扩展。',
-      p3Tag: 'Phase 3 · 愿景',
-      p3Title: '内置对话式问数与共创',
-      p3Desc: '共享同一套业务口径，让非技术团队也能在平台内以自然语言获得可信洞察。',
+    vision: {
+      v1Tag: '第一阶段 · 当前',
+      v1Title: 'AI 原生轻量看板',
+      v1Desc: '面向创作者与研发团队，用日常 AI 助手快速构建安全可控的现代业务看板。',
+      v2Tag: '第二阶段 · 演进',
+      v2Title: '统一门户与口径沉淀',
+      v2Desc: '提供清爽的团队看板门户与业务口径管理，让数据资产有序沉淀、持续复用。',
+      v3Tag: '第三阶段 · 愿景',
+      v3Title: '人人可用的对话式洞察',
+      v3Desc: '同一套业务口径延伸至内置对话体验，让非技术同事也能自然提问、即时共创。',
     },
     closing: {
-      tag: 'Clean Slate · Open Architecture',
-      title: '干净的底板，清晰的口径，可信的洞察。',
-      desc: 'SlateBI 正在持续沉淀架构设计与开源核心。欢迎关注项目演进，共同探索 AI 时代的轻量 BI 新形态。',
+      title: 'AI-Native BI —— 更轻盈的看板，更可信的洞察',
+      desc: 'SlateBI 正在开源演进中，持续打磨面向 AI 时代的轻量数据呈现体验。',
       backTop: '回到顶部',
-      viewArch: '重温核心架构',
+      revisit: '重温产品理念',
     },
     footer: {
-      slogan: '干净的底板，清晰的口径，可信的洞察。',
-      status: '纯静态官方概念站 · 域名待定',
+      slogan: '更轻盈的看板，更可信的洞察',
+      note: '开源演进中 · 域名待定',
     },
   },
 
   en: {
     meta: {
-      title: 'SlateBI — A Clean Slate for AI-Native BI',
-      description: 'SlateBI is an AI-native lightweight BI presentation layer: decoupled declarative datasets and clean web boards, native /mcp authoring, and Fail-Closed SQL governance.',
-      themeToDark: 'Switch to dark theme',
-      themeToLight: 'Switch to light theme',
+      title: 'SlateBI — AI-Native BI: Lighter Dashboards, Trusted Insights',
+      description: 'SlateBI is a new generation of AI-Native BI: leave heavy drag-and-drop canvases behind, let AI craft flexible modern dashboards, and keep metrics and security governed underneath.',
+      themeToDark: 'Switch to dark mode',
+      themeToLight: 'Switch to pure light mode',
       menuOpen: 'Open navigation menu',
       menuClose: 'Close navigation menu',
     },
-    brand: { tag: 'AI-Native BI' },
     nav: {
-      why: 'Why SlateBI',
+      why: 'Why Switch',
       philosophy: 'Philosophy',
-      architecture: 'Architecture',
-      security: 'Security',
+      experience: 'How It Works',
       boundaries: 'Boundaries',
     },
     hero: {
-      badge: 'Architecture & Open Evolution · Lightweight AI-Native BI',
-      titleLine1: 'A Clean Slate for',
-      titleLine2: 'AI-Native BI',
-      subtitle: 'Leave heavy drag-and-drop canvases and fragile macro scripts behind. SlateBI decouples declarative data contracts from standard web boards—giving AI full creative freedom above and Fail-Closed guardrails below.',
+      badge: 'Open Evolution · Lightweight BI Reimagined',
+      titleMain: 'AI-Native BI',
+      titleSub: 'Lighter Dashboards, Trusted Insights',
+      subtitle: 'Leave heavy drag-and-drop canvases behind. Keep data engineering in your warehouse, hand creative speed to AI, and let the platform protect metric consistency and security.',
       ctaPrimary: 'Explore Philosophy',
-      ctaSecondary: 'See Decoupled Architecture',
-      metric1: 'Zero SQL inside board HTML',
-      metric2: 'Fail-Closed AST SQL pipeline',
-      metric3: 'Stateless Streamable HTTP MCP',
+      ctaSecondary: 'See How It Works',
     },
     stage: {
-      tabRevenue: 'Executive Overview',
-      tabChannel: 'Channel Attribution',
-      tabInventory: 'Ops Alerts',
-      conceptBadge: 'Architecture Concept · Pure Static Render',
+      tab1: 'Executive Review',
+      tab2: 'Growth Attribution',
+      tab3: 'Ops Watch',
+      hint: 'Interactive Concept',
       pause: 'Pause motion',
       play: 'Resume motion',
-      mcpTag: 'via /mcp · Agent Authoring',
-      guardrail: 'SQL Guardrail',
-      verified: 'AST & RLS Verified',
+      ready: 'Metrics aligned',
+      trust1: 'Automatic per-user access isolation',
+      trust2: 'One definition for boards & Q&A',
+      trust3: 'Zero layout ceiling · Instant iteration',
     },
     why: {
       kicker: 'PARADIGM SHIFT',
-      title: 'Why SlateBI, and Why Now?',
-      lead: 'Traditional drag-and-drop BI was built when writing frontend code was slow and costly. Modern AI agents are fluent in structured text, SQL, and standard web code—not proprietary visual designers.',
-      legacyBadge: 'Legacy Abstraction',
-      legacyTitle: 'Heavy Drag-and-Drop Canvases',
-      legacyDesc: 'Teams traded performance, flexibility, and maintainability for nested property panels and brittle macro scripts.',
-      legacyItem1: 'Closed visual builders that AI coding agents cannot cleanly read or refactor',
-      legacyItem2: 'Preset widget shells that cap layout freedom and interactive polish',
-      legacyItem3: 'Scattered dashboard state that resists code review and reliable rollbacks',
-      legacyItem4: 'Monolithic suites bundling ETL pipelines and bloated org hierarchies',
-      modernBadge: 'AI-Native Foundation',
-      modernTitle: 'SlateBI: Back to a Clean, Controllable Slate',
-      modernDesc: 'Strip away the heavy canvas. Pair declarative data contracts with standard web code so AI works in its native medium.',
-      modernItem1: 'Built for AI Agents: author, validate, and iterate directly over /mcp',
-      modernItem2: 'Standard HTML / CSS / JS boards with zero ceiling on layout or UX',
-      modernItem3: 'Everything as clean text contracts—diffable, reviewable, and reversible',
-      modernItem4: 'Unified Data Gateway enforces AST & row-level security with zero credential exposure',
+      title: 'Why Move Beyond Drag-and-Drop BI?',
+      lead: 'Visual drag-and-drop canvases were invented when building interfaces was slow and expensive. Today, AI builds clean, modern experiences directly—keeping teams inside closed designers only slows them down.',
+      oldLabel: 'Legacy BI',
+      oldTitle: 'Heavy Drag-and-Drop Canvases',
+      old1: 'Endless nested property panels just to align a single detail',
+      old2: 'Locked into preset widget shells that cap visual and interactive polish',
+      old3: 'Opaque visual states that AI cannot cleanly read, review, or roll back',
+      old4: 'Bundled with heavy data prep and bloated permission hierarchies',
+      newLabel: 'The SlateBI Way',
+      newTitle: 'Built Light for the AI Era',
+      new1: 'Co-create directly with AI—from business question to polished board in minutes',
+      new2: 'Full layout and storytelling freedom without rigid widget ceilings',
+      new3: 'Presentation cleanly separated from metric definitions—easy to review and revert',
+      new4: 'Connects lightly to your existing warehouse and identity system',
     },
     philosophy: {
       kicker: 'PRODUCT PHILOSOPHY',
-      title: 'Five Principles for Lightweight, Trusted BI',
-      lead: 'Keep the scope sharp: leave heavy data engineering to your warehouse, and return creative speed to the last mile.',
+      title: 'Five Core Principles',
+      lead: 'Stay focused: leave heavy data plumbing where it belongs, and bring clarity back to everyday decisions.',
       p1Title: 'Thin Presentation Layer, Not a Data Factory',
-      p1Desc: 'SlateBI intentionally stays out of ETL, data transformation, and heavy governance. Your warehouse team owns those layers; SlateBI focuses strictly on turning curated data into fast, trustworthy experiences.',
-      p2Title: 'AI-Native Dashboards Without Layout Ceilings',
-      p2Desc: 'Dashboards ship as declarative data contracts plus self-contained web pages. Because the artifact is clean standard code, AI can build, refine, and adapt layouts and interactions rapidly.',
-      p3Title: 'Freedom Above, Guardrails Below',
-      p3Desc: 'Creative expression is decoupled from security boundaries. Data access, permissions, and auditing stay inside the platform while creators iterate freely without touching credentials.',
-      p4Title: 'One Set of Definitions, Multiple Surfaces',
-      p4Desc: 'Static dashboards and conversational Q&A should not live in silos. Model subjects, metrics, and Verified Queries (VQR) once and share them across dashboards and AI analytics.',
+      p1Desc: 'We stay out of data pipelines and heavy governance. Your data team already curates great tables—SlateBI focuses strictly on the last mile of turning data into effortless business experiences.',
+      p2Title: 'AI-Native Creation Without Layout Ceilings',
+      p2Desc: 'Dashboards are no longer trapped inside rigid vendor widgets. Because every board is an open, clean web experience, AI can shape layouts, storytelling, and interactions effortlessly.',
+      p3Title: 'Creative Freedom Above, Guardrails Below',
+      p3Desc: 'Expression and security are cleanly separated. Creators iterate freely without ever touching credentials while permissions, isolation, and auditing remain enforced underneath.',
+      p4Title: 'Define Once, Explore Everywhere',
+      p4Desc: 'Fixed dashboards and conversational Q&A should never contradict each other. Define business subjects and trusted metrics once, and share them across both surfaces.',
       p5Title: 'Lightweight by Default, Open to Everyone',
-      p5Desc: 'No bloated org charts or heavy RBAC trees. Minimal out of the box, pluggable into enterprise identity, supporting coding agents today and built-in conversational creation tomorrow.',
+      p5Desc: 'No bloated org trees or heavy admin consoles. Developers plug into the AI tools they already love today, while business teams gain built-in conversational co-creation over time.',
     },
-    arch: {
-      kicker: 'DECOUPLED ARCHITECTURE',
-      title: 'Clean Separation: Subject → Dataset / Board',
-      lead: 'SQL lives strictly inside declarative dataset contracts while boards stay 100% SQL-free, fetching governed data exclusively through the lightweight SDK.',
-      layer1Name: 'Subject · Business Domain',
-      layer1Sub: 'Domain boundary & security scope',
-      layer2Name: 'Dataset · Declarative Contract',
-      layer2Sub: 'Parameterized SQL & reusable VQR',
-      layer3Name: 'Board · Pure Presentation',
-      layer3Sub: 'Zero-SQL page + slate-sdk.js',
-      layer4Name: '/mcp · Agent Protocol',
-      layer4Sub: 'Stateless Streamable HTTP authoring loop',
-    },
-    security: {
-      kicker: 'FAIL-CLOSED GOVERNANCE',
-      title: 'Every Query Passes Through 6 Hard Guardrails',
-      lead: 'No prompt-based wishes. No fragile regex filters. Every board query and /mcp trial run is parsed and rewritten via sqlglot AST with Fail-Closed defaults.',
-      s1: 'Template Render',
-      s2: 'Comment Strip',
-      s3: 'AST Validation',
-      s4: 'Table Allowlist',
-      s5: 'Inner RLS Wrap',
-      s6: 'LIMIT Capping',
-      ruleLabel: 'Fail-Closed Policy',
-      gateTitle: 'Board Static Security Gate',
-      gateDesc: 'Every board HTML is statically linted before publish: raw fetch / axios / XHR, cross-frame window.parent / top.location access, and unbounded setInterval calls are blocked so all data flows through window.slate.',
+    exp: {
+      kicker: 'HOW IT WORKS',
+      title: 'From Warehouse to Team Insights in Three Steps',
+      lead: 'No months-long migration. No duplicate data stack.',
+      s1Title: 'Connect Existing Data & Metrics',
+      s1Desc: 'Point to your existing warehouse and scope each business domain clearly—no copying, no lock-in.',
+      s2Title: 'Shape & Refine with AI',
+      s2Desc: 'Describe the narrative, metrics, and layout you need. Watch a polished board come together and tweak it in seconds.',
+      s3Title: 'Share Safely, Compound Knowledge',
+      s3Desc: 'Every viewer automatically sees only what they are authorized to see, while verified metrics keep compounding across the team.',
     },
     bounds: {
-      kicker: 'SCOPE DISCIPLINE',
-      title: 'What SlateBI Focuses On — and Avoids',
-      lead: 'Durable infrastructure is defined as much by what it refuses to become as by what it builds.',
-      yesTitle: 'SlateBI Focuses On',
-      yes1: 'Fast, lightweight, AI-generated BI dashboards',
-      yes2: 'Governed, consistent conversational analytics backed by VQR',
-      yes3: 'Clear, thin, Fail-Closed security and permission boundaries',
-      yes4: 'Simple out-of-the-box setup with pluggable enterprise identity',
-      noTitle: 'SlateBI Intentionally Avoids',
+      kicker: 'SCOPE & VISION',
+      title: 'Sharp Focus, Zero Bloat',
+      lead: 'Great tools are shaped as much by what they intentionally leave out as by what they build.',
+      yesTitle: 'What SlateBI Focuses On',
+      yes1: 'Fast, lightweight, AI-native business dashboards',
+      yes2: 'Trusted conversational analytics grounded in shared definitions',
+      yes3: 'Thin, rock-solid security and transparent access isolation',
+      yes4: 'Minimal setup with pluggable enterprise sign-in',
+      noTitle: 'What SlateBI Avoids',
       no1: 'Heavy drag-and-drop visual canvas designers',
-      no2: 'Black-box Q&A disconnected from business definitions',
-      no3: 'ETL pipelines, warehousing, and heavy data governance',
-      no4: 'Bloated org-chart hierarchies and complex RBAC trees',
+      no2: 'Unverified black-box answers detached from business metrics',
+      no3: 'Data pipelines, warehousing, and heavy governance suites',
+      no4: 'Bloated org-chart management and complex workflow builders',
     },
-    roadmap: {
-      p1Tag: 'Phase 1 · Active',
-      p1Title: 'Lightweight Core & /mcp Loop',
-      p1Desc: 'Subject / Dataset / Board two-layer model, sqlglot AST guardrail, static gate, and AI agent authoring.',
-      p2Tag: 'Phase 2 · Next',
-      p2Title: 'Portal & Semantic Management',
-      p2Desc: 'Standalone lightweight portal, versioned semantic models & VQR, and pluggable warehouse dialect adapters.',
-      p3Tag: 'Phase 3 · Vision',
-      p3Title: 'Built-in Conversational Creation',
-      p3Desc: 'Share the exact same metric definitions so non-technical teams can explore and co-create via natural language.',
+    vision: {
+      v1Tag: 'Phase 1 · Now',
+      v1Title: 'AI-Native Lightweight Boards',
+      v1Desc: 'Empower builders and technical teams to create safe, modern dashboards directly alongside their AI assistants.',
+      v2Tag: 'Phase 2 · Next',
+      v2Title: 'Team Portal & Metric Reuse',
+      v2Desc: 'A clean portal for browsing boards and managing shared business definitions so trusted metrics stay organized.',
+      v3Tag: 'Phase 3 · Vision',
+      v3Title: 'Conversational Insights for All',
+      v3Desc: 'Extend the exact same definitions to a built-in conversational experience for every non-technical teammate.',
     },
     closing: {
-      tag: 'Clean Slate · Open Architecture',
-      title: 'Clean slate. Clear metrics. Trusted insights.',
-      desc: 'SlateBI is actively evolving its architecture and open core. Stay tuned as we shape a lighter, AI-native way to build business intelligence.',
+      title: 'AI-Native BI — Lighter Dashboards, Trusted Insights',
+      desc: 'SlateBI is evolving in the open, shaping a lighter and more trustworthy way to experience data in the AI era.',
       backTop: 'Back to Top',
-      viewArch: 'Revisit Architecture',
+      revisit: 'Revisit Philosophy',
     },
     footer: {
-      slogan: 'Clean slate. Clear metrics. Trusted insights.',
-      status: 'Pure Static Concept Site · Domain TBD',
+      slogan: 'Lighter Dashboards, Trusted Insights',
+      note: 'Open Evolution · Domain TBD',
     },
   },
 };
 
-export const STAGE_SCENARIOS = {
-  revenue: {
-    file: 'datasets/revenue_trend.yaml',
-    board: 'boards/executive/index.html',
-    code: {
-      'zh-CN': `id: revenue_trend
-subject: sales_ops
-params:
-  - name: quarter
-    type: string
-    default: "2026-Q4"
-sql: |
-  SELECT month_key, SUM(net_rev) AS rev
-  FROM dm_sales_summary
-  WHERE fiscal_qtr = :quarter
-  GROUP BY month_key`,
-      en: `id: revenue_trend
-subject: sales_ops
-params:
-  - name: quarter
-    type: string
-    default: "2026-Q4"
-sql: |
-  SELECT month_key, SUM(net_rev) AS rev
-  FROM dm_sales_summary
-  WHERE fiscal_qtr = :quarter
-  GROUP BY month_key`,
+export const SCENARIOS = {
+  executive: {
+    prompt: {
+      'zh-CN': '“生成一张 Q4 经营复盘看板，对比核心营收、毛利率变化与各区域达成进度。”',
+      en: '"Create a Q4 executive review board tracking net revenue, gross margin, and regional attainment."',
     },
-    kpi1: {
-      label: { 'zh-CN': '季度核心营收', en: 'Quarterly Revenue' },
-      val: '¥ 42.8M',
-      delta: '+18.4%',
-      tone: 'is-up',
-    },
-    kpi2: {
-      label: { 'zh-CN': '活跃转化率', en: 'Active Conversion' },
-      val: '34.2%',
-      delta: '+4.1pt',
-      tone: 'is-up',
-    },
-    chartTitle: { 'zh-CN': '月度趋势 · 声明式契约驱动', en: 'Monthly Trend · Contract Driven' },
-    chartLegend: { 'zh-CN': '实际达成', en: 'Actual' },
-    line: 'M 0 88 L 40 76 L 90 66 L 145 70 L 200 44 L 255 32 L 320 18',
-    area: 'M 0 88 L 40 76 L 90 66 L 145 70 L 200 44 L 255 32 L 320 18 L 320 112 L 0 112 Z',
-    dotY: 18,
-    bars: [48, 64, 56, 78, 92, 84],
+    kpis: [
+      {
+        name: { 'zh-CN': '季度净营收', en: 'Quarterly Net Revenue' },
+        val: '¥ 42.8M',
+        delta: '+18.4%',
+      },
+      {
+        name: { 'zh-CN': '综合毛利率', en: 'Gross Margin' },
+        val: '64.2%',
+        delta: '+2.6pt',
+      },
+      {
+        name: { 'zh-CN': '目标达成率', en: 'Plan Attainment' },
+        val: '108.5%',
+        delta: 'Q4',
+      },
+    ],
+    trendTitle: { 'zh-CN': '月度营收走势', en: 'Monthly Revenue Trend' },
+    trendSub: { 'zh-CN': '统一财务口径', en: 'Verified finance metric' },
+    line: 'M 8 124 L 74 108 L 142 94 L 210 100 L 278 64 L 346 46 L 412 24',
+    area: 'M 8 124 L 74 108 L 142 94 L 210 100 L 278 64 L 346 46 L 412 24 L 412 156 L 8 156 Z',
+    dotY: 24,
+    barsTitle: { 'zh-CN': '大区贡献拆解', en: 'Regional Breakdown' },
+    barsSub: { 'zh-CN': '按达成占比', en: 'Share of total' },
+    bars: [
+      { label: { 'zh-CN': '华东大区', en: 'East Region' }, value: '38%', pct: 86 },
+      { label: { 'zh-CN': '华南大区', en: 'South Region' }, value: '29%', pct: 68 },
+      { label: { 'zh-CN': '华北大区', en: 'North Region' }, value: '21%', pct: 52 },
+      { label: { 'zh-CN': '海外业务', en: 'International' }, value: '12%', pct: 34 },
+    ],
   },
-  channel: {
-    file: 'datasets/channel_mix.yaml',
-    board: 'boards/growth/index.html',
-    code: {
-      'zh-CN': `id: channel_mix
-subject: growth_analytics
-params:
-  - name: region
-    type: string
-    default: "APAC"
-sql: |
-  SELECT channel,
-         COUNT(DISTINCT uid) AS leads
-  FROM dm_channel_funnel
-  WHERE region_code = :region
-  GROUP BY channel`,
-      en: `id: channel_mix
-subject: growth_analytics
-params:
-  - name: region
-    type: string
-    default: "APAC"
-sql: |
-  SELECT channel,
-         COUNT(DISTINCT uid) AS leads
-  FROM dm_channel_funnel
-  WHERE region_code = :region
-  GROUP BY channel`,
+
+  growth: {
+    prompt: {
+      'zh-CN': '“帮我拆解各获客渠道的转化效率，标出投入产出比最高的增长来源。”',
+      en: '"Break down acquisition efficiency across channels and highlight the highest-ROI growth drivers."',
     },
-    kpi1: {
-      label: { 'zh-CN': '自然流量占比', en: 'Organic Share' },
-      val: '61.5%',
-      delta: '+6.8pt',
-      tone: 'is-up',
-    },
-    kpi2: {
-      label: { 'zh-CN': '单客获客成本', en: 'Blended CAC' },
-      val: '¥ 128',
-      delta: '-11.2%',
-      tone: 'is-up',
-    },
-    chartTitle: { 'zh-CN': '渠道效率 · 多端共享口径', en: 'Channel Efficiency · Shared Metric' },
-    chartLegend: { 'zh-CN': '有效线索', en: 'Qualified Leads' },
-    line: 'M 0 74 L 55 82 L 115 58 L 175 46 L 235 50 L 280 28 L 320 22',
-    area: 'M 0 74 L 55 82 L 115 58 L 175 46 L 235 50 L 280 28 L 320 22 L 320 112 L 0 112 Z',
-    dotY: 22,
-    bars: [62, 54, 72, 86, 80, 96],
+    kpis: [
+      {
+        name: { 'zh-CN': '自然流量占比', en: 'Organic Share' },
+        val: '61.5%',
+        delta: '+6.8pt',
+      },
+      {
+        name: { 'zh-CN': '有效线索转化', en: 'Lead Conversion' },
+        val: '34.2%',
+        delta: '+4.1pt',
+      },
+      {
+        name: { 'zh-CN': '平均获客成本', en: 'Blended CAC' },
+        val: '¥ 128',
+        delta: '-11.2%',
+      },
+    ],
+    trendTitle: { 'zh-CN': '每周有效增长趋势', en: 'Weekly Qualified Growth' },
+    trendSub: { 'zh-CN': '营销与产品共享口径', en: 'Shared growth metric' },
+    line: 'M 8 112 L 74 118 L 142 86 L 210 72 L 278 78 L 346 42 L 412 30',
+    area: 'M 8 112 L 74 118 L 142 86 L 210 72 L 278 78 L 346 42 L 412 30 L 412 156 L 8 156 Z',
+    dotY: 30,
+    barsTitle: { 'zh-CN': '渠道 ROI 表现', en: 'Channel Efficiency' },
+    barsSub: { 'zh-CN': '综合指数', en: 'Efficiency index' },
+    bars: [
+      { label: { 'zh-CN': '口碑与自然搜索', en: 'Organic & Referral' }, value: '4.8x', pct: 92 },
+      { label: { 'zh-CN': '内容社区', en: 'Content & Community' }, value: '3.6x', pct: 74 },
+      { label: { 'zh-CN': '生态合作', en: 'Partner Ecosystem' }, value: '3.1x', pct: 63 },
+      { label: { 'zh-CN': '定向投放', en: 'Paid Campaigns' }, value: '2.2x', pct: 46 },
+    ],
   },
-  inventory: {
-    file: 'datasets/supply_health.yaml',
-    board: 'boards/ops-watch/index.html',
-    code: {
-      'zh-CN': `id: supply_health
-subject: supply_chain
-params:
-  - name: horizon_days
-    type: integer
-    default: 14
-sql: |
-  SELECT plant_id, turnover_days
-  FROM dm_inventory_alert
-  WHERE alert_window <= :horizon_days
-  ORDER BY turnover_days DESC`,
-      en: `id: supply_health
-subject: supply_chain
-params:
-  - name: horizon_days
-    type: integer
-    default: 14
-sql: |
-  SELECT plant_id, turnover_days
-  FROM dm_inventory_alert
-  WHERE alert_window <= :horizon_days
-  ORDER BY turnover_days DESC`,
+
+  ops: {
+    prompt: {
+      'zh-CN': '“实时跟踪重点产线履约与库存周转健康度，把异常波动自动置顶提醒。”',
+      en: '"Track fulfillment timeliness and inventory health, surfacing anomalies automatically for each region."',
     },
-    kpi1: {
-      label: { 'zh-CN': '履约准时率', en: 'On-Time Fulfillment' },
-      val: '97.4%',
-      delta: '+1.9pt',
-      tone: 'is-up',
-    },
-    kpi2: {
-      label: { 'zh-CN': '重点预警节点', en: 'Active Watch Nodes' },
-      val: '3',
-      delta: 'RLS Scoped',
-      tone: 'is-warn',
-    },
-    chartTitle: { 'zh-CN': '周转健康度 · 行级权限隔离', en: 'Turnover Health · Row-Level Scoped' },
-    chartLegend: { 'zh-CN': '健康指数', en: 'Health Index' },
-    line: 'M 0 58 L 52 52 L 108 62 L 164 40 L 220 34 L 272 38 L 320 26',
-    area: 'M 0 58 L 52 52 L 108 62 L 164 40 L 220 34 L 272 38 L 320 26 L 320 112 L 0 112 Z',
-    dotY: 26,
-    bars: [74, 70, 62, 88, 90, 82],
+    kpis: [
+      {
+        name: { 'zh-CN': '准时履约率', en: 'On-Time Fulfillment' },
+        val: '97.4%',
+        delta: '+1.9pt',
+      },
+      {
+        name: { 'zh-CN': '平均周转天数', en: 'Avg Turnover Days' },
+        val: '16.2d',
+        delta: '-2.4d',
+      },
+      {
+        name: { 'zh-CN': '重点关注节点', en: 'Watchlist Nodes' },
+        val: '3',
+        delta: 'Scoped',
+      },
+    ],
+    trendTitle: { 'zh-CN': '周转健康度指数', en: 'Turnover Health Index' },
+    trendSub: { 'zh-CN': '按负责区域自动过滤', en: 'Auto-scoped by role' },
+    line: 'M 8 88 L 74 82 L 142 96 L 210 62 L 278 52 L 346 58 L 412 38',
+    area: 'M 8 88 L 74 82 L 142 96 L 210 62 L 278 52 L 346 58 L 412 38 L 412 156 L 8 156 Z',
+    dotY: 38,
+    barsTitle: { 'zh-CN': '关键仓履约稳态', en: 'Hub Stability' },
+    barsSub: { 'zh-CN': '近 14 日表现', en: 'Last 14 days' },
+    bars: [
+      { label: { 'zh-CN': '苏州中心仓', en: 'Suzhou Hub' }, value: '99.1%', pct: 95 },
+      { label: { 'zh-CN': '广州节点', en: 'Guangzhou Hub' }, value: '97.8%', pct: 84 },
+      { label: { 'zh-CN': '成都节点', en: 'Chengdu Hub' }, value: '96.4%', pct: 76 },
+      { label: { 'zh-CN': '武汉预警节点', en: 'Wuhan Watch' }, value: '88.2%', pct: 54 },
+    ],
   },
 };
 
-export const ARCH_LAYERS = {
-  subject: {
-    file: 'subjects/sales_ops/subject.yaml',
-    guarantee: 'Fail-Closed Scope',
+export const EXP_DETAILS = [
+  {
+    badge: { 'zh-CN': 'STEP 01 · 轻盈接入', en: 'STEP 01 · LIGHTWEIGHT CONNECTION' },
     title: {
-      'zh-CN': 'Subject：按业务域收敛数据源与权限边界',
-      en: 'Subject: Domain Boundary & Security Scope',
+      'zh-CN': '尊重你已有的数据资产，不强迫重建一切',
+      en: 'Respect your existing data stack—no rebuild required',
     },
-    desc: {
-      'zh-CN': '分析主题是顶层治理单元，集中声明该业务域允许访问的物理表白名单、行级权限字段与关联的数据集、看板资产。',
-      en: 'The top-level governance unit that scopes datasource bindings, physical table allowlists, row-level security columns, and associated datasets and boards.',
+    body: {
+      'zh-CN': '上游数仓团队已经完成了清洗与建模。SlateBI 只需按业务主题接入你关心的数据范围，并把常用业务口径沉淀下来，即可成为整个团队的统一事实来源。',
+      en: 'Your data team has already done the heavy modeling. SlateBI connects straight to your curated warehouse tables by business domain, turning trusted definitions into a single source of truth.',
     },
-    code: `code: sales_ops
-datasource: warehouse_prod
-governance:
-  allowed_tables:
-    - dm_sales_summary
-    - dm_channel_funnel
-  rls_column: region_code
-  max_limit: 5000`,
-    highlights: {
-      'zh-CN': ['空白名单默认拒绝', '业务域清晰隔离', '看板与问数共享上下文'],
-      en: ['Empty allowlist denies all', 'Clean domain isolation', 'Shared context for BI & Q&A'],
+    tags: {
+      'zh-CN': ['零数据搬运', '按业务域清晰隔离', '自然融入企业登录体系'],
+      en: ['Zero data duplication', 'Clean domain boundaries', 'Pluggable enterprise identity'],
     },
   },
-  dataset: {
-    file: 'subjects/sales_ops/datasets/revenue.yaml',
-    guarantee: 'Declarative SQL Contract',
+  {
+    badge: { 'zh-CN': 'STEP 02 · AI 原生共创', en: 'STEP 02 · AI-NATIVE CREATION' },
     title: {
-      'zh-CN': 'Dataset：SQL 严格收敛在契约层，一次沉淀多端复用',
-      en: 'Dataset: Governed SQL Contracts, Reused Everywhere',
+      'zh-CN': '从“拖拽对齐半天”变成“几分钟对话迭代”',
+      en: 'From hours of dragging boxes to minutes of creative iteration',
     },
-    desc: {
-      'zh-CN': '所有 SQL 逻辑只存在于数据集契约中，带强类型参数定义；既支撑固定看板查询与导出，也可沉淀为 AI 问数的已验证查询（VQR）。',
-      en: 'All SQL lives strictly in declarative dataset contracts with typed parameters—powering board queries, exports, and Verified Queries (VQR) for AI Q&A.',
+    body: {
+      'zh-CN': '不再受制于预设图表模板。无论是高管周报、专题复盘还是细颗粒度联动视图，都可以直接与 AI 协作完成设计、排版和交互优化，改一版就像发一条消息一样自然。',
+      en: 'Stop fighting rigid widget panels. Whether it is an executive brief or a deep interactive review, co-create and refine layouts directly with AI as naturally as having a conversation.',
     },
-    code: `id: revenue_by_month
-title: Monthly Net Revenue
-params:
-  - name: fiscal_year
-    type: integer
-    required: true
-sql: |
-  SELECT month_key, region_code, SUM(net_rev) AS net_rev
-  FROM dm_sales_summary
-  WHERE fiscal_year = :fiscal_year
-  GROUP BY month_key, region_code`,
-    highlights: {
-      'zh-CN': ['POST-Only 严格入参校验', '可一键沉淀为 VQR', '天然支持 Git Diff 评审'],
-      en: ['Strict POST-only JSON contracts', 'Reusable as VQR', 'Git-friendly diff & review'],
+    tags: {
+      'zh-CN': ['现代网页级表现力', '随时微调与回滚', '告别脆弱宏脚本'],
+      en: ['Modern web-grade polish', 'Instant iteration & rollback', 'No brittle macro scripts'],
     },
   },
-  board: {
-    file: 'subjects/sales_ops/boards/executive/index.html',
-    guarantee: 'Zero-SQL Presentation',
+  {
+    badge: { 'zh-CN': 'STEP 03 · 可信分享', en: 'STEP 03 · TRUSTED SHARING' },
     title: {
-      'zh-CN': 'Board：纯净标准前端页面，零 SQL、零凭证、零布局上限',
-      en: 'Board: Pure Web Pages with Zero SQL & Zero Layout Ceilings',
+      'zh-CN': '每一张看板背后，都有看不见的秩序在守护',
+      en: 'Invisible guardrails behind every shared dashboard',
     },
-    desc: {
-      'zh-CN': '看板本身是独立、可读的标准 Web 页面，不含任何 SQL 或数据库凭证，仅通过 window.slate SDK 发起批量查询与导出。',
-      en: 'Boards are self-contained standard web pages with zero SQL or credentials—fetching governed data solely through window.slate.',
+    body: {
+      'zh-CN': '分享给管理层、大区或一线同事时，平台自动按身份隔离数据边界；同一个核心指标无论是在看板上查看，还是未来通过自然语言提问，得到的永远是一致可信的答案。',
+      en: 'Share freely across leadership and regional teams—every viewer automatically sees only their authorized slice, and every metric stays consistent across both dashboards and Q&A.',
     },
-    code: `// boards/executive/index.html
-const { rows } = await window.slate.query({
-  datasetId: 'revenue_by_month',
-  params: { fiscal_year: 2026 }
-});
-
-// Batch multiple datasets & export governed Excel
-const bundle = await window.slate.batchQuery([...]);
-await window.slate.exportExcel({ datasetId: 'revenue_by_month' });`,
-    highlights: {
-      'zh-CN': ['前端静态闸门强制扫描', '完整 HTML/CSS/JS 自由度', '独立沙箱隔离与回滚'],
-      en: ['Enforced by Board Static Gate', 'Full HTML/CSS/JS freedom', 'Isolated & easy to roll back'],
-    },
-  },
-  mcp: {
-    file: 'POST /mcp (Streamable HTTP)',
-    guarantee: 'Stateless Agent Loop',
-    title: {
-      'zh-CN': '/mcp：为 AI 编程助手与智能体打造的原生创作闭环',
-      en: '/mcp: Native Authoring Loop for AI Coding Agents',
-    },
-    desc: {
-      'zh-CN': '无需模拟鼠标点击。AI Agent 通过无状态 Streamable HTTP /mcp 探索表结构、经由同一套守卫试跑只读 SQL、生成契约与看板并自动过检。',
-      en: 'No clicking through closed designers. AI agents inspect schemas, run guarded read-only trial queries, author datasets & boards, and lint output over stateless /mcp.',
-    },
-    code: `1. list_subjects / inspect_schema
-2. execute_readonly_sql   # AST + RLS guarded
-3. upsert_dataset         # Save YAML contract
-4. lint_board_html        # Static security gate
-5. publish_board          # Versioned release`,
-    highlights: {
-      'zh-CN': ['试跑与生产共用同一守卫', '适配主流 AI 编程助手', '无状态易扩展'],
-      en: ['Trial runs share prod guardrails', 'Works with your coding agents', 'Stateless & scalable'],
-    },
-  },
-};
-
-export const PIPELINE_STEPS = [
-  {
-    badge: 'STAGE 01 / 06',
-    title: { 'zh-CN': '强类型参数模板渲染', en: 'Typed Parameter Rendering' },
-    desc: {
-      'zh-CN': '所有查询仅接受 POST JSON 契约，参数经过严格类型与字段校验后安全绑定，拒绝未声明参数注入。',
-      en: 'Every query arrives via POST JSON with strict schema validation (extra="forbid"), safely binding declared parameters before SQL parsing.',
-    },
-    rule: {
-      'zh-CN': 'POST-Only + extra="forbid"：任何未知字段或非法类型在进入解析器前直接阻断。',
-      en: 'POST-Only + extra="forbid": unknown fields or invalid types are rejected immediately.',
-    },
-  },
-  {
-    badge: 'STAGE 02 / 06',
-    title: { 'zh-CN': 'SQL 注释彻底剥离', en: 'Comment Stripping' },
-    desc: {
-      'zh-CN': '在进入语法树分析前剥离行内与块级注释，消除利用注释混淆关键字、绕过静态检查的攻击面。',
-      en: 'Inline and block comments are stripped prior to AST inspection, eliminating comment-smuggling bypass vectors.',
-    },
-    rule: {
-      'zh-CN': '拒绝多语句拼接与注释藏匿，确保解析器看到的语法结构与数据库执行完全一致。',
-      en: 'Prevents multi-statement smuggling and ensures AST semantics match warehouse execution.',
-    },
-  },
-  {
-    badge: 'STAGE 03 / 06',
-    title: { 'zh-CN': 'sqlglot AST 只读校验', en: 'sqlglot AST Read-Only Check' },
-    desc: {
-      'zh-CN': '使用 sqlglot 将 SQL 解析为抽象语法树，强制仅允许单条只读 SELECT / WITH 查询，彻底拦截写操作与 DDL。',
-      en: 'Parses SQL into an Abstract Syntax Tree via sqlglot—strictly allowing a single read-only SELECT / WITH statement while blocking DML/DDL.',
-    },
-    rule: {
-      'zh-CN': '解析失败即拒绝（Fail-Closed）：任何方言歧义或非只读节点一律报错拦截。',
-      en: 'Fail-Closed on parse errors: any ambiguous dialect syntax or non-read AST node is denied.',
-    },
-  },
-  {
-    badge: 'STAGE 04 / 06',
-    title: { 'zh-CN': '物理表白名单校验', en: 'Physical Table Allowlist' },
-    desc: {
-      'zh-CN': '遍历 AST 中所有 CTE、子查询与 JOIN 引用的真实物理表，逐一核对是否在当前 Subject 授权白名单内。',
-      en: 'Walks every table reference across CTEs, subqueries, and JOINs to verify membership in the Subject allowlist.',
-    },
-    rule: {
-      'zh-CN': '默认拒绝策略：allowed_tables 为空时全面拦截，除非显式声明白名单或 ["*"]。',
-      en: 'Default-deny: empty allowed_tables rejects all queries unless explicitly configured.',
-    },
-  },
-  {
-    badge: 'STAGE 05 / 06',
-    title: { 'zh-CN': '内层子查询 RLS 包裹', en: 'Inner-Subquery RLS Wrapping' },
-    desc: {
-      'zh-CN': '在 AST 层将受控物理表自动改写为带行级过滤条件的内层子查询，即使外层存在复杂聚合也无法绕过权限边界。',
-      en: 'Rewrites governed tables at the AST level into inner subqueries with row-level predicates—unbypassable even under complex aggregations.',
-    },
-    rule: {
-      'zh-CN': '缺失 allowed_row_values 默认拒绝，杜绝“未配置即全量可见”的越权隐患。',
-      en: 'Missing allowed_row_values fails closed—eliminating accidental full-table exposure.',
-    },
-  },
-  {
-    badge: 'STAGE 06 / 06',
-    title: { 'zh-CN': '结果集 LIMIT 强制封顶', en: 'Mandatory LIMIT Capping' },
-    desc: {
-      'zh-CN': '自动注入或收紧结果集行数上限，配合方言适配器超时控制，保护上游数仓免受误查或大查询拖垮。',
-      en: 'Automatically injects or tightens row limits alongside dialect timeout guards, protecting upstream warehouses from runaway queries.',
-    },
-    rule: {
-      'zh-CN': '上层看板自由交互，底层网关始终守住性能与资源安全红线。',
-      en: 'Creators iterate freely above while the gateway protects warehouse stability below.',
+    tags: {
+      'zh-CN': ['创作者零凭证接触', '千人千面自动隔离', '口径一次沉淀多端复用'],
+      en: ['Zero credential exposure', 'Automatic row-level scoping', 'Consistent across dashboards & Q&A'],
     },
   },
 ];

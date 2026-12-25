@@ -1,15 +1,14 @@
-import { TRANSLATIONS, STAGE_SCENARIOS, ARCH_LAYERS, PIPELINE_STEPS } from './i18n.js';
+import { TRANSLATIONS, SCENARIOS, EXP_DETAILS } from './i18n.js';
 
 const STORAGE_THEME_KEY = 'slatebi-color-scheme';
 const STORAGE_LANG_KEY = 'slatebi-lang';
 
 const state = {
   lang: document.documentElement.lang === 'en' ? 'en' : 'zh-CN',
-  scenario: 'revenue',
-  archLayer: 'subject',
-  pipeStep: 0,
-  stagePaused: false,
-  stageTimer: null,
+  scenario: 'executive',
+  expStep: 0,
+  motionPaused: false,
+  cycleTimer: null,
 };
 
 function getByPath(obj, path) {
@@ -17,20 +16,19 @@ function getByPath(obj, path) {
 }
 
 /* =========================
-   Theme Management (Light-first)
+   Theme Management (Pure Light Default)
    ========================= */
 const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
 const themeToggleBtn = document.getElementById('theme-toggle');
 
-function getCurrentTheme() {
-  return colorSchemeMeta?.getAttribute('content') === 'dark' ? 'dark' : 'light';
+function isDarkMode() {
+  return colorSchemeMeta?.getAttribute('content') === 'dark';
 }
 
 function updateThemeButtonLabel() {
   if (!themeToggleBtn) return;
   const dict = TRANSLATIONS[state.lang].meta;
-  const isDark = getCurrentTheme() === 'dark';
-  const label = isDark ? dict.themeToLight : dict.themeToDark;
+  const label = isDarkMode() ? dict.themeToLight : dict.themeToDark;
   themeToggleBtn.setAttribute('aria-label', label);
   themeToggleBtn.setAttribute('title', label);
 }
@@ -42,15 +40,15 @@ function applyTheme(theme, persist = true) {
     try {
       localStorage.setItem(STORAGE_THEME_KEY, next);
     } catch {
-      // Ignore storage failures in restricted contexts
+      // Ignore storage failures
     }
   }
   updateThemeButtonLabel();
+  magneticField.redrawStatic();
 }
 
 themeToggleBtn?.addEventListener('click', () => {
-  const next = getCurrentTheme() === 'dark' ? 'light' : 'dark';
-  applyTheme(next, true);
+  applyTheme(isDarkMode() ? 'light' : 'dark', true);
 });
 
 window.addEventListener('storage', (event) => {
@@ -63,7 +61,275 @@ window.addEventListener('storage', (event) => {
 });
 
 /* =========================
-   Language Management (zh-CN / en)
+   Plan A: Interactive Magnetic Geometric Field
+   Pure white (or dark) background with responsive vector ticks & ripple pulse
+   ========================= */
+function createMagneticField(canvas) {
+  const ctx = canvas?.getContext('2d');
+  if (!canvas || !ctx) {
+    return { setPaused() {}, redrawStatic() {} };
+  }
+
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+  let points = [];
+  let rafId = null;
+  let paused = prefersReduced;
+  let time = 0;
+
+  const pointer = { x: -9999, y: -9999, active: false };
+  const ripples = [];
+
+  function buildGrid() {
+    const spacing = width < 680 ? 48 : 42;
+    const cols = Math.ceil(width / spacing) + 1;
+    const rows = Math.ceil(height / spacing) + 1;
+    const offsetX = (width - (cols - 1) * spacing) / 2;
+    const offsetY = (height - (rows - 1) * spacing) / 2;
+
+    points = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const bx = offsetX + c * spacing;
+        const by = offsetY + r * spacing;
+        points.push({
+          bx,
+          by,
+          x: bx,
+          y: by,
+          vx: 0,
+          vy: 0,
+          angle: 0,
+          energy: 0,
+        });
+      }
+    }
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    buildGrid();
+    drawFrame(false);
+  }
+
+  function drawFrame(advance = true) {
+    ctx.clearRect(0, 0, width, height);
+
+    const dark = isDarkMode();
+    const baseColor = dark ? [148, 163, 184] : [15, 23, 42];
+    const accentA = dark ? [56, 189, 248] : [37, 99, 235];
+    const accentB = dark ? [45, 212, 191] : [13, 148, 136];
+
+    if (advance) {
+      time += 0.012;
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        ripples[i].radius += 9.5;
+        ripples[i].strength *= 0.965;
+        if (ripples[i].strength < 0.02 || ripples[i].radius > Math.max(width, height) * 1.1) {
+          ripples.splice(i, 1);
+        }
+      }
+    }
+
+    const radius = 230;
+    const radiusSq = radius * radius;
+    const excited = [];
+
+    for (let i = 0; i < points.length; i++) {
+      const p = points[i];
+      let targetX = p.bx;
+      let targetY = p.by;
+      let targetAngle = Math.sin(p.bx * 0.0045 + time) * 0.32 + Math.cos(p.by * 0.0045 - time * 0.8) * 0.22;
+      let energy = 0;
+
+      // Subtle breathing wave across the pure white field
+      if (!paused) {
+        targetY += Math.sin(p.bx * 0.007 + p.by * 0.005 + time * 1.4) * 1.6;
+      }
+
+      // Pointer magnetic pull & orientation alignment
+      if (pointer.active) {
+        const dx = pointer.x - p.bx;
+        const dy = pointer.y - p.by;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < radiusSq) {
+          const dist = Math.sqrt(distSq) || 1;
+          const force = Math.pow(1 - dist / radius, 1.8);
+          const pull = force * 16;
+          targetX += (dx / dist) * pull;
+          targetY += (dy / dist) * pull;
+          targetAngle = Math.atan2(dy, dx);
+          energy = Math.max(energy, force);
+        }
+      }
+
+      // Click ripple wave
+      for (let r = 0; r < ripples.length; r++) {
+        const rip = ripples[r];
+        const dx = p.bx - rip.x;
+        const dy = p.by - rip.y;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        const band = Math.abs(dist - rip.radius);
+        if (band < 70) {
+          const wave = (1 - band / 70) * rip.strength;
+          targetX += (dx / dist) * wave * 14;
+          targetY += (dy / dist) * wave * 14;
+          energy = Math.max(energy, wave * 0.9);
+        }
+      }
+
+      if (advance) {
+        p.vx = (p.vx + (targetX - p.x) * 0.16) * 0.72;
+        p.vy = (p.vy + (targetY - p.y) * 0.16) * 0.72;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.angle += (targetAngle - p.angle) * 0.18;
+        p.energy += (energy - p.energy) * 0.18;
+      } else {
+        p.x = p.bx;
+        p.y = p.by;
+        p.angle = targetAngle;
+        p.energy = 0;
+      }
+
+      const e = p.energy;
+      if (e > 0.22) {
+        excited.push(p);
+      }
+
+      // Color blend from subtle architectural ink to vivid cobalt/teal
+      const mixT = Math.min(1, e * 1.25);
+      const secondaryMix = (Math.sin(p.bx * 0.006 + time) + 1) * 0.5;
+      const acR = accentA[0] + (accentB[0] - accentA[0]) * secondaryMix;
+      const acG = accentA[1] + (accentB[1] - accentA[1]) * secondaryMix;
+      const acB = accentA[2] + (accentB[2] - accentA[2]) * secondaryMix;
+
+      const rCol = Math.round(baseColor[0] + (acR - baseColor[0]) * mixT);
+      const gCol = Math.round(baseColor[1] + (acG - baseColor[1]) * mixT);
+      const bCol = Math.round(baseColor[2] + (acB - baseColor[2]) * mixT);
+      const alpha = (dark ? 0.14 : 0.11) + e * (dark ? 0.62 : 0.58);
+
+      // Draw crisp precision vector tick
+      const halfLen = 3.2 + e * 7.2;
+      const cos = Math.cos(p.angle);
+      const sin = Math.sin(p.angle);
+
+      ctx.strokeStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 1 + e * 0.9;
+      ctx.beginPath();
+      ctx.moveTo(p.x - cos * halfLen, p.y - sin * halfLen);
+      ctx.lineTo(p.x + cos * halfLen, p.y + sin * halfLen);
+      ctx.stroke();
+
+      // Subtle precision center node when excited
+      if (e > 0.12) {
+        ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${(e * 0.72).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1.3 + e * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Delicate geometric links only among nearby excited nodes (precision magnetic mesh)
+    if (excited.length > 1) {
+      ctx.lineWidth = 0.85;
+      for (let i = 0; i < excited.length; i++) {
+        const a = excited[i];
+        for (let j = i + 1; j < excited.length; j++) {
+          const b = excited[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < 56 * 56) {
+            const linkAlpha = Math.min(a.energy, b.energy) * (1 - Math.sqrt(distSq) / 56) * (dark ? 0.35 : 0.24);
+            ctx.strokeStyle = dark
+              ? `rgba(56, 189, 248, ${linkAlpha.toFixed(3)})`
+              : `rgba(37, 99, 235, ${linkAlpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+  }
+
+  function loop() {
+    if (paused || document.hidden) {
+      rafId = null;
+      return;
+    }
+    drawFrame(true);
+    rafId = window.requestAnimationFrame(loop);
+  }
+
+  function start() {
+    if (!paused && !rafId && !document.hidden) {
+      rafId = window.requestAnimationFrame(loop);
+    }
+  }
+
+  function stop() {
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('pointermove', (event) => {
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    pointer.active = true;
+  }, { passive: true });
+
+  window.addEventListener('pointerleave', () => {
+    pointer.active = false;
+  });
+
+  window.addEventListener('pointerdown', (event) => {
+    if (paused) return;
+    ripples.push({ x: event.clientX, y: event.clientY, radius: 10, strength: 1 });
+  }, { passive: true });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop();
+    else start();
+  });
+
+  resize();
+  start();
+
+  return {
+    setPaused(nextPaused) {
+      paused = nextPaused || prefersReduced;
+      if (paused) {
+        stop();
+        drawFrame(false);
+      } else {
+        start();
+      }
+    },
+    redrawStatic() {
+      if (paused) {
+        drawFrame(false);
+      }
+    },
+  };
+}
+
+const magneticField = createMagneticField(document.getElementById('magnetic-field'));
+
+/* =========================
+   Language Management
    ========================= */
 const langButtons = document.querySelectorAll('.lang-btn');
 
@@ -73,9 +339,7 @@ function applyLanguage(lang, persist = true) {
 
   document.documentElement.lang = state.lang;
   document.title = dict.meta.title;
-
-  const descMeta = document.querySelector('meta[name="description"]');
-  descMeta?.setAttribute('content', dict.meta.description);
+  document.querySelector('meta[name="description"]')?.setAttribute('content', dict.meta.description);
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
@@ -93,15 +357,14 @@ function applyLanguage(lang, persist = true) {
     try {
       localStorage.setItem(STORAGE_LANG_KEY, state.lang);
     } catch {
-      // Ignore storage errors
+      // Ignore
     }
   }
 
   updateThemeButtonLabel();
   updateMotionButtonLabel();
-  renderStageScenario(state.scenario);
-  renderArchLayer(state.archLayer);
-  renderPipelineStep(state.pipeStep);
+  renderScenario(state.scenario);
+  renderExpStep(state.expStep);
 }
 
 langButtons.forEach((btn) => {
@@ -113,166 +376,147 @@ langButtons.forEach((btn) => {
 });
 
 /* =========================
-   Hero Concept Stage
+   Hero Scenario Showcase
    ========================= */
-const heroStage = document.getElementById('hero-stage');
-const stageTabs = document.querySelectorAll('.stage-tab');
-const motionToggleBtn = document.getElementById('stage-motion-toggle');
-const scenarioKeys = Object.keys(STAGE_SCENARIOS);
+const scenarioTabs = document.querySelectorAll('.scenario-tab');
+const motionToggleBtn = document.getElementById('motion-toggle');
+const scenarioKeys = Object.keys(SCENARIOS);
 
-function renderStageScenario(key) {
-  const data = STAGE_SCENARIOS[key];
+function renderScenario(key) {
+  const data = SCENARIOS[key];
   if (!data) return;
   state.scenario = key;
 
-  stageTabs.forEach((tab) => {
+  scenarioTabs.forEach((tab) => {
     const active = tab.dataset.scenario === key;
     tab.classList.toggle('is-active', active);
     tab.setAttribute('aria-selected', String(active));
   });
 
-  document.getElementById('stage-file-name').textContent = data.file;
-  document.getElementById('stage-board-title').textContent = data.board;
-  document.getElementById('stage-code-content').textContent = data.code[state.lang];
+  document.getElementById('stage-prompt').textContent = data.prompt[state.lang];
 
-  document.getElementById('kpi-1-label').textContent = data.kpi1.label[state.lang];
-  document.getElementById('kpi-1-val').textContent = data.kpi1.val;
-  const kpi1Delta = document.getElementById('kpi-1-delta');
-  kpi1Delta.textContent = data.kpi1.delta;
-  kpi1Delta.className = `kpi-delta ${data.kpi1.tone}`;
-
-  document.getElementById('kpi-2-label').textContent = data.kpi2.label[state.lang];
-  document.getElementById('kpi-2-val').textContent = data.kpi2.val;
-  const kpi2Delta = document.getElementById('kpi-2-delta');
-  kpi2Delta.textContent = data.kpi2.delta;
-  kpi2Delta.className = `kpi-delta ${data.kpi2.tone}`;
-
-  document.getElementById('stage-chart-title').textContent = data.chartTitle[state.lang];
-  document.getElementById('stage-chart-legend').textContent = data.chartLegend[state.lang];
-
-  document.getElementById('stage-chart-line')?.setAttribute('d', data.line);
-  document.getElementById('stage-chart-area')?.setAttribute('d', data.area);
-  document.getElementById('stage-chart-dot')?.setAttribute('cy', String(data.dotY));
-
-  const bars = document.querySelectorAll('#stage-bars span');
-  bars.forEach((bar, idx) => {
-    if (data.bars[idx] !== undefined) {
-      bar.style.setProperty('--h', `${data.bars[idx]}%`);
-    }
+  data.kpis.forEach((kpi, idx) => {
+    const num = idx + 1;
+    document.getElementById(`kpi${num}-name`).textContent = kpi.name[state.lang];
+    document.getElementById(`kpi${num}-val`).textContent = kpi.val;
+    document.getElementById(`kpi${num}-delta`).textContent = kpi.delta;
   });
+
+  document.getElementById('trend-title').textContent = data.trendTitle[state.lang];
+  document.getElementById('trend-sub').textContent = data.trendSub[state.lang];
+  document.getElementById('trend-line')?.setAttribute('d', data.line);
+  document.getElementById('trend-area')?.setAttribute('d', data.area);
+  document.getElementById('trend-dot')?.setAttribute('cy', String(data.dotY));
+
+  document.getElementById('bars-title').textContent = data.barsTitle[state.lang];
+  document.getElementById('bars-sub').textContent = data.barsSub[state.lang];
+
+  const list = document.getElementById('breakdown-list');
+  list.replaceChildren(
+    ...data.bars.map((item) => {
+      const row = document.createElement('div');
+      row.className = 'breakdown-item';
+
+      const meta = document.createElement('div');
+      meta.className = 'breakdown-meta';
+      const span = document.createElement('span');
+      span.textContent = item.label[state.lang];
+      const strong = document.createElement('strong');
+      strong.textContent = item.value;
+      meta.append(span, strong);
+
+      const track = document.createElement('div');
+      track.className = 'breakdown-track';
+      const fill = document.createElement('div');
+      fill.className = 'breakdown-fill';
+      fill.style.setProperty('--pct', `${item.pct}%`);
+      track.appendChild(fill);
+
+      row.append(meta, track);
+      return row;
+    }),
+  );
 }
 
 function updateMotionButtonLabel() {
   if (!motionToggleBtn) return;
   const dict = TRANSLATIONS[state.lang].stage;
-  motionToggleBtn.textContent = state.stagePaused ? dict.play : dict.pause;
-  motionToggleBtn.dataset.paused = String(state.stagePaused);
+  motionToggleBtn.textContent = state.motionPaused ? dict.play : dict.pause;
+  motionToggleBtn.dataset.paused = String(state.motionPaused);
 }
 
-function stopStageAutoCycle() {
-  if (state.stageTimer) {
-    window.clearInterval(state.stageTimer);
-    state.stageTimer = null;
+function stopAutoCycle() {
+  if (state.cycleTimer) {
+    window.clearInterval(state.cycleTimer);
+    state.cycleTimer = null;
   }
 }
 
-function startStageAutoCycle() {
-  stopStageAutoCycle();
+function startAutoCycle() {
+  stopAutoCycle();
   const prefersNoReduced = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
-  if (!prefersNoReduced || state.stagePaused) return;
+  if (!prefersNoReduced || state.motionPaused) return;
 
-  state.stageTimer = window.setInterval(() => {
+  state.cycleTimer = window.setInterval(() => {
     const idx = scenarioKeys.indexOf(state.scenario);
-    const nextKey = scenarioKeys[(idx + 1) % scenarioKeys.length];
-    renderStageScenario(nextKey);
-  }, 5600);
+    renderScenario(scenarioKeys[(idx + 1) % scenarioKeys.length]);
+  }, 6000);
 }
 
-stageTabs.forEach((tab) => {
+scenarioTabs.forEach((tab) => {
   tab.addEventListener('click', () => {
-    renderStageScenario(tab.dataset.scenario);
-    if (!state.stagePaused) {
-      startStageAutoCycle();
+    renderScenario(tab.dataset.scenario);
+    if (!state.motionPaused) {
+      startAutoCycle();
     }
   });
 });
 
 motionToggleBtn?.addEventListener('click', () => {
-  state.stagePaused = !state.stagePaused;
-  heroStage?.classList.toggle('is-paused', state.stagePaused);
+  state.motionPaused = !state.motionPaused;
   updateMotionButtonLabel();
-  if (state.stagePaused) {
-    stopStageAutoCycle();
-  } else {
-    startStageAutoCycle();
-  }
+  magneticField.setPaused(state.motionPaused);
+  if (state.motionPaused) stopAutoCycle();
+  else startAutoCycle();
 });
 
 /* =========================
-   Architecture Explorer
+   How It Works Stepper
    ========================= */
-const archButtons = document.querySelectorAll('.arch-layer-btn');
+const stepCards = document.querySelectorAll('.step-card');
 
-function renderArchLayer(layerKey) {
-  const data = ARCH_LAYERS[layerKey];
-  if (!data) return;
-  state.archLayer = layerKey;
+function renderExpStep(index) {
+  const item = EXP_DETAILS[index];
+  if (!item) return;
+  state.expStep = index;
 
-  archButtons.forEach((btn) => {
-    const active = btn.dataset.layer === layerKey;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-selected', String(active));
+  stepCards.forEach((card) => {
+    const active = Number(card.dataset.step) === index;
+    card.classList.toggle('is-active', active);
+    card.setAttribute('aria-selected', String(active));
   });
 
-  document.getElementById('arch-file-pill').textContent = data.file;
-  document.getElementById('arch-guarantee').textContent = data.guarantee;
-  document.getElementById('arch-detail-title').textContent = data.title[state.lang];
-  document.getElementById('arch-detail-desc').textContent = data.desc[state.lang];
-  document.getElementById('arch-code').textContent = data.code;
+  document.getElementById('exp-badge').textContent = item.badge[state.lang];
+  document.getElementById('exp-detail-title').textContent = item.title[state.lang];
+  document.getElementById('exp-detail-body').textContent = item.body[state.lang];
 
-  const container = document.getElementById('arch-highlights');
-  container.replaceChildren(
-    ...data.highlights[state.lang].map((text) => {
+  const tagsEl = document.getElementById('exp-tags');
+  tagsEl.replaceChildren(
+    ...item.tags[state.lang].map((text) => {
       const span = document.createElement('span');
-      span.className = 'arch-highlight-pill';
+      span.className = 'spotlight-tag';
       span.textContent = text;
       return span;
     }),
   );
 }
 
-archButtons.forEach((btn) => {
-  btn.addEventListener('click', () => renderArchLayer(btn.dataset.layer));
+stepCards.forEach((card) => {
+  card.addEventListener('click', () => renderExpStep(Number(card.dataset.step)));
 });
 
 /* =========================
-   SQL Guardrail Pipeline
-   ========================= */
-const pipeButtons = document.querySelectorAll('.pipe-step');
-
-function renderPipelineStep(index) {
-  const step = PIPELINE_STEPS[index];
-  if (!step) return;
-  state.pipeStep = index;
-
-  pipeButtons.forEach((btn) => {
-    const active = Number(btn.dataset.step) === index;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-selected', String(active));
-  });
-
-  document.getElementById('pipe-badge').textContent = step.badge;
-  document.getElementById('pipe-title').textContent = step.title[state.lang];
-  document.getElementById('pipe-desc').textContent = step.desc[state.lang];
-  document.getElementById('pipe-rule').textContent = step.rule[state.lang];
-}
-
-pipeButtons.forEach((btn) => {
-  btn.addEventListener('click', () => renderPipelineStep(Number(btn.dataset.step)));
-});
-
-/* =========================
-   Mobile Navigation
+   Mobile Menu
    ========================= */
 const mobileMenuBtn = document.getElementById('mobile-menu-btn');
 const mobileNav = document.getElementById('mobile-nav');
@@ -293,20 +537,7 @@ mobileNav?.querySelectorAll('a').forEach((link) => {
 });
 
 /* =========================
-   Pointer Spotlight Micro-Interaction
-   ========================= */
-if (window.matchMedia('(pointer: fine)').matches) {
-  document.querySelectorAll('.spotlight-card').forEach((card) => {
-    card.addEventListener('pointermove', (event) => {
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
-      card.style.setProperty('--my', `${event.clientY - rect.top}px`);
-    });
-  });
-}
-
-/* =========================
-   Progressive Fallbacks for Scroll-Driven Animations
+   Scroll-Driven Fallbacks
    ========================= */
 const prefersMotion = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
 
@@ -343,7 +574,7 @@ if (prefersMotion && !CSS.supports('(animation-timeline: view()) and (animation-
 }
 
 /* =========================
-   Initial Hydration
+   Init
    ========================= */
 applyLanguage(state.lang, false);
-startStageAutoCycle();
+startAutoCycle();

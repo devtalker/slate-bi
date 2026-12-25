@@ -1,16 +1,13 @@
 # SlateBI Official Website (Pure Static)
 
-Pure static official landing page for **SlateBI** — zero build step, zero backend dependency, deployable anywhere (GitHub Pages, Cloudflare Pages, Vercel, Nginx, or S3/OSS).
+Pure static official landing page for **SlateBI** — zero build step, zero backend dependency, deployable to any static host (GitHub Pages, Cloudflare Pages, Vercel, Nginx, or OSS/S3).
 
-## Features
+## Highlights
 
-- **Bright-first design with light/dark theme toggle** (defaults to light mode via `<meta name="color-scheme">` and CSS `light-dark()`).
-- **Full bilingual support** (`简体中文` / `English`) with instant switching and `localStorage` persistence.
-- **Interactive product philosophy showcase**:
-  - Live-animated architecture concept stage (`datasets/*.yaml` → SQL Guardrail → `boards/*/index.html`) with pause/resume accessibility control.
-  - Decoupled `Subject → Dataset / Board / /mcp` layer explorer.
-  - 6-stage Fail-Closed SQL Guardrail interactive inspector.
-- **Modern Web Standards**: native CSS Scroll-Driven Animations with graceful fallbacks and full `prefers-reduced-motion` support.
+- **Pure white minimal canvas + Interactive Magnetic Geometric Field**: crisp vector field with pointer magnetic alignment, click ripple waves, and light/dark theme toggle (light by default).
+- **Product-first storytelling**: zero low-level implementation jargon, focused on why AI-Native BI replaces heavy drag-and-drop canvases.
+- **Full bilingual support**: instant `中文` / `EN` switching with `localStorage` persistence.
+- **Accessible modern web motion**: native CSS Scroll-Driven Animations with progressive fallbacks, `prefers-reduced-motion` support, and an explicit pause/resume control.
 
 ## Local Preview
 
@@ -19,4 +16,4 @@ cd website
 python3 -m http.server 4173
 ```
 
-Then open `http://127.0.0.1:4173`.
+Open `http://127.0.0.1:4173`.
