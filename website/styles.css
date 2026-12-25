@@ -1655,6 +1655,10 @@ button {
     grid-column: span 3;
   }
 
+  .bento-grid .bento-card:last-child {
+    grid-column: span 6;
+  }
+
   .arch-explorer {
     grid-template-columns: 1fr;
   }
