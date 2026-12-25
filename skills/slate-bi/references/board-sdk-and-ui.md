@@ -73,15 +73,18 @@
 
 ## 静态安全门禁规则（`lint_board_html`）
 
-`put_board_page` 在保存前会强制检查以下 4 项规则，任一命中即保存失败：
+`put_board_page` 在保存前会强制检查以下 3 项规则，任一命中即保存失败：
 
 1. **禁止裸网络请求**：`<script>` 内不得出现 `fetch(`、`axios`、`XMLHttpRequest`。所有数据交互统一使用 `slate.query` / `slate.batchQuery` / `slate.exportExcel`。
 2. **禁止宿主 DOM 逃逸**：`<script>` 内不得出现 `window.parent`、`top.location`、`parent.document`。
 3. **禁止无节流轮询**：`<script>` 内不得出现 `setInterval(`。
-4. **禁止外部资源域名**：`src="..."` 与 `href="..."` 不得引用外网 URL（如 `https://cdn.jsdelivr.net/...`、`//unpkg.com/...`）。仅使用网关自带同源路径：
-   - `/static/slate-sdk.js`
-   - `/static/vendor/echarts.min.js`
-   - `/static/vendor/flatpickr/flatpickr.min.css`、`/static/vendor/flatpickr/flatpickr.min.js`、`/static/vendor/flatpickr/zh.js`（日期/日期区间选择器，优先使用 `flatpickr` 双月中文区间模式替代原生 `<input type="date">`）
+
+**静态资源建议**：常用库优先复用网关自带的同源路径（离线/内网也可用）：
+- `/static/slate-sdk.js`
+- `/static/vendor/echarts.min.js`
+- `/static/vendor/flatpickr/flatpickr.min.css`、`/static/vendor/flatpickr/flatpickr.min.js`、`/static/vendor/flatpickr/zh.js`（日期/日期区间选择器）
+
+同时允许看板按需引入外部 CDN 前端组件库（如 Tailwind、Lucide、Leaflet、Day.js 等）。
 
 ## 前端实现要点
 

@@ -24,7 +24,6 @@ SCRIPT_BLOCK_RE = re.compile(r"<script\b[^>]*>(.*?)</script>", re.IGNORECASE | r
 RAW_NET_RE = re.compile(r"\b(fetch\s*\(|axios\b|XMLHttpRequest\b)", re.IGNORECASE)
 PARENT_ESCAPE_RE = re.compile(r"\b(window\.parent|top\.location|parent\.document)\b", re.IGNORECASE)
 POLLING_RE = re.compile(r"\bsetInterval\s*\(", re.IGNORECASE)
-EXTERNAL_URL_RE = re.compile(r"(?:src|href)\s*=\s*[\"'](?:https?:)?//([^/\"'>\s]+)", re.IGNORECASE)
 
 
 class AssetStoreError(ValueError):
@@ -69,17 +68,16 @@ class BoardSpec(BaseModel):
     datasets: list[str] = Field(default_factory=list)
 
 
-def lint_board_html(html: str, allowed_hosts: set[str] | None = None) -> list[str]:
+def lint_board_html(html: str) -> list[str]:
     """Static gate for board HTML pages before saving or serving.
 
     Focused strictly on high-signal security boundaries:
     - Forbid raw fetch/axios/XMLHttpRequest (must go through slate-sdk.js)
     - Forbid parent DOM escape (window.parent / top.location / parent.document)
     - Forbid unthrottled setInterval polling inside boards
-    - Forbid external CDN hosts in src/href unless explicitly allowlisted
+    External CDN/third-party static resources are permitted.
     """
     violations: list[str] = []
-    allow = {h.lower() for h in (allowed_hosts or set())}
 
     has_raw_net = False
     has_parent_escape = False
@@ -94,10 +92,6 @@ def lint_board_html(html: str, allowed_hosts: set[str] | None = None) -> list[st
         if not has_polling and POLLING_RE.search(script):
             has_polling = True
             violations.append("setInterval polling is forbidden inside sandboxed board")
-
-    for host in sorted(set(EXTERNAL_URL_RE.findall(html))):
-        if host.lower() not in allow:
-            violations.append(f"External resource host is not allowlisted: {host}")
 
     return violations
 

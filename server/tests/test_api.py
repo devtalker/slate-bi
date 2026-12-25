@@ -148,9 +148,12 @@ def test_board_html_static_lint() -> None:
     ok_html = "<html><body><script src='/static/slate-sdk.js'></script><script>const x = [0,10,20,30,40];</script></body></html>"
     assert lint_board_html(ok_html) == []
 
-    bad_html = "<html><body><script src='https://evil.cdn.com/x.js'></script><script>fetch('/api'); window.parent.alert(1); setInterval(() => {}, 1000);</script></body></html>"
+    cdn_html = "<html><body><script src='https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js'></script><script>slate.query('ds1')</script></body></html>"
+    assert lint_board_html(cdn_html) == []
+
+    bad_html = "<html><body><script>fetch('/api'); window.parent.alert(1); setInterval(() => {}, 1000);</script></body></html>"
     violations = lint_board_html(bad_html)
-    assert len(violations) == 4
+    assert len(violations) == 3
 
 
 def test_admin_wildcard_rls_and_token_revocation(tmp_path: Path) -> None:

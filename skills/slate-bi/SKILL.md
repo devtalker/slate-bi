@@ -49,10 +49,10 @@ SlateBI 网关在 `/mcp` 暴露无状态 Streamable HTTP 工具（需 `admin` �
 
 1. 如修改现有看板，先用 `read_board_page` 读取当前实现。
 2. 编写单文件 `index.html`（详参 [`references/board-sdk-and-ui.md`](references/board-sdk-and-ui.md)）：
-   - 仅使用同源静态资源：`/static/slate-sdk.js` 与 `/static/vendor/echarts.min.js`。
+   - 优先使用网关自带的同源静态资源：`/static/slate-sdk.js`、`/static/vendor/echarts.min.js`、`/static/vendor/flatpickr/*`；需要其他前端组件库时也允许按需引入外部 CDN 资源。
    - 初始化时调用 `slate.configure({ subject: "<subject_code>" })` 与 `slate.autoResize()`。
    - 首屏多数据集并发拉取优先使用 `slate.batchQuery(...)`，单次查询用 `slate.query(...)`，导出用 `slate.exportExcel(...)`。
-   - 页面内绝不出现任何 SQL 字符串、数据库连接信息或外部 CDN 链接。
+   - 页面内绝不出现任何 SQL 字符串或数据库连接信息。
 3. 调用 `put_board_page` 保存，`datasets` 列表与页面实际调用的 `dataset_id` 保持一致。默认 `visibility="owner"`，确认验收后再按需调整可见范围。
 
 **完成标准**：`put_board_page` 返回 `saved: true`，未触发任何静态安全门禁违规。
@@ -67,5 +67,5 @@ SlateBI 网关在 `/mcp` 暴露无状态 Streamable HTTP 工具（需 `admin` �
 ## 不可妥协的安全边界
 
 - **SQL 隔离**：所有 SQL 仅存在于服务端 `datasets/*.yaml`，前端只传 `subject_code`、`dataset_id` 与结构化 `params`。
-- **静态门禁**：`put_board_page` 会自动拦截 `<script>` 内的裸 `fetch(` / `axios` / `XMLHttpRequest`、`window.parent` / `top.location` / `parent.document`、`setInterval(` 以及外部 CDN `src`/`href`；一律通过 `slate-sdk.js` 与同源 `/static/` 资源实现。
+- **静态门禁**：`put_board_page` 会自动拦截 `<script>` 内的裸 `fetch(` / `axios` / `XMLHttpRequest`、`window.parent` / `top.location` / `parent.document` 以及 `setInterval(`；数据交互一律通过 `slate-sdk.js` 完成。
 - **权限最小化**：需要行级权限隔离的数据集必须配置 `row_perm_field`，由网关 AST 守卫在内层子查询强制注入过滤条件，不得仅靠前端筛选代替权限。
