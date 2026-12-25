@@ -1,0 +1,297 @@
+"""SlateBI Data Gateway FastAPI application."""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field
+
+from slate_gateway.ast_guard import GuardrailError
+from slate_gateway.auth import AuthError, AuthProvider, LocalAuthProvider, RequestContext
+from slate_gateway.config import Settings, get_settings
+from slate_gateway.dialects import DialectAdapter, Dm8Adapter, InceptorAdapter, SqliteAdapter
+from slate_gateway.engine import DatasetEngine
+from slate_gateway.mcp_endpoint import mount_slate_mcp
+from slate_gateway.store import AssetStoreError, WorkspaceStore
+from slate_gateway.template_engine import TemplateRenderError
+
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+
+
+class DatasetQueryRequest(BaseModel):
+    """Strict request contract: raw SQL or extra keys are rejected."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    subject_code: str
+    dataset_id: str
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+class BatchQueryItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    key: str | None = None
+    dataset_id: str
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+class BatchQueryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    subject_code: str
+    queries: list[BatchQueryItem] = Field(min_length=1, max_length=20)
+
+
+class ExportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    subject_code: str
+    dataset_id: str
+    params: dict[str, Any] = Field(default_factory=dict)
+    filename: str | None = None
+
+
+def build_default_adapters(settings: Settings) -> dict[str, DialectAdapter]:
+    adapters: dict[str, DialectAdapter] = {}
+    if settings.dm8_host and settings.dm8_user and settings.dm8_jdbc_jar:
+        adapters["dm8"] = Dm8Adapter(
+            host=settings.dm8_host,
+            port=settings.dm8_port,
+            schema=settings.dm8_schema,
+            username=settings.dm8_user,
+            password=settings.dm8_password,
+            jdbc_jar=settings.dm8_jdbc_jar,
+            max_concurrency=settings.slate_max_concurrency,
+        )
+    if settings.inceptor_host and settings.inceptor_user and settings.inceptor_password:
+        adapters["inceptor"] = InceptorAdapter(
+            host=settings.inceptor_host,
+            port=settings.inceptor_port,
+            database=settings.inceptor_db,
+            username=settings.inceptor_user,
+            password=settings.inceptor_password,
+            max_concurrency=settings.slate_max_concurrency,
+        )
+    # Fallback local SQLite adapter for demos/tests when no warehouse is configured
+    adapters.setdefault("demo_sqlite", SqliteAdapter(":memory:"))
+    return adapters
+
+
+def create_app(
+    *,
+    settings: Settings | None = None,
+    store: WorkspaceStore | None = None,
+    adapters: dict[str, DialectAdapter] | None = None,
+    auth: AuthProvider | None = None,
+) -> FastAPI:
+    cfg = settings or get_settings()
+    ws_store = store or WorkspaceStore(cfg.workspace_path)
+    ds_adapters = adapters if adapters is not None else build_default_adapters(cfg)
+    auth_provider = auth or LocalAuthProvider(default_dev_token=cfg.slate_dev_token)
+    engine = DatasetEngine(
+        ws_store,
+        ds_adapters,
+        default_timeout_sec=cfg.slate_query_timeout_sec,
+        default_max_rows=cfg.slate_max_rows,
+    )
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        async with app.state.mcp_session_manager.run():
+            yield
+        for adapter in ds_adapters.values():
+            await adapter.close()
+
+    app = FastAPI(
+        title="SlateBI Data Gateway",
+        version="0.1.0",
+        description="A clean slate for AI-native BI: governed queries, AST RLS, and MCP authoring.",
+        lifespan=lifespan,
+    )
+
+    origins = [o.strip() for o in cfg.slate_allowed_origins.split(",") if o.strip()]
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins or ["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    if STATIC_DIR.is_dir():
+        app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+    @app.exception_handler(AssetStoreError)
+    @app.exception_handler(TemplateRenderError)
+    @app.exception_handler(GuardrailError)
+    async def _bad_request_handler(_: Request, exc: Exception) -> JSONResponse:
+        return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"detail": str(exc)})
+
+    @app.exception_handler(PermissionError)
+    async def _forbidden_handler(_: Request, exc: PermissionError) -> JSONResponse:
+        return JSONResponse(status_code=status.HTTP_403_FORBIDDEN, content={"detail": str(exc)})
+
+    def require_context(
+        authorization: str | None = Header(default=None),
+    ) -> RequestContext:
+        # In dev mode, allow seamless same-origin board viewing with configured dev token
+        token = authorization or (f"Bearer {cfg.slate_dev_token}" if cfg.slate_env == "dev" else None)
+        try:
+            return auth_provider.authenticate_token(token)
+        except AuthError as exc:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from None
+
+    @app.get("/api/health")
+    async def health() -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "app": "SlateBI",
+            "datasources": sorted(ds_adapters.keys()),
+        }
+
+    @app.get("/api/subjects")
+    async def list_subjects(ctx: RequestContext = Depends(require_context)) -> dict[str, Any]:
+        items = []
+        for s in ws_store.list_subjects():
+            boards = [
+                b.model_dump()
+                for b in ws_store.list_boards(s.code)
+                if auth_provider.can_access_board(ctx, b.visibility, b.owner_id, b.allowlist)
+            ]
+            items.append({**s.model_dump(), "boards": boards})
+        return {"subjects": items}
+
+    @app.post("/api/datasets/query")
+    async def query_dataset(
+        payload: DatasetQueryRequest,
+        ctx: RequestContext = Depends(require_context),
+    ) -> dict[str, Any]:
+        res, guarded = await engine.execute_dataset(
+            ctx, payload.subject_code, payload.dataset_id, payload.params
+        )
+        return {
+            "columns": res.columns,
+            "rows": res.rows,
+            "row_count": res.row_count,
+            "elapsed_ms": res.elapsed_ms,
+            "rls_applied": guarded.rls_applied,
+        }
+
+    @app.post("/api/datasets/batch-query")
+    async def batch_query(
+        payload: BatchQueryRequest,
+        ctx: RequestContext = Depends(require_context),
+    ) -> dict[str, Any]:
+        results = await engine.execute_batch(
+            ctx,
+            payload.subject_code,
+            [item.model_dump() for item in payload.queries],
+        )
+        return {"results": results}
+
+    @app.post("/api/datasets/export")
+    async def export_dataset(
+        payload: ExportRequest,
+        ctx: RequestContext = Depends(require_context),
+    ) -> Response:
+        xlsx = await engine.export_dataset_excel(
+            ctx, payload.subject_code, payload.dataset_id, payload.params
+        )
+        fname = (payload.filename or f"{payload.dataset_id}.xlsx").strip()
+        if not fname.lower().endswith(".xlsx"):
+            fname += ".xlsx"
+        encoded = quote(fname)
+        return Response(
+            content=xlsx,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{encoded}"},
+        )
+
+    @app.get("/boards/{subject_code}/{board_code}/index.html", response_class=HTMLResponse)
+    async def serve_board_page(
+        subject_code: str,
+        board_code: str,
+        ctx: RequestContext = Depends(require_context),
+    ) -> HTMLResponse:
+        try:
+            spec, html = ws_store.get_board(subject_code, board_code)
+        except AssetStoreError as exc:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from None
+        if not auth_provider.can_access_board(ctx, spec.visibility, spec.owner_id, spec.allowlist):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Board access denied")
+        return HTMLResponse(content=html)
+
+    @app.get("/", response_class=HTMLResponse)
+    async def portal_home(ctx: RequestContext = Depends(require_context)) -> HTMLResponse:
+        """Minimal built-in host shell that mounts boards inside sandboxed iframes."""
+        subjects = ws_store.list_subjects()
+        links = []
+        first_src = ""
+        for s in subjects:
+            for b in ws_store.list_boards(s.code):
+                if not auth_provider.can_access_board(ctx, b.visibility, b.owner_id, b.allowlist):
+                    continue
+                url = f"/boards/{s.code}/{b.code}/index.html"
+                if not first_src:
+                    first_src = url
+                links.append(
+                    f'<a class="nav-item" href="#" data-src="{url}">{s.name} / {b.name}</a>'
+                )
+        nav_html = "".join(links) or '<span class="muted">No boards published yet</span>'
+        html = f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SlateBI</title>
+<style>
+  body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:#f5f7fa; color:#1f2937; }}
+  .topbar {{ height:48px; background:#fff; border-bottom:1px solid #e5e7eb; display:flex; align-items:center; padding:0 16px; gap:16px; }}
+  .brand {{ font-weight:700; font-size:15px; color:#0f172a; letter-spacing:.2px; }}
+  .nav {{ display:flex; gap:8px; overflow:auto; }}
+  .nav-item {{ text-decoration:none; color:#334155; font-size:13px; padding:6px 10px; border-radius:6px; }}
+  .nav-item:hover,.nav-item.active {{ background:#eff6ff; color:#1d4ed8; }}
+  .muted {{ color:#94a3b8; font-size:13px; }}
+  iframe {{ width:100%; border:0; min-height:calc(100vh - 48px); display:block; background:#f5f7fa; }}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">SlateBI</div>
+    <nav class="nav">{nav_html}</nav>
+  </header>
+  <iframe id="board-frame" sandbox="allow-scripts allow-same-origin allow-downloads" src="{first_src}"></iframe>
+  <script>
+    const frame = document.getElementById("board-frame");
+    document.querySelectorAll(".nav-item").forEach((el, idx) => {{
+      if (idx === 0) el.classList.add("active");
+      el.addEventListener("click", (e) => {{
+        e.preventDefault();
+        document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
+        el.classList.add("active");
+        frame.src = el.dataset.src;
+      }});
+    }});
+    window.addEventListener("message", (e) => {{
+      if (e.data && e.data.source === "slate-sdk" && e.data.type === "resize" && e.data.height) {{
+        frame.style.height = Math.max(e.data.height, window.innerHeight - 48) + "px";
+      }}
+    }});
+  </script>
+</body>
+</html>"""
+        return HTMLResponse(content=html)
+
+    mount_slate_mcp(app, engine, auth_provider)
+    return app
+
+
+app = create_app()

@@ -95,17 +95,19 @@
 3. **数据库层硬兜底**：只读账号 + 单查询超时 + 最大返回行数 + 连接池并发限制 + Redis 短缓存。
 4. **防间接推算与红队回归**：限制低权限角色查询跨区域汇总；将 Prompt 注入、`OR 1=1`、`UNION` 偷表、注释绕过、`SUM(CAP)` 等红队用例纳入 CI；全链路写 `sys_audit_log`。
 
-### 5.1 内置 `/mcp` 端点与看板资产工作流
+### 5.1 内置 `/mcp` 端点与两层解耦资产工作流
 
-为直接复用 Claude Code / Cursor / Codex / Qoder 等外部 AI Coding 客户端，`Data Gateway` 上层可挂接一层薄封装的 **Streamable HTTP `/mcp` 端点**（与内部工具实现共用同一套服务逻辑）：
+为直接复用 Claude Code / Cursor / Codex 等外部 AI Coding 客户端，`Data Gateway` 上层挂接一层薄封装的 **无状态 Streamable HTTP `/mcp` 端点**（与内部服务共用同一套核心逻辑）：
 
 - **鉴权与审计**：采用个人 Bearer Token（如 `Authorization: Bearer <token>`）鉴权，继承持有人的账号角色与 RLS，支持即时吊销并写入 `sys_audit_log`。
+- **两层解耦模型（`Subject → Dataset / Board`）**：
+  - **模型层（`Dataset`）**：独立沉淀在 `Subject` 下，可被多个看板与 AI 问数（`VQR` / 枚举对齐）多对多复用，统一维护 SQL 模板、参数声明与行级权限字段。
+  - **表现层（`Board`）**：不含 SQL，仅通过 `board.yaml` 声明引用的 `dataset_id`，前端 `index.html` 仅通过 `slate-sdk.js`（`slate.query()` / `slate.export()`）取数，并可搭配 `mock/` 模拟数据进行本地快速预览。
 - **核心工具分组**：
-  1. **工作区读写**：`list_reports`、`create_report`、`list_files`、`read_file`、`write_file`
-  2. **库表探索与试跑**：`list_tables`、`describe_table`、`run_query`（单语句、禁 DML/DDL、强制 `LIMIT`）
-  3. **预览与版本发布**：`preview_url`（向沙箱注入 `sample_data.json` 草稿预览）、`save_version`（触发静态规则检查，保存版本快照并支持回滚）
-- **看板三件套资产**：每个看板收敛为 **数据契约**（数据源/SQL/参数/RLS 映射）+ **自包含 `index.html`**（仅经 `bi-sdk.js` 取数）+ **`sample_data.json`**（草稿预览隔离）。
-- **AI 开发护栏**：通过仓库内 `skills/` 目录提供标准前端模板与约束说明，指导 AI 客户端正确调用 SDK 与契约。
+  1. **主题与模型**：`list_subjects`、`list_datasets`、`upsert_dataset`
+  2. **库表探索与试跑**：`inspect_schema`、`execute_readonly_sql`（单语句、禁 DML/DDL、强制 `LIMIT`）
+  3. **看板页面管理**：`put_board_page`、`read_board_page`、`release_board`（触发静态规则检查与版本快照）
+- **AI 开发护栏**：通过仓库内 `skills/` 目录提供标准前端模板与约束说明，指导 AI 客户端正确调用 `slate-sdk.js` 与契约。
 - **后续演进（低优先级 / 非 MVP）**：平台内置**对话式 AI 建模与看板生成入口**，直接复用上述同一套受控工具与 `pi-agent-core` 底座，消除非研发人员缺乏外部 AI Coding 客户端的门槛与跨平台割裂感。
 
 ### 5.2 极简权限配置边界（V1 不自建重型组织/RBAC）

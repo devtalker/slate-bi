@@ -1,7 +1,8 @@
 # 项目交接文档（HANDOFF）
 
-> **更新时间**：2026-12-24  
-> **当前阶段**：架构设计与审查收敛完成，**尚未进入编码阶段**。
+> **更新时间**：2026-12-25  
+> **项目名称**：**SlateBI**（`devtalker/slate-bi`）  
+> **当前阶段**：架构设计与 PoC 1 验证已完成，**正式进入阶段一编码**。
 
 ---
 
@@ -27,6 +28,7 @@
 | [docs/adr/0003-ast-subquery-wrap-guardrail.md](./docs/adr/0003-ast-subquery-wrap-guardrail.md) | AST 内层子查询包裹守卫（已补充 `sqlglot` 方言限制与 PoC 要求） |
 | [docs/adr/0004-v1-no-sandbox-multi-datasource.md](./docs/adr/0004-v1-no-sandbox-multi-datasource.md) | V1 无计算沙箱、聚焦 1~2 种数据源、暂不考虑多模型切换 |
 | [docs/adr/0005-merge-bi-and-ai-ask-data-gateway.md](./docs/adr/0005-merge-bi-and-ai-ask-data-gateway.md) | 合并 BI 与 AI 问数至统一架构与 Data Gateway |
+| [docs/adr/0006-post-for-dataset-query-apis.md](./docs/adr/0006-post-for-dataset-query-apis.md) | 数据集查询、批量查询与导出接口统一使用 POST + JSON Body |
 
 ---
 
@@ -58,9 +60,8 @@
 
 编码前优先完成以下 3 项硬验证：
 
-- [ ] **SQL 方言与 AST 守卫兼容性**：拿真实业务中最复杂的 20~30 条 SQL（含目标库常用函数、`ROW_NUMBER`、`WITH` CTE、动态注释块），实测 `sqlglot` 解析成功率与内层子查询包裹后的执行计划/耗时。
-- [ ] **AI 问数数据出域合规**：向信息安全/客户确认当前选定模型 API 是否允许发送表结构（DDL）、字段注释、业务指标与维度枚举值。
-- [ ] **填报写入工程兜底**：确认单批最大行数限制、审批回调幂等键设计与失败重试/告警机制；若目标表为 Holodesk 正式表，与数据团队确认并发与 Compact 策略。
+- [x] **SQL 方言与 AST 守卫兼容性**：已用 4 个分析主题共 50 条真实业务查询实测 `sqlglot`（`oracle` 方言），预处理后解析与内层子查询包裹通过率达 **50/50 (100%)**。
+- [x] **V1 数据源与后端栈拍板**：锁定 **Python 3.12（FastAPI）+ `sqlglot` + 官方 `mcp` SDK**；MVP 目标数据源锁定为 **达梦 DM8** 与 **星环 Inceptor**（保留 `DialectAdapter` 抽象与本地 SQLite 用于单测/开源演示）。
 
 ---
 
@@ -68,7 +69,7 @@
 
 不要同时铺开 `gateway` + `ai-engine` + `admin-web` + `ask-web` 四条线，按以下顺序推进：
 
-1. **阶段一（只读看板最小闭环）**：平台库基础 Schema → `Data Gateway`（1~2 种数据源、只读查询、分页、导出、行级权限、超时/行数/并发限流）→ `bi-sdk.js` + 1 套锁定本地组件版本且无外部依赖的前端模板 + `sample_data.json` 草稿预览 + 静态规则门禁 → 用 1~2 个真实看板验证效率是否优于 SmartBI；可按需挂接薄封装的 Streamable HTTP `/mcp` 端点与 `skills/` 规范目录以接入外部 AI Coding 客户端。
+1. **阶段一（只读看板最小闭环）**：平台库基础 Schema → `Data Gateway`（Python FastAPI，支持 **DM8 / Inceptor** 及 SQLite 单测、只读查询、分页、导出、AST 内层 RLS 守卫、超时/行数/并发限流）→ **`Subject → Dataset / Board` 两层解耦模型** → 薄封装 Streamable HTTP `/mcp` 端点 + `skills/` → `slate-sdk.js` + 本地锁定组件版本模板 + 静态规则门禁 → 用 1 个真实分析主题（市场与竞争分析）验证端到端闭环（阶段一不做 `admin-web`）。
 2. **阶段二（单主题 AI 问数验证）**：`pi-agent-core` + 受控 Tools + `ask-web` SSE 页面 → 基于 1 个真实主题与 10~20 个高频问题评测准确率、越权与耗时。
 3. **阶段三（非研发管理 UI）**：上线 `admin-web`（主题管理、语义草稿生成与版本回滚、`Dataset` 转 `VQR`）。
 4. **阶段四（V2 按需扩展）**：内置对话式 AI 建模与看板生成（复用 `/mcp` 工具集与 `pi-agent-core`，面向无外部 Agent 的非研发人员）、企业 SSO/权限中心对接、大导出异步队列、更多数据源方言、断网计算沙箱，以及按需补充填报与审批能力。
@@ -77,7 +78,6 @@
 
 ## 7. 待补充 / 待拍板事项
 
-- [ ] 确认 V1 前期最终选定的 1~2 种数据源类型与版本（如 Inceptor 具体版本 / DM8 / PG）。
-- [ ] 确认后端网关技术栈（文档目录草案中为 Python `gateway/` + TS `ai-engine/`，需确认是否沿用）。
-- [ ] 确认当前选定模型 API 名称及数据出域安全审批结论。
-- [ ] 确认前置讨论中关于 `iframe` / `HttpOnly` 未补充完的细节（如有）。
+- [x] 确认 V1 前期最终选定的 1~2 种数据源类型与版本（**达梦 DM8** + **星环 Inceptor**）。
+- [x] 确认后端网关技术栈（**Python 3.12 + FastAPI**）。
+- [ ] 确认阶段二 AI 问数所选模型 API 名称及评测集。

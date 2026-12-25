@@ -1,0 +1,192 @@
+"""Workspace store for SlateBI's decoupled Subject -> Dataset / Board model.
+
+Directory layout under `<workspace>/<subject_code>/`:
+    subject.yaml              # Subject metadata, default datasource, allowed tables
+    datasets/<id>.yaml        # Independent reusable SQL datasets (params, RLS field, export cols)
+    boards/<board_code>/
+        board.yaml            # Board metadata, visibility, referenced dataset_ids (NO SQL!)
+        index.html            # Self-contained frontend page using slate-sdk.js
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field
+
+from slate_gateway.auth import VisibilityType
+
+SAFE_CODE_RE = re.compile(r"^[a-z][a-z0-9_-]{1,63}$")
+SCRIPT_BLOCK_RE = re.compile(r"<script\b[^>]*>(.*?)</script>", re.IGNORECASE | re.DOTALL)
+RAW_NET_RE = re.compile(r"\b(fetch\s*\(|axios\b|XMLHttpRequest\b)", re.IGNORECASE)
+PARENT_ESCAPE_RE = re.compile(r"\b(window\.parent|top\.location|parent\.document)\b", re.IGNORECASE)
+POLLING_RE = re.compile(r"\bsetInterval\s*\(", re.IGNORECASE)
+EXTERNAL_URL_RE = re.compile(r"(?:src|href)\s*=\s*[\"'](?:https?:)?//([^/\"'>\s]+)", re.IGNORECASE)
+
+
+class AssetStoreError(ValueError):
+    """Raised when subject, dataset, or board definitions are invalid or missing."""
+
+
+class SubjectSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: str
+    name: str
+    description: str = ""
+    datasource: str = "default"
+    allowed_tables: list[str] = Field(default_factory=list)
+
+
+class DatasetSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    name: str
+    datasource: str | None = None
+    sql: str
+    params: list[str] = Field(default_factory=list)
+    row_perm_field: str | None = None
+    rls_target_tables: list[str] = Field(default_factory=list)
+    forbid_select_star: bool = False
+    forbid_aggs: list[tuple[str, str]] = Field(default_factory=list)
+    max_rows: int | None = None
+    export_columns: dict[str, str] = Field(default_factory=dict)
+
+
+class BoardSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: str
+    name: str
+    description: str = ""
+    owner_id: str = "dev_admin"
+    visibility: VisibilityType = "owner"
+    allowlist: list[str] = Field(default_factory=list)
+    datasets: list[str] = Field(default_factory=list)
+
+
+def lint_board_html(html: str, allowed_hosts: set[str] | None = None) -> list[str]:
+    """Static gate for board HTML pages before saving or serving.
+
+    Focused strictly on high-signal security boundaries:
+    - Forbid raw fetch/axios/XMLHttpRequest (must go through slate-sdk.js)
+    - Forbid parent DOM escape (window.parent / top.location / parent.document)
+    - Forbid unthrottled setInterval polling inside boards
+    - Forbid external CDN hosts in src/href unless explicitly allowlisted
+    """
+    violations: list[str] = []
+    allow = {h.lower() for h in (allowed_hosts or set())}
+
+    has_raw_net = False
+    has_parent_escape = False
+    has_polling = False
+    for script in SCRIPT_BLOCK_RE.findall(html):
+        if not has_raw_net and RAW_NET_RE.search(script):
+            has_raw_net = True
+            violations.append("Direct fetch/axios/XMLHttpRequest is forbidden; use slate.query()")
+        if not has_parent_escape and PARENT_ESCAPE_RE.search(script):
+            has_parent_escape = True
+            violations.append("Direct parent/top DOM access is forbidden inside sandboxed board")
+        if not has_polling and POLLING_RE.search(script):
+            has_polling = True
+            violations.append("setInterval polling is forbidden inside sandboxed board")
+
+    for host in sorted(set(EXTERNAL_URL_RE.findall(html))):
+        if host.lower() not in allow:
+            violations.append(f"External resource host is not allowlisted: {host}")
+
+    return violations
+
+
+def _load_yaml(path: Path) -> dict[str, Any]:
+    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+
+
+class WorkspaceStore:
+    """Filesystem-backed YAML store for MVP Subject / Dataset / Board assets."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root.resolve()
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    @staticmethod
+    def _validate_code(code: str, label: str) -> str:
+        if not SAFE_CODE_RE.match(code):
+            raise AssetStoreError(
+                f"Invalid {label} '{code}': must match {SAFE_CODE_RE.pattern}"
+            )
+        return code
+
+    def list_subjects(self) -> list[SubjectSpec]:
+        return [SubjectSpec(**_load_yaml(p)) for p in sorted(self.root.glob("*/subject.yaml"))]
+
+    def get_subject(self, subject_code: str) -> SubjectSpec:
+        self._validate_code(subject_code, "subject_code")
+        path = self.root / subject_code / "subject.yaml"
+        if not path.is_file():
+            raise AssetStoreError(f"Subject not found: {subject_code}")
+        return SubjectSpec(**_load_yaml(path))
+
+    def list_datasets(self, subject_code: str) -> list[DatasetSpec]:
+        self.get_subject(subject_code)
+        ds_dir = self.root / subject_code / "datasets"
+        if not ds_dir.is_dir():
+            return []
+        return [DatasetSpec(**_load_yaml(p)) for p in sorted(ds_dir.glob("*.yaml"))]
+
+    def get_dataset(self, subject_code: str, dataset_id: str) -> DatasetSpec:
+        self.get_subject(subject_code)
+        self._validate_code(dataset_id, "dataset_id")
+        path = self.root / subject_code / "datasets" / f"{dataset_id}.yaml"
+        if not path.is_file():
+            raise AssetStoreError(f"Dataset not found: {subject_code}/{dataset_id}")
+        return DatasetSpec(**_load_yaml(path))
+
+    def upsert_dataset(self, subject_code: str, spec: DatasetSpec) -> Path:
+        self.get_subject(subject_code)
+        self._validate_code(spec.id, "dataset_id")
+        ds_dir = self.root / subject_code / "datasets"
+        ds_dir.mkdir(parents=True, exist_ok=True)
+        path = ds_dir / f"{spec.id}.yaml"
+        path.write_text(
+            yaml.safe_dump(spec.model_dump(exclude_none=True), allow_unicode=True, sort_keys=False),
+            encoding="utf-8",
+        )
+        return path
+
+    def list_boards(self, subject_code: str) -> list[BoardSpec]:
+        self.get_subject(subject_code)
+        boards_dir = self.root / subject_code / "boards"
+        if not boards_dir.is_dir():
+            return []
+        return [BoardSpec(**_load_yaml(p)) for p in sorted(boards_dir.glob("*/board.yaml"))]
+
+    def get_board(self, subject_code: str, board_code: str) -> tuple[BoardSpec, str]:
+        self.get_subject(subject_code)
+        self._validate_code(board_code, "board_code")
+        b_dir = self.root / subject_code / "boards" / board_code
+        spec_path = b_dir / "board.yaml"
+        html_path = b_dir / "index.html"
+        if not spec_path.is_file() or not html_path.is_file():
+            raise AssetStoreError(f"Board not found: {subject_code}/{board_code}")
+        return BoardSpec(**_load_yaml(spec_path)), html_path.read_text(encoding="utf-8")
+
+    def put_board(self, subject_code: str, spec: BoardSpec, html: str) -> Path:
+        self.get_subject(subject_code)
+        self._validate_code(spec.code, "board_code")
+        violations = lint_board_html(html)
+        if violations:
+            raise AssetStoreError("Board HTML static check failed: " + "; ".join(violations))
+        b_dir = self.root / subject_code / "boards" / spec.code
+        b_dir.mkdir(parents=True, exist_ok=True)
+        (b_dir / "board.yaml").write_text(
+            yaml.safe_dump(spec.model_dump(), allow_unicode=True, sort_keys=False),
+            encoding="utf-8",
+        )
+        html_path = b_dir / "index.html"
+        html_path.write_text(html, encoding="utf-8")
+        return html_path

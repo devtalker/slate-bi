@@ -1,0 +1,1 @@
+"""SlateBI Data Gateway package."""
