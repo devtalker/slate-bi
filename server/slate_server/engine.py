@@ -169,6 +169,8 @@ class DatasetEngine:
         sql: str,
         *,
         datasource_name: str | None = None,
+        params: dict[str, Any] | None = None,
+        declared_params: list[str] | None = None,
         row_perm_field: str | None = None,
         limit: int = 100,
     ) -> QueryResult:
@@ -185,6 +187,8 @@ class DatasetEngine:
         )
         guarded = guard_and_compile_sql(
             sql,
+            params=params or {},
+            declared_params=declared_params,
             dialect=adapter.sqlglot_dialect,
             placeholder_style=adapter.placeholder_style,
             allowed_tables=allowed_tables,

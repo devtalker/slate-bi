@@ -9,10 +9,11 @@ from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from slate_server.admin_api import create_admin_router
 from slate_server.ast_guard import GuardrailError
 from slate_server.auth import AuthError, AuthProvider, LocalAuthProvider, RequestContext
 from slate_server.config import Settings, get_settings
@@ -30,6 +31,7 @@ from slate_server.store import AssetStoreError, WorkspaceStore
 from slate_server.template_engine import TemplateRenderError
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+WEB_DIST_DIR = Path(__file__).resolve().parent.parent.parent / "web" / "dist"
 
 
 class DatasetQueryRequest(BaseModel):
@@ -146,6 +148,10 @@ def create_app(
 
     if STATIC_DIR.is_dir():
         app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    if (WEB_DIST_DIR / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=str(WEB_DIST_DIR / "assets")), name="web_assets")
+
+    app.include_router(create_admin_router(engine, auth_provider, cfg))
 
     @app.exception_handler(AssetStoreError)
     @app.exception_handler(TemplateRenderError)
@@ -248,8 +254,11 @@ def create_app(
         return HTMLResponse(content=html)
 
     @app.get("/", response_class=HTMLResponse)
-    async def portal_home(ctx: RequestContext = Depends(require_context)) -> HTMLResponse:
-        """Minimal built-in host shell that mounts boards inside sandboxed iframes."""
+    async def portal_home(ctx: RequestContext = Depends(require_context)) -> Response:
+        """Serve built Vue SPA when web/dist exists; otherwise fallback to minimal built-in shell."""
+        spa_index = WEB_DIST_DIR / "index.html"
+        if spa_index.is_file():
+            return FileResponse(spa_index)
         subjects = ws_store.list_subjects()
         links = []
         first_src = ""

@@ -11,6 +11,7 @@ Directory layout under `<workspace>/<subject_code>/`:
 from __future__ import annotations
 
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -125,6 +126,29 @@ class WorkspaceStore:
             raise AssetStoreError(f"Subject not found: {subject_code}")
         return SubjectSpec(**_load_yaml(path))
 
+    def upsert_subject(self, spec: SubjectSpec) -> Path:
+        self._validate_code(spec.code, "subject_code")
+        s_dir = self.root / spec.code
+        s_dir.mkdir(parents=True, exist_ok=True)
+        path = s_dir / "subject.yaml"
+        path.write_text(
+            yaml.safe_dump(spec.model_dump(), allow_unicode=True, sort_keys=False),
+            encoding="utf-8",
+        )
+        return path
+
+    def delete_subject(self, subject_code: str, *, force: bool = False) -> None:
+        self.get_subject(subject_code)
+        if not force:
+            datasets = self.list_datasets(subject_code)
+            boards = self.list_boards(subject_code)
+            if datasets or boards:
+                raise AssetStoreError(
+                    f"Subject '{subject_code}' still contains {len(datasets)} dataset(s) and "
+                    f"{len(boards)} board(s); delete them first or pass force=true"
+                )
+        shutil.rmtree(self.root / subject_code)
+
     def list_datasets(self, subject_code: str) -> list[DatasetSpec]:
         self.get_subject(subject_code)
         ds_dir = self.root / subject_code / "datasets"
@@ -151,6 +175,10 @@ class WorkspaceStore:
             encoding="utf-8",
         )
         return path
+
+    def delete_dataset(self, subject_code: str, dataset_id: str) -> None:
+        self.get_dataset(subject_code, dataset_id)
+        (self.root / subject_code / "datasets" / f"{dataset_id}.yaml").unlink()
 
     def list_boards(self, subject_code: str) -> list[BoardSpec]:
         self.get_subject(subject_code)
@@ -184,3 +212,37 @@ class WorkspaceStore:
         html_path = b_dir / "index.html"
         html_path.write_text(html, encoding="utf-8")
         return html_path
+
+    def update_board_meta(
+        self,
+        subject_code: str,
+        board_code: str,
+        *,
+        name: str | None = None,
+        description: str | None = None,
+        visibility: VisibilityType | None = None,
+        allowlist: list[str] | None = None,
+    ) -> BoardSpec:
+        spec, _ = self.get_board(subject_code, board_code)
+        updated = spec.model_copy(
+            update={
+                k: v
+                for k, v in {
+                    "name": name,
+                    "description": description,
+                    "visibility": visibility,
+                    "allowlist": allowlist,
+                }.items()
+                if v is not None
+            }
+        )
+        spec_path = self.root / subject_code / "boards" / board_code / "board.yaml"
+        spec_path.write_text(
+            yaml.safe_dump(updated.model_dump(), allow_unicode=True, sort_keys=False),
+            encoding="utf-8",
+        )
+        return updated
+
+    def delete_board(self, subject_code: str, board_code: str) -> None:
+        self.get_board(subject_code, board_code)
+        shutil.rmtree(self.root / subject_code / "boards" / board_code)

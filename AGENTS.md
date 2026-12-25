@@ -7,7 +7,7 @@ SlateBI is an AI-native lightweight BI presentation layer built on a decoupled `
 - `server/` — Unified FastAPI backend (`slate_server` package): Data Gateway, `sqlglot` AST guardrail & RLS, `/mcp` endpoint, `static/` (`slate-sdk.js`, local vendored ECharts), and tests. Future admin APIs live here as modules rather than a separate backend service.
 - `skills/slate-bi/` — Official Agent Skill for authoring SlateBI datasets and boards via `/mcp`.
 - `docs/` — Architecture blueprint ([`docs/unified-architecture.md`](docs/unified-architecture.md)), domain glossary ([`docs/CONTEXT.md`](docs/CONTEXT.md)), and ADRs (`docs/adr/`). `docs/archive/` holds superseded historical drafts—consult only for archaeology.
-- `web/` — Reserved for the future standalone admin/portal frontend (Stage 2).
+- `web/` — Standalone Vue 3 + TypeScript + Element Plus portal and lightweight management console (`npm run build` outputs to `web/dist`, served automatically by `server/` at `/`).
 - `private/` (git-excluded) — Local-only research, real warehouse configs, and internal boards. Never copy internal schemas, credentials, company names, or competitor artifacts into tracked files.
 
 ## Non-Negotiable Architecture & Security Rules
@@ -27,6 +27,9 @@ cd server && .venv/bin/pytest -v
 
 # Start local dev server
 cd server && .venv/bin/uvicorn slate_server.main:app --host 127.0.0.1 --port 8000
+
+# Build frontend portal & admin console (served automatically by server/)
+cd web && npm run build
 ```
 
 - When running one-off Python scripts that load JPype/DM8 JDBC, terminate with `os._exit(0)` so JVM non-daemon threads do not hang the process.

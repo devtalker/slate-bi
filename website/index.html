@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SlateBI — 为 AI 原生 BI 准备的一块干净底板</title>
+  <meta name="description" content="SlateBI 是面向 AI 时代的轻量级 BI 呈现层：声明式数据契约与独立前端页面两层解耦，原生支持 MCP 与 Fail-Closed SQL 治理，告别沉重拖拉拽画布。" />
+  <meta name="color-scheme" content="light" />
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('slatebi-color-scheme');
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          document.querySelector('meta[name="color-scheme"]').setAttribute('content', savedTheme);
+        }
+        var savedLang = localStorage.getItem('slatebi-lang');
+        if (savedLang === 'en' || savedLang === 'zh-CN') {
+          document.documentElement.lang = savedLang;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="scroll-progress" aria-hidden="true"></div>
+
+  <div class="ambient-backdrop" aria-hidden="true">
+    <div class="ambient-grid"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="SlateBI">
+        <img src="./favicon.svg" alt="" width="30" height="30" class="brand-mark" />
+        <span class="brand-name">SlateBI</span>
+        <span class="brand-tag" data-i18n="brand.tag">AI-Native BI</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#why" data-i18n="nav.why">为何而生</a>
+        <a href="#philosophy" data-i18n="nav.philosophy">产品理念</a>
+        <a href="#architecture" data-i18n="nav.architecture">双层架构</a>
+        <a href="#security" data-i18n="nav.security">安全底线</a>
+        <a href="#boundaries" data-i18n="nav.boundaries">定位边界</a>
+      </nav>
+
+      <div class="header-controls">
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button type="button" class="lang-btn" data-lang="zh-CN" aria-pressed="true">中文</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+
+        <button type="button" class="icon-btn theme-toggle" id="theme-toggle" aria-label="切换深色模式" title="切换主题">
+          <span class="theme-icon theme-icon-moon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+          </span>
+          <span class="theme-icon theme-icon-sun" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+            </svg>
+          </span>
+        </button>
+
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-nav" aria-label="打开菜单">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-nav" id="mobile-nav" hidden>
+      <a href="#why" data-i18n="nav.why">为何而生</a>
+      <a href="#philosophy" data-i18n="nav.philosophy">产品理念</a>
+      <a href="#architecture" data-i18n="nav.architecture">双层架构</a>
+      <a href="#security" data-i18n="nav.security">安全底线</a>
+      <a href="#boundaries" data-i18n="nav.boundaries">定位边界</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-copy">
+          <div class="eyebrow-pill">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span data-i18n="hero.badge">架构设计 &amp; 开源演进中 · 轻量 AI 原生 BI</span>
+          </div>
+
+          <h1 class="hero-title">
+            <span data-i18n="hero.titleLine1">为 AI 原生 BI 准备的</span>
+            <span class="gradient-text" data-i18n="hero.titleLine2">一块干净底板</span>
+          </h1>
+
+          <p class="hero-subtitle" data-i18n="hero.subtitle">
+            告别沉重的拖拉拽画布与脆弱宏脚本。SlateBI 将“声明式数据契约”与“标准前端呈现层”彻底解耦，让 AI 自由编排轻盈看板，让平台网关牢牢守住安全底线。
+          </p>
+
+          <div class="hero-actions">
+            <a href="#philosophy" class="btn btn-primary">
+              <span data-i18n="hero.ctaPrimary">探索产品理念</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+              </svg>
+            </a>
+            <a href="#architecture" class="btn btn-secondary" data-i18n="hero.ctaSecondary">了解双层解耦架构</a>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric-chip">
+              <span class="metric-value">0 SQL</span>
+              <span class="metric-label" data-i18n="hero.metric1">看板前端零 SQL 泄漏</span>
+            </div>
+            <div class="metric-divider" aria-hidden="true"></div>
+            <div class="metric-chip">
+              <span class="metric-value">6-Stage</span>
+              <span class="metric-label" data-i18n="hero.metric2">Fail-Closed AST 治理链路</span>
+            </div>
+            <div class="metric-divider" aria-hidden="true"></div>
+            <div class="metric-chip">
+              <span class="metric-value">/mcp</span>
+              <span class="metric-label" data-i18n="hero.metric3">无状态流式 HTTP 智能体协议</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Visual Concept Stage (Pure Static Illustration) -->
+        <div class="hero-stage" id="hero-stage">
+          <div class="stage-chrome">
+            <div class="stage-tabs" role="tablist" aria-label="Concept scenarios">
+              <button type="button" class="stage-tab is-active" role="tab" aria-selected="true" data-scenario="revenue" data-i18n="stage.tabRevenue">经营总览</button>
+              <button type="button" class="stage-tab" role="tab" aria-selected="false" data-scenario="channel" data-i18n="stage.tabChannel">渠道归因</button>
+              <button type="button" class="stage-tab" role="tab" aria-selected="false" data-scenario="inventory" data-i18n="stage.tabInventory">运营预警</button>
+            </div>
+            <div class="stage-meta">
+              <span class="stage-badge" data-i18n="stage.conceptBadge">架构概念示意 · 纯静态渲染</span>
+              <button type="button" class="motion-toggle" id="stage-motion-toggle" data-paused="false" data-i18n="stage.pause">暂停动效</button>
+            </div>
+          </div>
+
+          <div class="stage-canvas">
+            <!-- Left: AI + Declarative Contract -->
+            <div class="stage-panel stage-contract">
+              <div class="panel-head">
+                <span class="panel-dot dot-blue"></span>
+                <span class="panel-title" id="stage-file-name">datasets/revenue_trend.yaml</span>
+              </div>
+              <pre class="mini-code"><code id="stage-code-content"></code></pre>
+              <div class="panel-foot">
+                <span class="pill-tag" data-i18n="stage.mcpTag">via /mcp · Agent Authoring</span>
+                <span class="pill-tag pill-teal">POST /api/datasets/query</span>
+              </div>
+            </div>
+
+            <!-- Center: Guardrail Beam -->
+            <div class="stage-bridge" aria-hidden="true">
+              <div class="bridge-line">
+                <div class="bridge-pulse"></div>
+              </div>
+              <div class="bridge-core">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+                <span data-i18n="stage.guardrail">SQL 守卫</span>
+              </div>
+              <div class="bridge-line">
+                <div class="bridge-pulse bridge-pulse-delay"></div>
+              </div>
+            </div>
+
+            <!-- Right: Clean Board Preview -->
+            <div class="stage-panel stage-board">
+              <div class="panel-head">
+                <span class="panel-dot dot-teal"></span>
+                <span class="panel-title" id="stage-board-title">boards/executive/index.html</span>
+                <span class="status-pill" data-i18n="stage.verified">AST &amp; RLS 已校验</span>
+              </div>
+
+              <div class="kpi-row">
+                <div class="kpi-card">
+                  <span class="kpi-label" id="kpi-1-label">季度核心营收</span>
+                  <strong class="kpi-val" id="kpi-1-val">¥ 42.8M</strong>
+                  <span class="kpi-delta is-up" id="kpi-1-delta">+18.4%</span>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label" id="kpi-2-label">活跃转化率</span>
+                  <strong class="kpi-val" id="kpi-2-val">34.2%</strong>
+                  <span class="kpi-delta is-up" id="kpi-2-delta">+4.1pt</span>
+                </div>
+              </div>
+
+              <div class="chart-card">
+                <div class="chart-head">
+                  <span id="stage-chart-title">月度趋势 · 声明式契约驱动</span>
+                  <span class="chart-legend"><i class="legend-swatch"></i><span id="stage-chart-legend">实际达成</span></span>
+                </div>
+                <svg class="spark-svg" viewBox="0 0 320 112" preserveAspectRatio="none" role="img" aria-label="Illustrative trend chart">
+                  <defs>
+                    <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.28"/>
+                      <stop offset="100%" stop-color="#2563EB" stop-opacity="0.01"/>
+                    </linearGradient>
+                    <linearGradient id="chart-stroke" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#2563EB"/>
+                      <stop offset="60%" stop-color="#0EA5E9"/>
+                      <stop offset="100%" stop-color="#14B8A6"/>
+                    </linearGradient>
+                  </defs>
+                  <g class="chart-grid-lines">
+                    <line x1="0" y1="24" x2="320" y2="24"/>
+                    <line x1="0" y1="56" x2="320" y2="56"/>
+                    <line x1="0" y1="88" x2="320" y2="88"/>
+                  </g>
+                  <path id="stage-chart-area" class="chart-area" d="M 0 88 L 40 76 L 90 66 L 145 70 L 200 44 L 255 32 L 320 18 L 320 112 L 0 112 Z" fill="url(#chart-fill)"/>
+                  <path id="stage-chart-line" class="chart-line" d="M 0 88 L 40 76 L 90 66 L 145 70 L 200 44 L 255 32 L 320 18" fill="none" stroke="url(#chart-stroke)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle id="stage-chart-dot" class="chart-dot" cx="320" cy="18" r="5"/>
+                </svg>
+                <div class="bar-strip" id="stage-bars" aria-hidden="true">
+                  <span style="--h: 48%"></span>
+                  <span style="--h: 64%"></span>
+                  <span style="--h: 56%"></span>
+                  <span style="--h: 78%"></span>
+                  <span style="--h: 92%"></span>
+                  <span style="--h: 84%"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why SlateBI Section -->
+    <section class="section" id="why">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker" data-i18n="why.kicker">PARADIGM SHIFT · 范式转移</span>
+          <h2 class="section-title" data-i18n="why.title">为什么是 SlateBI？</h2>
+          <p class="section-lead" data-i18n="why.lead">
+            传统拖拉拽 BI 诞生于手写前端昂贵的年代。AI 时代已经到来：大模型天然精通结构化文本、SQL 与标准 Web 代码，却不擅长在封闭的私有画布里点选属性面板。
+          </p>
+        </div>
+
+        <div class="paradigm-grid">
+          <article class="paradigm-card paradigm-legacy reveal spotlight-card">
+            <div class="paradigm-badge badge-muted" data-i18n="why.legacyBadge">旧抽象层</div>
+            <h3 data-i18n="why.legacyTitle">沉重的拖拉拽画布</h3>
+            <p data-i18n="why.legacyDesc">为了“免代码”，团队在嵌套属性面板、私有 JSON Schema 与脆弱的宏脚本中不断妥协。</p>
+            <ul class="check-list is-negative">
+              <li data-i18n="why.legacyItem1">闭源私有画布，AI 编程助手难以直接读写与重构</li>
+              <li data-i18n="why.legacyItem2">受限于厂商预设组件壳子，复杂交互与视觉表现力封顶</li>
+              <li data-i18n="why.legacyItem3">看板配置与指标口径散落各处，难以代码评审与版本回滚</li>
+              <li data-i18n="why.legacyItem4">重型平台捆绑 ETL 与复杂组织树，部署与维护成本高昂</li>
+            </ul>
+          </article>
+
+          <article class="paradigm-card paradigm-modern reveal spotlight-card">
+            <div class="paradigm-badge badge-accent" data-i18n="why.modernBadge">AI 原生底板</div>
+            <h3 data-i18n="why.modernTitle">SlateBI：回归干净、可控的底板</h3>
+            <p data-i18n="why.modernDesc">去掉多余的画布负担，用“声明式数据契约 + 标准 Web 页面”释放 AI 的全部表达力。</p>
+            <ul class="check-list is-positive">
+              <li data-i18n="why.modernItem1">原生适配 AI Agent：通过 /mcp 协议直接创建、校验与迭代资产</li>
+              <li data-i18n="why.modernItem2">标准 HTML / CSS / JS 交付，布局、动效与联动体验无上限</li>
+              <li data-i18n="why.modernItem3">一切皆文本与声明式契约，天然支持 Diff 评审与一键回滚</li>
+              <li data-i18n="why.modernItem4">统一 Data Gateway 兜底 AST 与行级权限，创作者零凭证接触</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Philosophy Bento Grid -->
+    <section class="section section-tinted" id="philosophy">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker" data-i18n="philosophy.kicker">PRODUCT PHILOSOPHY · 产品理念</span>
+          <h2 class="section-title" data-i18n="philosophy.title">五大原则，定义轻盈而可信的 BI 体验</h2>
+          <p class="section-lead" data-i18n="philosophy.lead">
+            克制边界，把复杂留在应该待的地方，把自由还给表达与洞察。
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card bento-wide reveal spotlight-card">
+            <div class="bento-num">01</div>
+            <div class="bento-icon icon-blue" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                <polyline points="2 17 12 22 22 17"/>
+                <polyline points="2 12 12 17 22 12"/>
+              </svg>
+            </div>
+            <h3 data-i18n="philosophy.p1Title">只做轻薄的呈现层，不做重型数据工厂</h3>
+            <p data-i18n="philosophy.p1Desc">SlateBI 刻意不介入 ETL、数据加工与重型数据治理。数据的清洗与建模属于上游数仓与数据团队；SlateBI 专注于“最后一公里”——把准备好的数据轻盈、直观、可靠地转化为业务体验。</p>
+          </article>
+
+          <article class="bento-card reveal spotlight-card">
+            <div class="bento-num">02</div>
+            <div class="bento-icon icon-sky" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>
+              </svg>
+            </div>
+            <h3 data-i18n="philosophy.p2Title">AI 原生看板，打破组件与布局上限</h3>
+            <p data-i18n="philosophy.p2Desc">看板以“声明式数据契约 + 独立前端页面”交付。标准可读的代码让 AI 能高效生成、调整与重构，排版、联动与细节交互不再受制于组件壳子。</p>
+          </article>
+
+          <article class="bento-card reveal spotlight-card">
+            <div class="bento-num">03</div>
+            <div class="bento-icon icon-teal" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+            </div>
+            <h3 data-i18n="philosophy.p3Title">上层自由创造，底层守住底线</h3>
+            <p data-i18n="philosophy.p3Desc">表达自由与安全边界清晰解耦。数据访问、权限与审计始终由平台统一兜底，创作者无需接触底层凭证即可自由迭代，看板之间彼此隔离、可评审、可回滚。</p>
+          </article>
+
+          <article class="bento-card reveal spotlight-card">
+            <div class="bento-num">04</div>
+            <div class="bento-icon icon-indigo" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+            </div>
+            <h3 data-i18n="philosophy.p4Title">一次定义，多端复用</h3>
+            <p data-i18n="philosophy.p4Desc">固定看板与对话式问数不再割裂。业务主题（Subject）、指标口径与已验证查询（VQR）只需沉淀一次，即可同时驱动看板与 AI 问数，口径统一、答案可信。</p>
+          </article>
+
+          <article class="bento-card bento-wide reveal spotlight-card">
+            <div class="bento-num">05</div>
+            <div class="bento-icon icon-amber" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </div>
+            <h3 data-i18n="philosophy.p5Title">默认克制，逐步覆盖更多人群</h3>
+            <p data-i18n="philosophy.p5Desc">不重复造沉重的组织架构与复杂权限树：独立使用极简开箱，企业落地自然融入既有身份体系。研发者顺滑接入日常 AI 编程助手，非技术人员逐步享受平台内置的对话式创作体验。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Decoupled Architecture Explorer -->
+    <section class="section" id="architecture">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker" data-i18n="arch.kicker">DECOUPLED ARCHITECTURE · 双层资产模型</span>
+          <h2 class="section-title" data-i18n="arch.title">Subject → Dataset / Board 清晰解耦</h2>
+          <p class="section-lead" data-i18n="arch.lead">
+            SQL 严格收敛在声明式数据契约中，看板页面保持零 SQL 纯净；所有数据请求统一通过轻量 SDK 经由 Data Gateway 安全执行。
+          </p>
+        </div>
+
+        <div class="arch-explorer reveal">
+          <div class="arch-layers" role="tablist" aria-label="Architecture layers">
+            <button type="button" class="arch-layer-btn is-active" role="tab" aria-selected="true" data-layer="subject">
+              <span class="layer-tag">01</span>
+              <span class="layer-meta">
+                <strong data-i18n="arch.layer1Name">Subject · 分析主题</strong>
+                <small data-i18n="arch.layer1Sub">业务域边界与安全作用域</small>
+              </span>
+            </button>
+
+            <button type="button" class="arch-layer-btn" role="tab" aria-selected="false" data-layer="dataset">
+              <span class="layer-tag">02</span>
+              <span class="layer-meta">
+                <strong data-i18n="arch.layer2Name">Dataset · 声明式数据契约</strong>
+                <small data-i18n="arch.layer2Sub">参数化 SQL 与可复用 VQR 资产</small>
+              </span>
+            </button>
+
+            <button type="button" class="arch-layer-btn" role="tab" aria-selected="false" data-layer="board">
+              <span class="layer-tag">03</span>
+              <span class="layer-meta">
+                <strong data-i18n="arch.layer3Name">Board · 纯净前端呈现层</strong>
+                <small data-i18n="arch.layer3Sub">零 SQL 独立页面 + slate-sdk.js</small>
+              </span>
+            </button>
+
+            <button type="button" class="arch-layer-btn" role="tab" aria-selected="false" data-layer="mcp">
+              <span class="layer-tag">04</span>
+              <span class="layer-meta">
+                <strong data-i18n="arch.layer4Name">/mcp · 智能体编排协议</strong>
+                <small data-i18n="arch.layer4Sub">无状态 Streamable HTTP 创作闭环</small>
+              </span>
+            </button>
+          </div>
+
+          <div class="arch-detail">
+            <div class="arch-detail-head">
+              <div>
+                <span class="arch-file-pill" id="arch-file-pill">subject.yaml</span>
+                <h3 id="arch-detail-title">Subject：按业务域收敛数据源与权限边界</h3>
+              </div>
+              <span class="arch-guarantee" id="arch-guarantee">Fail-Closed Scope</span>
+            </div>
+            <p class="arch-detail-desc" id="arch-detail-desc">
+              分析主题是顶层治理单元，集中声明该业务域允许访问的物理表白名单、行级权限策略与关联的数据集、看板资产。
+            </p>
+            <pre class="code-panel"><code id="arch-code"></code></pre>
+            <div class="arch-highlights" id="arch-highlights"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fail-Closed Security Pipeline -->
+    <section class="section section-tinted" id="security">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker" data-i18n="security.kicker">FAIL-CLOSED GOVERNANCE · 铁壁安全底线</span>
+          <h2 class="section-title" data-i18n="security.title">每一条查询，都必须穿越 6 道硬核防线</h2>
+          <p class="section-lead" data-i18n="security.lead">
+            不靠 Prompt 祈祷，不靠脆弱正则。无论是看板查询还是 AI 通过 /mcp 发起的试跑，都必须经过基于 sqlglot AST 的 Fail-Closed 校验与重写。
+          </p>
+        </div>
+
+        <div class="pipeline-wrap reveal">
+          <div class="pipeline-steps" role="tablist" aria-label="SQL Guardrail steps">
+            <button type="button" class="pipe-step is-active" role="tab" aria-selected="true" data-step="0">
+              <span class="pipe-index">1</span>
+              <span class="pipe-name" data-i18n="security.s1">模板渲染</span>
+            </button>
+            <button type="button" class="pipe-step" role="tab" aria-selected="false" data-step="1">
+              <span class="pipe-index">2</span>
+              <span class="pipe-name" data-i18n="security.s2">注释剥离</span>
+            </button>
+            <button type="button" class="pipe-step" role="tab" aria-selected="false" data-step="2">
+              <span class="pipe-index">3</span>
+              <span class="pipe-name" data-i18n="security.s3">AST 语法校验</span>
+            </button>
+            <button type="button" class="pipe-step" role="tab" aria-selected="false" data-step="3">
+              <span class="pipe-index">4</span>
+              <span class="pipe-name" data-i18n="security.s4">表白名单拦截</span>
+            </button>
+            <button type="button" class="pipe-step" role="tab" aria-selected="false" data-step="4">
+              <span class="pipe-index">5</span>
+              <span class="pipe-name" data-i18n="security.s5">内层 RLS 包裹</span>
+            </button>
+            <button type="button" class="pipe-step" role="tab" aria-selected="false" data-step="5">
+              <span class="pipe-index">6</span>
+              <span class="pipe-name" data-i18n="security.s6">LIMIT 封顶</span>
+            </button>
+          </div>
+
+          <div class="pipeline-inspector">
+            <div class="inspector-main">
+              <span class="inspector-badge" id="pipe-badge">STAGE 01 / 06</span>
+              <h3 id="pipe-title">强类型参数模板渲染</h3>
+              <p id="pipe-desc">仅通过 POST JSON 契约接收声明式参数，严格拒绝未定义字段，彻底隔绝字符串拼接注入风险。</p>
+            </div>
+            <div class="inspector-rule">
+              <span class="rule-label" data-i18n="security.ruleLabel">底线策略</span>
+              <p id="pipe-rule">POST-Only + extra="forbid" 严格校验，任何非法入参在进入解析器前即被拒绝。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="gate-banner reveal">
+          <div class="gate-banner-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </div>
+          <div>
+            <strong data-i18n="security.gateTitle">前端静态安全闸门（Board Static Gate）</strong>
+            <p data-i18n="security.gateDesc">所有看板页面在发布前均通过静态扫描：禁止原始 fetch / axios / XHR、禁止跨帧访问 window.parent / top.location、禁止失控的 setInterval，确保数据访问 100% 走受控 SDK。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Focus & Boundaries -->
+    <section class="section" id="boundaries">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker" data-i18n="bounds.kicker">SCOPE DISCIPLINE · 克制的边界</span>
+          <h2 class="section-title" data-i18n="bounds.title">SlateBI 聚焦什么，刻意不做什么</h2>
+          <p class="section-lead" data-i18n="bounds.lead">
+            优秀的基础设施不是大而全的巨无霸，而是边界清晰、可组合、长期可维护的干净模块。
+          </p>
+        </div>
+
+        <div class="bounds-grid reveal">
+          <div class="bounds-col bounds-yes spotlight-card">
+            <h3 data-i18n="bounds.yesTitle">SlateBI 聚焦于</h3>
+            <ul>
+              <li data-i18n="bounds.yes1">轻量、灵活、AI 原生的 BI 看板呈现体验</li>
+              <li data-i18n="bounds.yes2">有口径约束、基于 VQR 与语义模型的可信 AI 问数</li>
+              <li data-i18n="bounds.yes3">清晰、薄而稳的 Fail-Closed 安全与权限边界</li>
+              <li data-i18n="bounds.yes4">极简开箱体验与可插拔的企业身份接入</li>
+            </ul>
+          </div>
+
+          <div class="bounds-col bounds-no spotlight-card">
+            <h3 data-i18n="bounds.noTitle">SlateBI 刻意不做</h3>
+            <ul>
+              <li data-i18n="bounds.no1">沉重的拖拉拽可视化画布设计器</li>
+              <li data-i18n="bounds.no2">脱离业务定义的黑盒自由问答</li>
+              <li data-i18n="bounds.no3">ETL、数仓加工与重型数据治理流水线</li>
+              <li data-i18n="bounds.no4">臃肿的组织架构树与复杂 RBAC 权限管理</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Evolution Roadmap -->
+        <div class="roadmap reveal">
+          <div class="roadmap-item is-current">
+            <span class="roadmap-phase" data-i18n="roadmap.p1Tag">Phase 1 · 进行中</span>
+            <h4 data-i18n="roadmap.p1Title">轻量看板内核 &amp; /mcp 协议</h4>
+            <p data-i18n="roadmap.p1Desc">Subject / Dataset / Board 两层模型、sqlglot AST 守卫、静态闸门与 AI Agent 创作闭环。</p>
+          </div>
+          <div class="roadmap-item">
+            <span class="roadmap-phase" data-i18n="roadmap.p2Tag">Phase 2 · 演进</span>
+            <h4 data-i18n="roadmap.p2Title">门户管理与语义模型</h4>
+            <p data-i18n="roadmap.p2Desc">独立轻量门户、指标口径与 VQR 版本化管理、多数据源方言适配器扩展。</p>
+          </div>
+          <div class="roadmap-item">
+            <span class="roadmap-phase" data-i18n="roadmap.p3Tag">Phase 3 · 愿景</span>
+            <h4 data-i18n="roadmap.p3Title">内置对话式问数与共创</h4>
+            <p data-i18n="roadmap.p3Desc">共享同一套业务口径，让非技术团队也能在平台内以自然语言获得可信洞察。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing Manifesto -->
+    <section class="section closing-section">
+      <div class="container">
+        <div class="closing-card reveal">
+          <span class="eyebrow-pill eyebrow-subtle" data-i18n="closing.tag">Clean Slate · Open Architecture</span>
+          <h2 data-i18n="closing.title">干净的底板，清晰的口径，可信的洞察。</h2>
+          <p data-i18n="closing.desc">SlateBI 正在持续沉淀架构设计与开源核心。欢迎关注项目演进，共同探索 AI 时代的轻量 BI 新形态。</p>
+          <div class="closing-actions">
+            <a href="#top" class="btn btn-primary" data-i18n="closing.backTop">回到顶部</a>
+            <a href="#architecture" class="btn btn-secondary" data-i18n="closing.viewArch">重温核心架构</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="./favicon.svg" alt="" width="22" height="22" />
+        <strong>SlateBI</strong>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span data-i18n="footer.slogan">Clean slate. Clear metrics. Trusted insights.</span>
+      </div>
+      <div class="footer-meta">
+        <span data-i18n="footer.status">纯静态官方概念站 · 域名待定</span>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
