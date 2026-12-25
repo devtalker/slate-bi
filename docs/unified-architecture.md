@@ -95,6 +95,28 @@
 3. **数据库层硬兜底**：只读账号 + 单查询超时 + 最大返回行数 + 连接池并发限制 + Redis 短缓存。
 4. **防间接推算与红队回归**：限制低权限角色查询跨区域汇总；将 Prompt 注入、`OR 1=1`、`UNION` 偷表、注释绕过、`SUM(CAP)` 等红队用例纳入 CI；全链路写 `sys_audit_log`。
 
+### 5.1 内置 `/mcp` 端点与看板资产工作流
+
+为直接复用 Claude Code / Cursor / Codex / Qoder 等外部 AI Coding 客户端，`Data Gateway` 上层可挂接一层薄封装的 **Streamable HTTP `/mcp` 端点**（与内部工具实现共用同一套服务逻辑）：
+
+- **鉴权与审计**：采用个人 Bearer Token（如 `Authorization: Bearer <token>`）鉴权，继承持有人的账号角色与 RLS，支持即时吊销并写入 `sys_audit_log`。
+- **核心工具分组**：
+  1. **工作区读写**：`list_reports`、`create_report`、`list_files`、`read_file`、`write_file`
+  2. **库表探索与试跑**：`list_tables`、`describe_table`、`run_query`（单语句、禁 DML/DDL、强制 `LIMIT`）
+  3. **预览与版本发布**：`preview_url`（向沙箱注入 `sample_data.json` 草稿预览）、`save_version`（触发静态规则检查，保存版本快照并支持回滚）
+- **看板三件套资产**：每个看板收敛为 **数据契约**（数据源/SQL/参数/RLS 映射）+ **自包含 `index.html`**（仅经 `bi-sdk.js` 取数）+ **`sample_data.json`**（草稿预览隔离）。
+- **AI 开发护栏**：通过仓库内 `skills/` 目录提供标准前端模板与约束说明，指导 AI 客户端正确调用 SDK 与契约。
+
+### 5.2 极简权限配置边界（V1 不自建重型组织/RBAC）
+
+为保持开源版轻量开箱即用、内网落地时不与现有 IAM 冲突，V1 **不自建**多级部门树、岗位、用户组继承及按钮级 RBAC，仅提供“可插拔 `AuthProvider` + 极简内置兜底”：
+
+- **看板权限（可见范围 `visibility`）**：支持三种扁平模式——`owner`（仅创建者与 `admin`，草稿默认）、`authenticated`（所有已登录用户）、`allowlist`（指定 `user_id` 或外部角色编码列表）。内网接入时复用现有门户菜单权限，并由 `AuthProvider.can_access(user, report)` 做网关校验。
+- **数据权限（行级映射 `sys_user_row_perm`）**：
+  - 开发态在 `Dataset`/`Subject` 中声明受控字段（如 `row_perm_field: COMP_LOCATE_AREA`），未命中规则一律默认拒绝（Fail-Closed）。
+  - 授权态在独立部署下维护扁平表（支持简单 CRUD 或 CSV/Excel 批量导入；仅显式配置 `["*"]` 才放行全量）；企业接入时通过替换 `AuthProvider` 对接现有权限中心接口或权限视图，返回统一的 `{ perm_field: allowed_values }` 供 AST 守卫注入内层子查询。
+- **内置角色收敛**：仅保留 `admin` / `developer` / `viewer` 三个固定角色与个人 MCP Token 签发/吊销能力。
+
 ---
 
 ## 六、 AI 问数（Pi Agent）运行链路
@@ -149,7 +171,9 @@ bi-platform/
 │   ├── ast_guard.py               # sqlglot AST 校验与内层子查询包裹
 │   ├── dataset_engine.py          # 预编译查询 / 分页 / 排序 / Redis 缓存
 │   ├── writeback_engine.py        # 填报校验 / 暂存 / 审批回调 / MERGE INTO
+│   ├── mcp_server.py              # 可选薄封装：Streamable HTTP /mcp 端点（复用网关与鉴权）
 │   └── excel_exporter.py          # 流式 Excel 导出（防公式注入）
+├── skills/                        # 面向外部 AI Coding 客户端的看板开发规范、模板与护栏
 ├── ai-engine/                     # 基于 pi-agent-core 的 AI 问数服务
 │   ├── agent.ts                   # ReAct 循环 + 树状 Session + SSE 流式输出
 │   ├── context_loader.ts          # 精简主题表清单 / Skill 目录 / 时间锚点注入
