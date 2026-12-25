@@ -8,11 +8,10 @@
 
 ## 1. 项目定位
 
-统一数据应用平台（`bi-platform`）：以 **Data Gateway（统一数据与安全网关）** 和 **分析主题（Subject）** 为核心，聚焦：
-1. **轻量 BI 看板**：替代 SmartBI 拖拉拽画布与宏脚本，采用 `iframe + bi-sdk.js` + 锁定版本本地模板。
-2. **AI 问数**：基于 `pi-ai` + `pi-agent-core` 的受控 ReAct 循环，禁用原生编码工具，仅开放受控业务 Tools。
+统一数据应用平台（`SlateBI`）：以 **Data Gateway（统一数据与安全网关）** 和 **分析主题（Subject）** 为核心，MVP 阶段聚焦：
+1. **轻量 BI 看板与两层解耦模型**：淘汰拖拉拽画布与宏脚本，采用 `Subject → Dataset / Board` 解耦 + `iframe + slate-sdk.js` + 锁定版本本地模板 + 无状态 `/mcp` 端点接入外部 AI Coding 客户端。
 
-> 注：数据填报与审批（`Form` / `Writeback`）不作为核心能力强调，亦不纳入 MVP，保留为后续按需扩展。
+> 注：**AI 问数（Pi Agent）**、**内置对话式建模/生成** 以及 **数据填报与审批（Writeback）** 均不纳入 MVP，保留为 V2 按需演进。
 
 ---
 
@@ -69,10 +68,9 @@
 
 不要同时铺开 `gateway` + `ai-engine` + `admin-web` + `ask-web` 四条线，按以下顺序推进：
 
-1. **阶段一（只读看板最小闭环）**：平台库基础 Schema → `Data Gateway`（Python FastAPI，支持 **DM8 / Inceptor** 及 SQLite 单测、只读查询、分页、导出、AST 内层 RLS 守卫、超时/行数/并发限流）→ **`Subject → Dataset / Board` 两层解耦模型** → 薄封装 Streamable HTTP `/mcp` 端点 + `skills/` → `slate-sdk.js` + 本地锁定组件版本模板 + 静态规则门禁 → 用 1 个真实分析主题（市场与竞争分析）验证端到端闭环（阶段一不做 `admin-web`）。
-2. **阶段二（单主题 AI 问数验证）**：`pi-agent-core` + 受控 Tools + `ask-web` SSE 页面 → 基于 1 个真实主题与 10~20 个高频问题评测准确率、越权与耗时。
-3. **阶段三（非研发管理 UI）**：上线 `admin-web`（主题管理、语义草稿生成与版本回滚、`Dataset` 转 `VQR`）。
-4. **阶段四（V2 按需扩展）**：内置对话式 AI 建模与看板生成（复用 `/mcp` 工具集与 `pi-agent-core`，面向无外部 Agent 的非研发人员）、企业 SSO/权限中心对接、大导出异步队列、更多数据源方言、断网计算沙箱，以及按需补充填报与审批能力。
+1. **阶段一（MVP：轻量 BI 看板 + `/mcp` 完整闭环）**：`Data Gateway`（Python FastAPI，支持 **DM8 / Inceptor** 及 SQLite 开源演示、只读查询、短缓存、审计落库、AST 内层 RLS 守卫、超时/行数/并发限流）→ **`Subject → Dataset / Board` 两层解耦模型** → 无状态 Streamable HTTP `/mcp` + `skills/` → `slate-sdk.js` + 本地锁定组件版本模板 + 静态规则门禁 → 以真实场景与开源零配置 Demo 完成端到端验收（MVP 不做 `admin-web`、不做 AI 问数、不做填报审批）。
+2. **阶段二（V2 按需演进：非研发管理 UI 与生态扩展）**：上线轻量 `admin-web`（数据源/主题/数据集/权限配置）、版本快照回滚、企业 SSO/权限中心对接、大导出异步队列、更多数据源方言。
+3. **阶段三（V2+ 按需演进：AI 问数、内置对话开发与填报）**：按需引入单主题 AI 问数（`pi-agent-core` + `Semantic Model` + `VQR`）、平台内置对话式建模/看板生成（复用 `/mcp` 工具集）、断网计算沙箱或填报审批（`Writeback`）。
 
 ---
 
