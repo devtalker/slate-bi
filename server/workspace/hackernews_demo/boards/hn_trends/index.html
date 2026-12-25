@@ -4,9 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>HackerNews 趋势分析 — SlateBI ClickHouse Demo</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.9.5/dist/index.css" />
   <script src="/static/slate-sdk.js"></script>
   <script src="/static/vendor/echarts.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@easepick/bundle@1.2.1/dist/index.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/element-plus@2.9.5/dist/index.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/element-plus@2.9.5/dist/locale/zh-cn.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -14,8 +17,7 @@
       --border: #e2e8f0;
       --text: #0f172a;
       --muted: #64748b;
-      --accent: #ea580c;
-      --blue: #2563eb;
+      --el-color-primary: #2563eb;
     }
     * { box-sizing: border-box; }
     body {
@@ -25,6 +27,7 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
     }
+    [v-cloak] { display: none; }
     .page-header {
       display: flex;
       flex-wrap: wrap;
@@ -41,119 +44,7 @@
       align-items: center;
       gap: 10px;
     }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: #ffedd5;
-      color: #c2410c;
-    }
     .page-sub { margin-top: 4px; font-size: 12px; color: var(--muted); }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
-    .btn {
-      height: 34px;
-      padding: 0 13px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .btn:hover { background: #f8fafc; }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn.primary:hover { background: #c2410c; }
-    .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
-
-    .filter-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 16px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
-    .filter-group { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-    .filter-label { font-weight: 600; color: #475569; white-space: nowrap; }
-    input[type="date"], input[type="text"], input[type="number"] {
-      height: 32px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      padding: 0 10px;
-      font-size: 12.5px;
-      font-family: inherit;
-    }
-    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(234, 88, 12, .12); }
-    .date-range-wrap {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-    }
-    .date-range-icon {
-      position: absolute;
-      left: 10px;
-      width: 14px;
-      height: 14px;
-      color: var(--muted);
-      pointer-events: none;
-    }
-    .date-range-input {
-      width: 236px;
-      padding-left: 30px !important;
-      cursor: pointer;
-      font-variant-numeric: tabular-nums;
-      background: #fff;
-    }
-    .seg-group { display: inline-flex; background: #f1f5f9; padding: 2px; border-radius: 8px; gap: 2px; }
-    .seg-btn {
-      border: 0;
-      background: transparent;
-      color: #475569;
-      font-size: 12px;
-      font-weight: 500;
-      padding: 5px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .seg-btn.active { background: #fff; color: var(--accent); box-shadow: 0 1px 2px rgba(15, 23, 42, .08); }
-    .quick-kw {
-      border: 1px solid #fed7aa;
-      background: #fff7ed;
-      color: #c2410c;
-      font-size: 11.5px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-    .quick-kw:hover { background: #ffedd5; }
-
-    .error-banner {
-      display: none;
-      margin-bottom: 14px;
-      padding: 10px 14px;
-      border-radius: 8px;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #b91c1c;
-      font-size: 13px;
-    }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -161,50 +52,46 @@
       padding: 15px 16px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
     }
+    .filter-card {
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+    .filter-item { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+    .filter-label { font-weight: 600; color: #475569; white-space: nowrap; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
     .kpi-card { position: relative; overflow: hidden; padding-top: 16px; }
     .kpi-card::before {
       content: "";
       position: absolute;
       left: 0; top: 0; right: 0;
       height: 3px;
-      background: var(--accent-bar, var(--accent));
+      background: var(--accent-bar, #2563eb);
     }
     .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
     .kpi-value { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
     .kpi-sub { margin-top: 6px; font-size: 11.5px; color: var(--muted); }
-
     .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-bottom: 14px; }
-    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-    .card-title { font-size: 14px; font-weight: 600; }
-    .card-hint { font-size: 11.5px; color: var(--muted); }
-    .chart-box { width: 100%; height: 300px; }
-    .chart-heatmap { width: 100%; height: 280px; }
-
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid #eef2f7; }
-    th { background: #f8fafc; color: #475569; font-weight: 600; font-size: 12px; white-space: nowrap; }
-    th.sortable { cursor: pointer; }
-    th.sortable:hover { color: var(--accent); }
-    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-    tbody tr:hover { background: #f8fafc; }
-    .domain-pill {
-      display: inline-block;
-      background: #f1f5f9;
-      color: #334155;
-      padding: 2px 7px;
-      border-radius: 4px;
-      font-size: 11px;
-    }
-    .pager {
+    .card-head {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      margin-top: 12px;
-      font-size: 12px;
-      color: var(--muted);
+      gap: 10px;
+      margin-bottom: 12px;
     }
-    .pager-btns { display: flex; gap: 6px; }
-    .pager button:disabled { opacity: .45; cursor: not-allowed; }
+    .card-title { font-size: 14px; font-weight: 600; }
+    .card-hint { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .chart-box { width: 100%; height: 300px; }
+    .chart-heatmap { width: 100%; height: 280px; }
+    .pager-wrap { display: flex; justify-content: flex-end; margin-top: 14px; }
 
     @media (max-width: 1280px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
     @media (max-width: 860px) {
@@ -214,157 +101,177 @@
   </style>
 </head>
 <body>
-  <div class="page-header">
-    <div class="page-title">
-      <h1>HackerNews 社区趋势分析 <span class="pill">ClickHouse Play · 37M+ 行</span></h1>
-      <div class="page-sub">直连公开只读 ClickHouse HTTP · 日期区间与关键词千万行实时聚合 · 星期×小时活跃热力图</div>
+  <div id="app" v-cloak>
+    <div class="page-header">
+      <div class="page-title">
+        <h1>
+          HackerNews 社区趋势分析
+          <el-tag type="warning" effect="light" round size="small">ClickHouse Play · 37M+ 行</el-tag>
+        </h1>
+        <div class="page-sub">直连公开只读 ClickHouse HTTP · 日期区间与关键词千万行实时聚合 · 星期×小时活跃热力图</div>
+      </div>
     </div>
-    <div class="header-actions">
-      <button id="resetBtn" class="btn">重置筛选</button>
-      <button id="exportBtn" class="btn primary">导出 Top 50 Excel</button>
-    </div>
-  </div>
 
-  <div class="filter-card">
-    <div class="filter-row">
-      <div class="filter-group">
-        <span class="filter-label">发布日期</span>
-        <div class="date-range-wrap">
-          <svg class="date-range-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <input id="dateRange" class="date-range-input" type="text" readonly placeholder="选择起止日期" />
+    <div class="card filter-card">
+      <div class="filter-row">
+        <div class="filter-item">
+          <span class="filter-label">发布日期</span>
+          <el-date-picker
+            v-model="dateRange"
+            type="daterange"
+            unlink-panels
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            value-format="YYYY-MM-DD"
+            :shortcuts="dateShortcuts"
+            :clearable="false"
+            :disabled-date="disabledDate"
+            style="width: 268px;"
+            @change="refreshBoard"></el-date-picker>
+        </div>
+        <div class="filter-item">
+          <span class="filter-label">标题关键词</span>
+          <el-input
+            v-model="keyword"
+            clearable
+            placeholder="如 AI / Rust / LLM，回车查询"
+            style="width: 220px;"
+            @keyup.enter="refreshBoard"
+            @clear="refreshBoard"></el-input>
+          <el-button type="primary" plain @click="refreshBoard">查询</el-button>
+        </div>
+        <div class="filter-item">
+          <span class="filter-label">热门话题</span>
+          <el-check-tag
+            v-for="topic in hotTopics"
+            :key="topic"
+            :checked="keyword === topic"
+            @change="toggleTopic(topic)"
+          >{{ topic }}</el-check-tag>
+        </div>
+        <div class="filter-item">
+          <span class="filter-label">最低得分</span>
+          <el-input-number
+            v-model="minScore"
+            :min="0"
+            :max="5000"
+            :step="10"
+            controls-position="right"
+            style="width: 112px;"
+            @change="refreshBoard"></el-input-number>
         </div>
       </div>
-      <div class="seg-group" id="datePresets">
-        <button class="seg-btn" data-range="2023-01-01,2023-08-18">2023</button>
-        <button class="seg-btn active" data-range="2022-01-01,2022-12-31">2022</button>
-        <button class="seg-btn" data-range="2021-01-01,2021-12-31">2021</button>
-        <button class="seg-btn" data-range="2020-01-01,2020-12-31">2020</button>
-        <button class="seg-btn" data-range="2021-01-01,2023-08-18">近三年</button>
-      </div>
     </div>
-    <div class="filter-row">
-      <div class="filter-group">
-        <span class="filter-label">标题关键词</span>
-        <input id="keywordInput" type="text" placeholder="如 AI / Rust / LLM，回车查询" style="width:210px;" />
-        <button id="queryBtn" class="btn sm">查询</button>
-      </div>
-      <div class="filter-group">
-        <span class="filter-label">热门话题</span>
-        <button class="quick-kw" data-kw="AI">AI</button>
-        <button class="quick-kw" data-kw="Rust">Rust</button>
-        <button class="quick-kw" data-kw="Python">Python</button>
-        <button class="quick-kw" data-kw="Open Source">Open Source</button>
-      </div>
-      <div class="filter-group">
-        <span class="filter-label">最低得分</span>
-        <input id="minScoreInput" type="number" min="0" max="5000" step="10" value="0" style="width:86px;" />
-      </div>
-    </div>
-  </div>
 
-  <div id="errorBanner" class="error-banner"></div>
+    <el-alert v-if="errorMsg" :title="errorMsg" type="error" show-icon :closable="false" style="margin-bottom: 14px;"></el-alert>
 
-  <div class="kpi-grid">
-    <div class="card kpi-card" style="--accent-bar:#ea580c;">
-      <div class="kpi-label">发帖总量（Stories）</div>
-      <div class="kpi-value" id="kpiStories">--</div>
-      <div class="kpi-sub" id="kpiLatency">实时查询 -- ms</div>
+    <div class="kpi-grid" v-loading="loading">
+      <div class="card kpi-card" style="--accent-bar:#ea580c;">
+        <div class="kpi-label">发帖总量（Stories）</div>
+        <div class="kpi-value">{{ fmtInt(kpi.story_count) }}</div>
+        <div class="kpi-sub">ClickHouse 实时耗时 {{ kpiLatency }} ms</div>
+      </div>
+      <div class="card kpi-card" style="--accent-bar:#2563eb;">
+        <div class="kpi-label">评论总量（Comments）</div>
+        <div class="kpi-value">{{ fmtInt(kpi.comment_count) }}</div>
+        <div class="kpi-sub">{{ keyword.trim() ? "匹配帖子的累计讨论数" : "社区互动讨论规模" }}</div>
+      </div>
+      <div class="card kpi-card" style="--accent-bar:#0d9488;">
+        <div class="kpi-label">活跃作者数</div>
+        <div class="kpi-value">{{ fmtInt(kpi.active_authors) }}</div>
+        <div class="kpi-sub">去重发帖与评论用户</div>
+      </div>
+      <div class="card kpi-card" style="--accent-bar:#4f46e5;">
+        <div class="kpi-label">有效帖子均分</div>
+        <div class="kpi-value">{{ Number(kpi.avg_story_score || 0).toFixed(1) }}</div>
+        <div class="kpi-sub">score &gt; 0 的 Story 均值</div>
+      </div>
+      <div class="card kpi-card" style="--accent-bar:#d97706;">
+        <div class="kpi-label">区间最高单帖分</div>
+        <div class="kpi-value">{{ fmtInt(kpi.max_story_score) }}</div>
+        <div class="kpi-sub">榜单 Top 1 热度峰值</div>
+      </div>
+      <div class="card kpi-card" style="--accent-bar:#059669;">
+        <div class="kpi-label">爆款帖数（≥100分）</div>
+        <div class="kpi-value">{{ fmtInt(kpi.hot_story_count) }}</div>
+        <div class="kpi-sub">高互动精品内容规模</div>
+      </div>
     </div>
-    <div class="card kpi-card" style="--accent-bar:#2563eb;">
-      <div class="kpi-label">评论总量（Comments）</div>
-      <div class="kpi-value" id="kpiComments">--</div>
-      <div class="kpi-sub">社区互动讨论规模</div>
-    </div>
-    <div class="card kpi-card" style="--accent-bar:#0d9488;">
-      <div class="kpi-label">活跃作者数</div>
-      <div class="kpi-value" id="kpiAuthors">--</div>
-      <div class="kpi-sub">去重发帖与评论用户</div>
-    </div>
-    <div class="card kpi-card" style="--accent-bar:#4f46e5;">
-      <div class="kpi-label">有效帖子均分</div>
-      <div class="kpi-value" id="kpiAvgScore">--</div>
-      <div class="kpi-sub">score &gt; 0 的 Story 均值</div>
-    </div>
-    <div class="card kpi-card" style="--accent-bar:#d97706;">
-      <div class="kpi-label">区间最高单帖分</div>
-      <div class="kpi-value" id="kpiMaxScore">--</div>
-      <div class="kpi-sub">榜单 Top 1 热度峰值</div>
-    </div>
-    <div class="card kpi-card" style="--accent-bar:#059669;">
-      <div class="kpi-label">爆款帖数（≥100分）</div>
-      <div class="kpi-value" id="kpiHotCount">--</div>
-      <div class="kpi-sub">高互动精品内容规模</div>
-    </div>
-  </div>
 
-  <div class="grid-2">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">区间月度发帖与评论趋势</div>
+            <div class="card-hint">随日期区间与关键词动态聚合</div>
+          </div>
+        </div>
+        <div ref="activityEl" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">热门分享站点 Top 12</div>
+            <div class="card-hint">{{ dateRange[0] }} ~ {{ dateRange[1] }}</div>
+          </div>
+          <el-radio-group v-model="domainMetric" size="small" @change="renderDomains">
+            <el-radio-button value="total_score">按总得分</el-radio-button>
+            <el-radio-button value="story_count">按发帖数</el-radio-button>
+          </el-radio-group>
+        </div>
+        <div ref="domainEl" class="chart-box"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 14px;">
+      <div class="card-head">
+        <div>
+          <div class="card-title">社区发帖活跃时段热力图（星期 × 小时，UTC）</div>
+          <div class="card-hint">快速识别 HackerNews 流量高峰与最佳发布窗口</div>
+        </div>
+      </div>
+      <div ref="heatmapEl" class="chart-heatmap"></div>
+    </div>
+
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">区间月度发帖与评论趋势</div>
-          <div class="card-hint">随日期区间与关键词动态聚合</div>
+          <div class="card-title">高分热门帖子 Top 50</div>
+          <div class="card-hint">{{ dateRange[0] }} ~ {{ dateRange[1] }} · 命中 {{ stories.length }} 条（查询耗时 {{ storyLatency }} ms）</div>
         </div>
+        <el-button type="primary" :loading="exporting" @click="handleExport">导出明细 Excel</el-button>
       </div>
-      <div id="activityChart" class="chart-box"></div>
-    </div>
-    <div class="card">
-      <div class="card-head">
-        <div>
-          <div class="card-title">热门分享站点 Top 12</div>
-          <div class="card-hint" id="domainMeta">--</div>
-        </div>
-        <div class="seg-group" id="domainMetricSeg">
-          <button class="seg-btn active" data-metric="total_score">按总得分</button>
-          <button class="seg-btn" data-metric="story_count">按发帖数</button>
-        </div>
-      </div>
-      <div id="domainChart" class="chart-box"></div>
-    </div>
-  </div>
 
-  <div class="card" style="margin-bottom:14px;">
-    <div class="card-head">
-      <div>
-        <div class="card-title">社区发帖活跃时段热力图（星期 × 小时，UTC）</div>
-        <div class="card-hint">快速识别 HackerNews 流量高峰与最佳发布窗口</div>
-      </div>
-    </div>
-    <div id="heatmapChart" class="chart-heatmap"></div>
-  </div>
+      <el-table :data="pagedStories" stripe border style="width: 100%;" size="small" @sort-change="handleSort">
+        <el-table-column label="#" width="52" align="center">
+          <template #default="{ $index }">{{ (currentPage - 1) * pageSize + $index + 1 }}</template>
+        </el-table-column>
+        <el-table-column prop="title" label="标题" min-width="280" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="domain" label="来源域名" width="150">
+          <template #default="{ row }">
+            <el-tag size="small" type="info" effect="plain">{{ row.domain || "news.ycombinator.com" }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="author" label="作者" width="120" show-overflow-tooltip></el-table-column>
+        <el-table-column prop="score" label="得分" width="90" align="right" sortable="custom">
+          <template #default="{ row }"><strong>{{ fmtInt(row.score) }}</strong></template>
+        </el-table-column>
+        <el-table-column prop="comments" label="评论" width="90" align="right" sortable="custom">
+          <template #default="{ row }">{{ fmtInt(row.comments) }}</template>
+        </el-table-column>
+        <el-table-column prop="published_at" label="发布时间" width="165" sortable="custom"></el-table-column>
+      </el-table>
 
-  <div class="card">
-    <div class="card-head">
-      <div>
-        <div class="card-title">高分热门帖子 Top 50</div>
-        <div class="card-hint" id="storyMeta">加载中...</div>
-      </div>
-    </div>
-    <div style="overflow-x:auto;">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:44px;">#</th>
-            <th>标题</th>
-            <th style="width:140px;">来源域名</th>
-            <th style="width:110px;">作者</th>
-            <th class="num sortable" data-sort="score" style="width:86px;">得分 ↕</th>
-            <th class="num sortable" data-sort="comments" style="width:86px;">评论 ↕</th>
-            <th class="sortable" data-sort="published_at" style="width:160px;">发布时间 ↕</th>
-          </tr>
-        </thead>
-        <tbody id="storyBody"></tbody>
-      </table>
-    </div>
-    <div class="pager">
-      <span id="pagerInfo">--</span>
-      <div class="pager-btns">
-        <button id="prevBtn" class="btn sm">上一页</button>
-        <button id="nextBtn" class="btn sm">下一页</button>
+      <div class="pager-wrap">
+        <el-pagination
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          :page-sizes="[15, 25, 50]"
+          layout="total, sizes, prev, pager, next"
+          :total="sortedStories.length"
+          background
+          small></el-pagination>
       </div>
     </div>
   </div>
@@ -373,350 +280,278 @@
     slate.configure({ subject: "hackernews_demo" });
     slate.autoResize();
 
-    var activityChart = echarts.init(document.getElementById("activityChart"));
-    var domainChart = echarts.init(document.getElementById("domainChart"));
-    var heatmapChart = echarts.init(document.getElementById("heatmapChart"));
+    var app = Vue.createApp({
+      setup: function () {
+        var ref = Vue.ref;
+        var computed = Vue.computed;
+        var onMounted = Vue.onMounted;
 
-    var state = {
-      startDate: "2022-01-01",
-      endDate: "2022-12-31",
-      keyword: "",
-      minScore: 0,
-      domainMetric: "total_score",
-      sortKey: "score",
-      sortDir: "desc",
-      page: 1,
-      pageSize: 15
-    };
+        var dateRange = ref(["2022-01-01", "2022-12-31"]);
+        var keyword = ref("");
+        var minScore = ref(0);
+        var domainMetric = ref("total_score");
+        var currentPage = ref(1);
+        var pageSize = ref(15);
+        var sortProp = ref("score");
+        var sortOrder = ref("descending");
+        var loading = ref(false);
+        var exporting = ref(false);
+        var errorMsg = ref("");
 
-    var cachedDomains = [];
-    var cachedStories = [];
+        var kpi = ref({});
+        var kpiLatency = ref(0);
+        var storyLatency = ref(0);
+        var domains = ref([]);
+        var stories = ref([]);
 
-    function fmtInt(v) {
-      var n = Number(v || 0);
-      return isNaN(n) ? "--" : Math.round(n).toLocaleString("zh-CN");
-    }
+        var activityEl = ref(null);
+        var domainEl = ref(null);
+        var heatmapEl = ref(null);
+        var charts = {};
 
-    function esc(s) {
-      return String(s == null ? "" : s)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-    }
+        var hotTopics = ["AI", "Rust", "Python", "Open Source"];
+        var dateShortcuts = [
+          { text: "2023 年", value: function () { return [new Date(2023, 0, 1), new Date(2023, 7, 18)]; } },
+          { text: "2022 年", value: function () { return [new Date(2022, 0, 1), new Date(2022, 11, 31)]; } },
+          { text: "2021 年", value: function () { return [new Date(2021, 0, 1), new Date(2021, 11, 31)]; } },
+          { text: "2020 年", value: function () { return [new Date(2020, 0, 1), new Date(2020, 11, 31)]; } },
+          { text: "近三年", value: function () { return [new Date(2021, 0, 1), new Date(2023, 7, 18)]; } }
+        ];
 
-    function showError(msg) {
-      var el = document.getElementById("errorBanner");
-      if (!msg) { el.style.display = "none"; return; }
-      el.textContent = msg;
-      el.style.display = "block";
-    }
-
-    function baseParams() {
-      var p = { p_start_date: state.startDate, p_end_date: state.endDate };
-      if (state.keyword.trim()) p.p_keyword = state.keyword.trim();
-      else p.p_no_keyword = 1;
-      return p;
-    }
-
-    function scoredParams() {
-      var p = baseParams();
-      if (state.minScore > 0) p.p_min_score = state.minScore;
-      return p;
-    }
-
-    function renderDomains() {
-      var metric = state.domainMetric;
-      var sorted = cachedDomains.slice().sort(function (a, b) {
-        return Number(a[metric] || 0) - Number(b[metric] || 0);
-      });
-      domainChart.setOption({
-        tooltip: { trigger: "axis" },
-        grid: { left: 132, right: 24, top: 14, bottom: 24 },
-        xAxis: {
-          type: "value",
-          splitNumber: 4,
-          axisLabel: { formatter: function (v) { return v >= 1000 ? Math.round(v / 1000) + "k" : String(v); } }
-        },
-        yAxis: { type: "category", data: sorted.map(function (r) { return r.domain; }) },
-        series: [{
-          name: metric === "total_score" ? "累计得分" : "发帖数",
-          type: "bar",
-          barMaxWidth: 16,
-          itemStyle: { color: metric === "total_score" ? "#2563eb" : "#ea580c", borderRadius: [0, 4, 4, 0] },
-          data: sorted.map(function (r) { return Number(r[metric] || 0); })
-        }]
-      }, true);
-    }
-
-    function renderStories() {
-      var rows = cachedStories.slice();
-      var k = state.sortKey;
-      var dir = state.sortDir === "asc" ? 1 : -1;
-      rows.sort(function (a, b) {
-        var va = a[k], vb = b[k];
-        if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
-        return String(va || "").localeCompare(String(vb || "")) * dir;
-      });
-
-      var total = rows.length;
-      var totalPages = Math.max(1, Math.ceil(total / state.pageSize));
-      if (state.page > totalPages) state.page = totalPages;
-      var start = (state.page - 1) * state.pageSize;
-      var slice = rows.slice(start, start + state.pageSize);
-
-      var tbody = document.getElementById("storyBody");
-      if (!slice.length) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px;">当前筛选条件下暂无帖子</td></tr>';
-      } else {
-        tbody.innerHTML = slice.map(function (r, idx) {
-          return "<tr>" +
-            "<td>" + (start + idx + 1) + "</td>" +
-            "<td>" + esc(r.title) + "</td>" +
-            '<td><span class="domain-pill">' + esc(r.domain || "news.ycombinator.com") + "</span></td>" +
-            "<td>" + esc(r.author) + "</td>" +
-            '<td class="num"><strong>' + fmtInt(r.score) + "</strong></td>" +
-            '<td class="num">' + fmtInt(r.comments) + "</td>" +
-            "<td>" + esc(r.published_at) + "</td>" +
-          "</tr>";
-        }).join("");
-      }
-      document.getElementById("pagerInfo").textContent = "第 " + state.page + " / " + totalPages + " 页（共 " + total + " 条）";
-      document.getElementById("prevBtn").disabled = state.page <= 1;
-      document.getElementById("nextBtn").disabled = state.page >= totalPages;
-    }
-
-    async function refreshBoard() {
-      showError("");
-      var bp = baseParams();
-      var sp = scoredParams();
-      document.getElementById("domainMeta").textContent = state.startDate + " ~ " + state.endDate;
-      document.getElementById("storyMeta").textContent = "正在查询 ClickHouse Play...";
-
-      try {
-        var batch = await slate.batchQuery([
-          { key: "kpi", dataset_id: "kpi_summary", params: bp },
-          { key: "monthly", dataset_id: "monthly_activity", params: bp },
-          { key: "domains", dataset_id: "top_domains", params: sp },
-          { key: "heatmap", dataset_id: "hourly_heatmap", params: bp },
-          { key: "stories", dataset_id: "top_stories", params: sp }
-        ]);
-
-        var kpi = (batch.kpi.rows && batch.kpi.rows[0]) || {};
-        document.getElementById("kpiStories").textContent = fmtInt(kpi.story_count);
-        document.getElementById("kpiComments").textContent = fmtInt(kpi.comment_count);
-        document.getElementById("kpiAuthors").textContent = fmtInt(kpi.active_authors);
-        document.getElementById("kpiAvgScore").textContent = Number(kpi.avg_story_score || 0).toFixed(1);
-        document.getElementById("kpiMaxScore").textContent = fmtInt(kpi.max_story_score);
-        document.getElementById("kpiHotCount").textContent = fmtInt(kpi.hot_story_count);
-        document.getElementById("kpiLatency").textContent = "ClickHouse 实时耗时 " + (batch.kpi.elapsed_ms || 0) + " ms";
-
-        var mRows = batch.monthly.rows || [];
-        activityChart.setOption({
-          tooltip: { trigger: "axis" },
-          legend: { top: 0, left: "center" },
-          grid: { left: 52, right: 52, top: 42, bottom: 28 },
-          xAxis: { type: "category", data: mRows.map(function (r) { return r.month; }) },
-          yAxis: [
-            { type: "value", name: "评论数" },
-            { type: "value", name: "发帖数" }
-          ],
-          series: [
-            {
-              name: "评论数",
-              type: "bar",
-              barMaxWidth: 22,
-              itemStyle: { color: "#fdba74", borderRadius: [4, 4, 0, 0] },
-              data: mRows.map(function (r) { return Number(r.comments || 0); })
-            },
-            {
-              name: "发帖数",
-              type: "line",
-              yAxisIndex: 1,
-              smooth: true,
-              itemStyle: { color: "#ea580c" },
-              data: mRows.map(function (r) { return Number(r.stories || 0); })
-            }
-          ]
-        }, true);
-
-        cachedDomains = batch.domains.rows || [];
-        renderDomains();
-
-        var hRows = batch.heatmap.rows || [];
-        var days = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
-        var hours = [];
-        for (var h = 0; h < 24; h++) hours.push((h < 10 ? "0" : "") + h + ":00");
-        var heatData = [];
-        var maxHeat = 1;
-        hRows.forEach(function (r) {
-          var v = Number(r.story_count || 0);
-          if (v > maxHeat) maxHeat = v;
-          heatData.push([Number(r.hr), Number(r.dow) - 1, v]);
-        });
-        heatmapChart.setOption({
-          tooltip: {
-            position: "top",
-            formatter: function (p) {
-              return days[p.value[1]] + " " + hours[p.value[0]] + " (UTC)<br/>发帖数：" + fmtInt(p.value[2]);
-            }
-          },
-          grid: { left: 52, right: 24, top: 14, bottom: 72 },
-          xAxis: { type: "category", data: hours, splitArea: { show: false } },
-          yAxis: { type: "category", data: days, splitArea: { show: false } },
-          visualMap: {
-            min: 0,
-            max: maxHeat,
-            calculable: false,
-            orient: "horizontal",
-            left: "center",
-            bottom: 4,
-            itemWidth: 12,
-            itemHeight: 180,
-            text: ["高 (" + fmtInt(maxHeat) + ")", "低 (0)"],
-            textStyle: { color: "#64748b", fontSize: 11.5 },
-            inRange: { color: ["#f1f5f9", "#e0f2fe", "#93c5fd", "#3b82f6", "#1e40af"] }
-          },
-          series: [{
-            type: "heatmap",
-            data: heatData,
-            itemStyle: { borderColor: "#ffffff", borderWidth: 2, borderRadius: 4 }
-          }]
-        }, true);
-
-        cachedStories = batch.stories.rows || [];
-        state.page = 1;
-        renderStories();
-        document.getElementById("storyMeta").textContent =
-          state.startDate + " ~ " + state.endDate + " · 命中 Top " + cachedStories.length + "（查询耗时 " + (batch.stories.elapsed_ms || 0) + " ms）";
-      } catch (err) {
-        showError("ClickHouse Play 查询失败（如处于离线环境请切换至本地 SQLite Demo）：" + (err && err.message ? err.message : String(err)));
-      }
-    }
-
-    var datePicker = new easepick.create({
-      element: document.getElementById("dateRange"),
-      css: ["https://cdn.jsdelivr.net/npm/@easepick/bundle@1.2.1/dist/index.css"],
-      lang: "zh-CN",
-      zIndex: 100,
-      grid: 2,
-      calendars: 2,
-      autoApply: true,
-      plugins: ["RangePlugin", "PresetPlugin", "AmpPlugin", "LockPlugin"],
-      RangePlugin: {
-        delimiter: " ~ ",
-        startDate: state.startDate,
-        endDate: state.endDate,
-        locale: { one: "天", other: "天" }
-      },
-      PresetPlugin: {
-        position: "left",
-        customPreset: {
-          "2023 年": [new Date(2023, 0, 1), new Date(2023, 7, 18)],
-          "2022 年": [new Date(2022, 0, 1), new Date(2022, 11, 31)],
-          "2021 年": [new Date(2021, 0, 1), new Date(2021, 11, 31)],
-          "2020 年": [new Date(2020, 0, 1), new Date(2020, 11, 31)],
-          "近三年": [new Date(2021, 0, 1), new Date(2023, 7, 18)]
+        var minDateMs = new Date(2015, 0, 1).getTime();
+        var maxDateMs = new Date(2023, 7, 18, 23, 59, 59).getTime();
+        function disabledDate(d) {
+          var t = d.getTime();
+          return t < minDateMs || t > maxDateMs;
         }
-      },
-      AmpPlugin: {
-        dropdown: { months: true, years: true, minYear: 2015, maxYear: 2023 },
-        resetButton: false
-      },
-      LockPlugin: {
-        minDate: new Date(2015, 0, 1),
-        maxDate: new Date(2023, 7, 18)
-      },
-      setup: function (picker) {
-        picker.on("select", function (e) {
-          var s = e.detail.start;
-          var en = e.detail.end;
-          if (s && en) {
-            state.startDate = s.format("YYYY-MM-DD");
-            state.endDate = en.format("YYYY-MM-DD");
-            document.querySelectorAll("#datePresets .seg-btn").forEach(function (b) {
-              b.classList.toggle("active", b.dataset.range === state.startDate + "," + state.endDate);
+
+        function fmtInt(v) {
+          var n = Number(v || 0);
+          return isNaN(n) ? "--" : Math.round(n).toLocaleString("zh-CN");
+        }
+
+        function toggleTopic(topic) {
+          keyword.value = keyword.value === topic ? "" : topic;
+          refreshBoard();
+        }
+
+        function baseParams() {
+          var p = { p_start_date: dateRange.value[0], p_end_date: dateRange.value[1] };
+          if (keyword.value.trim()) p.p_keyword = keyword.value.trim();
+          else p.p_no_keyword = 1;
+          return p;
+        }
+
+        function scoredParams() {
+          var p = baseParams();
+          if (Number(minScore.value || 0) > 0) p.p_min_score = Number(minScore.value);
+          return p;
+        }
+
+        var sortedStories = computed(function () {
+          var list = stories.value.slice();
+          if (sortProp.value && sortOrder.value) {
+            var dir = sortOrder.value === "ascending" ? 1 : -1;
+            var k = sortProp.value;
+            list.sort(function (a, b) {
+              var va = a[k], vb = b[k];
+              if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
+              return String(va || "").localeCompare(String(vb || "")) * dir;
             });
-            refreshBoard();
           }
+          return list;
         });
+
+        var pagedStories = computed(function () {
+          var start = (currentPage.value - 1) * pageSize.value;
+          return sortedStories.value.slice(start, start + pageSize.value);
+        });
+
+        function handleSort(info) {
+          sortProp.value = info.prop || "score";
+          sortOrder.value = info.order || "descending";
+        }
+
+        function renderDomains() {
+          if (!charts.domain) return;
+          var metric = domainMetric.value;
+          var sorted = domains.value.slice().sort(function (a, b) {
+            return Number(a[metric] || 0) - Number(b[metric] || 0);
+          });
+          charts.domain.setOption({
+            tooltip: { trigger: "axis" },
+            grid: { left: 132, right: 24, top: 14, bottom: 24 },
+            xAxis: {
+              type: "value",
+              splitNumber: 4,
+              axisLabel: { formatter: function (v) { return v >= 1000 ? Math.round(v / 1000) + "k" : String(v); } }
+            },
+            yAxis: { type: "category", data: sorted.map(function (r) { return r.domain; }) },
+            series: [{
+              name: metric === "total_score" ? "累计得分" : "发帖数",
+              type: "bar",
+              barMaxWidth: 16,
+              itemStyle: { color: metric === "total_score" ? "#2563eb" : "#ea580c", borderRadius: [0, 4, 4, 0] },
+              data: sorted.map(function (r) { return Number(r[metric] || 0); })
+            }]
+          }, true);
+        }
+
+        async function refreshBoard() {
+          errorMsg.value = "";
+          loading.value = true;
+          try {
+            var bp = baseParams();
+            var sp = scoredParams();
+            var batch = await slate.batchQuery([
+              { key: "kpi", dataset_id: "kpi_summary", params: bp },
+              { key: "monthly", dataset_id: "monthly_activity", params: bp },
+              { key: "domains", dataset_id: "top_domains", params: sp },
+              { key: "heatmap", dataset_id: "hourly_heatmap", params: bp },
+              { key: "stories", dataset_id: "top_stories", params: sp }
+            ]);
+
+            kpi.value = (batch.kpi.rows && batch.kpi.rows[0]) || {};
+            kpiLatency.value = batch.kpi.elapsed_ms || 0;
+            storyLatency.value = batch.stories.elapsed_ms || 0;
+
+            var mRows = batch.monthly.rows || [];
+            charts.activity.setOption({
+              tooltip: { trigger: "axis" },
+              legend: { top: 0, left: "center" },
+              grid: { left: 52, right: 52, top: 42, bottom: 28 },
+              xAxis: { type: "category", data: mRows.map(function (r) { return r.month; }) },
+              yAxis: [
+                { type: "value", name: "评论数" },
+                { type: "value", name: "发帖数" }
+              ],
+              series: [
+                {
+                  name: "评论数",
+                  type: "bar",
+                  barMaxWidth: 22,
+                  itemStyle: { color: "#93c5fd", borderRadius: [4, 4, 0, 0] },
+                  data: mRows.map(function (r) { return Number(r.comments || 0); })
+                },
+                {
+                  name: "发帖数",
+                  type: "line",
+                  yAxisIndex: 1,
+                  smooth: true,
+                  itemStyle: { color: "#2563eb" },
+                  data: mRows.map(function (r) { return Number(r.stories || 0); })
+                }
+              ]
+            }, true);
+
+            domains.value = batch.domains.rows || [];
+            renderDomains();
+
+            var hRows = batch.heatmap.rows || [];
+            var days = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+            var hours = [];
+            for (var h = 0; h < 24; h++) hours.push((h < 10 ? "0" : "") + h + ":00");
+            var heatData = [];
+            var maxHeat = 1;
+            hRows.forEach(function (r) {
+              var v = Number(r.story_count || 0);
+              if (v > maxHeat) maxHeat = v;
+              heatData.push([Number(r.hr), Number(r.dow) - 1, v]);
+            });
+            charts.heatmap.setOption({
+              tooltip: {
+                position: "top",
+                formatter: function (p) {
+                  return days[p.value[1]] + " " + hours[p.value[0]] + " (UTC)<br/>发帖数：" + fmtInt(p.value[2]);
+                }
+              },
+              grid: { left: 52, right: 24, top: 14, bottom: 72 },
+              xAxis: { type: "category", data: hours, splitArea: { show: false } },
+              yAxis: { type: "category", data: days, splitArea: { show: false } },
+              visualMap: {
+                min: 0,
+                max: maxHeat,
+                calculable: false,
+                orient: "horizontal",
+                left: "center",
+                bottom: 4,
+                itemWidth: 12,
+                itemHeight: 180,
+                text: ["高 (" + fmtInt(maxHeat) + ")", "低 (0)"],
+                textStyle: { color: "#64748b", fontSize: 11.5 },
+                inRange: { color: ["#f1f5f9", "#e0f2fe", "#93c5fd", "#3b82f6", "#1e40af"] }
+              },
+              series: [{
+                type: "heatmap",
+                data: heatData,
+                itemStyle: { borderColor: "#ffffff", borderWidth: 2, borderRadius: 4 }
+              }]
+            }, true);
+
+            stories.value = batch.stories.rows || [];
+            currentPage.value = 1;
+          } catch (err) {
+            errorMsg.value = "ClickHouse Play 查询失败（如处于离线环境请切换至本地 SQLite Demo）：" + (err && err.message ? err.message : String(err));
+          } finally {
+            loading.value = false;
+          }
+        }
+
+        async function handleExport() {
+          exporting.value = true;
+          try {
+            await slate.exportExcel("top_stories", scoredParams(), "hackernews_top50.xlsx");
+          } catch (err) {
+            errorMsg.value = "导出失败：" + (err && err.message ? err.message : String(err));
+          } finally {
+            exporting.value = false;
+          }
+        }
+
+        onMounted(function () {
+          charts.activity = echarts.init(activityEl.value);
+          charts.domain = echarts.init(domainEl.value);
+          charts.heatmap = echarts.init(heatmapEl.value);
+          window.addEventListener("resize", function () {
+            Object.keys(charts).forEach(function (k) { charts[k].resize(); });
+          });
+          refreshBoard();
+        });
+
+        return {
+          dateRange: dateRange,
+          dateShortcuts: dateShortcuts,
+          disabledDate: disabledDate,
+          keyword: keyword,
+          minScore: minScore,
+          hotTopics: hotTopics,
+          domainMetric: domainMetric,
+          currentPage: currentPage,
+          pageSize: pageSize,
+          loading: loading,
+          exporting: exporting,
+          errorMsg: errorMsg,
+          kpi: kpi,
+          kpiLatency: kpiLatency,
+          storyLatency: storyLatency,
+          stories: stories,
+          sortedStories: sortedStories,
+          pagedStories: pagedStories,
+          activityEl: activityEl,
+          domainEl: domainEl,
+          heatmapEl: heatmapEl,
+          fmtInt: fmtInt,
+          toggleTopic: toggleTopic,
+          handleSort: handleSort,
+          renderDomains: renderDomains,
+          refreshBoard: refreshBoard,
+          handleExport: handleExport
+        };
       }
     });
 
-    document.querySelectorAll("#datePresets .seg-btn").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var parts = btn.dataset.range.split(",");
-        state.startDate = parts[0];
-        state.endDate = parts[1];
-        datePicker.setDateRange(state.startDate, state.endDate);
-        document.querySelectorAll("#datePresets .seg-btn").forEach(function (b) { b.classList.remove("active"); });
-        btn.classList.add("active");
-        refreshBoard();
-      });
-    });
-    document.getElementById("queryBtn").addEventListener("click", function () {
-      state.keyword = document.getElementById("keywordInput").value;
-      state.minScore = Number(document.getElementById("minScoreInput").value || 0);
-      refreshBoard();
-    });
-    document.getElementById("keywordInput").addEventListener("keydown", function (e) {
-      if (e.key === "Enter") {
-        state.keyword = e.target.value;
-        state.minScore = Number(document.getElementById("minScoreInput").value || 0);
-        refreshBoard();
-      }
-    });
-    document.getElementById("minScoreInput").addEventListener("change", function (e) {
-      state.minScore = Number(e.target.value || 0);
-      refreshBoard();
-    });
-    document.querySelectorAll(".quick-kw").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        state.keyword = btn.dataset.kw;
-        document.getElementById("keywordInput").value = state.keyword;
-        refreshBoard();
-      });
-    });
-    document.querySelectorAll("#domainMetricSeg .seg-btn").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        state.domainMetric = btn.dataset.metric;
-        document.querySelectorAll("#domainMetricSeg .seg-btn").forEach(function (b) { b.classList.remove("active"); });
-        btn.classList.add("active");
-        renderDomains();
-      });
-    });
-    document.getElementById("resetBtn").addEventListener("click", function () {
-      state.startDate = "2022-01-01";
-      state.endDate = "2022-12-31";
-      state.keyword = "";
-      state.minScore = 0;
-      datePicker.setDateRange(state.startDate, state.endDate);
-      document.getElementById("keywordInput").value = "";
-      document.getElementById("minScoreInput").value = "0";
-      document.querySelectorAll("#datePresets .seg-btn").forEach(function (b, i) { b.classList.toggle("active", i === 1); });
-      refreshBoard();
-    });
-    document.querySelectorAll("th.sortable").forEach(function (th) {
-      th.addEventListener("click", function () {
-        var k = th.dataset.sort;
-        if (state.sortKey === k) state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
-        else { state.sortKey = k; state.sortDir = "desc"; }
-        renderStories();
-      });
-    });
-    document.getElementById("prevBtn").addEventListener("click", function () { if (state.page > 1) { state.page--; renderStories(); } });
-    document.getElementById("nextBtn").addEventListener("click", function () { state.page++; renderStories(); });
-    document.getElementById("exportBtn").addEventListener("click", function () {
-      slate.exportExcel("top_stories", scoredParams(), "hackernews_top50.xlsx").catch(function (err) {
-        showError("导出失败：" + (err && err.message ? err.message : String(err)));
-      });
-    });
-    window.addEventListener("resize", function () {
-      activityChart.resize();
-      domainChart.resize();
-      heatmapChart.resize();
-    });
-
-    refreshBoard();
+    app.use(ElementPlus, { locale: ElementPlusLocaleZhCn });
+    app.mount("#app");
   </script>
 </body>
 </html>

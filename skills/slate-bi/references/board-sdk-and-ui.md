@@ -79,11 +79,14 @@
 2. **禁止宿主 DOM 逃逸**：`<script>` 内不得出现 `window.parent`、`top.location`、`parent.document`。
 3. **禁止无节流轮询**：`<script>` 内不得出现 `setInterval(`。
 
-**静态资源建议**：常用库优先复用网关自带的同源路径（离线/内网也可用）：
-- `/static/slate-sdk.js`
-- `/static/vendor/echarts.min.js`
-
-同时允许看板按需引入外部 CDN 前端组件库（如 `@easepick/bundle` 双月带预设日期区间选择器、Tailwind、Lucide、Leaflet、Day.js 等）。
+**静态资源与 UI 组件库建议**：
+- 网关自带同源基础库（离线/内网可用）：`/static/slate-sdk.js`、`/static/vendor/echarts.min.js`。
+- 含日期选择器、下拉筛选、分页表格等丰富交互的看板，推荐统一引入 **Vue 3 + Element Plus（中文 locale）** 全家桶 CDN，保持控件风格一致，避免拼凑零散原生表单元素：
+  - `https://cdn.jsdelivr.net/npm/element-plus@2.9.5/dist/index.css`
+  - `https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js`
+  - `https://cdn.jsdelivr.net/npm/element-plus@2.9.5/dist/index.full.min.js`
+  - `https://cdn.jsdelivr.net/npm/element-plus@2.9.5/dist/locale/zh-cn.min.js`
+  - **关键注意（In-DOM 模板规则）**：单文件 HTML 中禁止对 `<el-*>` 自定义组件使用 `/>` 自闭合语法（HTML5 解析器会误吞后续节点），必须全部写成显式闭合标签 `<el-xxx ...></el-xxx>`。
 
 ## 前端实现要点
 
