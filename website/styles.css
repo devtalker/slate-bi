@@ -552,13 +552,13 @@ main,
 }
 
 .sat-left {
-  left: -26px;
-  bottom: 42px;
+  left: 24px;
+  bottom: -24px;
 }
 
 .sat-right {
-  right: -26px;
-  top: 76px;
+  right: 24px;
+  bottom: -24px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
