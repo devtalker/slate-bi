@@ -295,6 +295,7 @@ def create_app(
         e.preventDefault();
         document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
         el.classList.add("active");
+        frame.style.height = "";
         frame.src = el.dataset.src;
       }});
     }});

@@ -46,6 +46,7 @@
     }
     .page-sub { margin-top: 4px; font-size: 12px; color: var(--muted); }
     .card {
+      min-width: 0;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -645,6 +646,12 @@
         }
 
         onMounted(function () {
+          function resizeAll() {
+            Object.keys(charts).forEach(function (k) {
+              if (charts[k]) charts[k].resize();
+            });
+          }
+
           charts.trend = echarts.init(trendEl.value);
           charts.product = echarts.init(productEl.value);
           charts.region = echarts.init(regionEl.value);
@@ -661,11 +668,18 @@
             product.value = product.value === p.name ? "" : p.name;
             refreshBoard();
           });
-          window.addEventListener("resize", function () {
-            Object.keys(charts).forEach(function (k) { charts[k].resize(); });
-          });
 
-          refreshBoard();
+          if (typeof ResizeObserver !== "undefined") {
+            var ro = new ResizeObserver(function () { resizeAll(); });
+            [trendEl.value, productEl.value, regionEl.value, channelEl.value].forEach(function (el) {
+              if (el) ro.observe(el);
+            });
+          }
+          window.addEventListener("resize", resizeAll);
+
+          refreshBoard().then(function () {
+            requestAnimationFrame(resizeAll);
+          });
         });
 
         return {

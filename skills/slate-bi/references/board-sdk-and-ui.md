@@ -91,6 +91,6 @@
 ## 前端实现要点
 
 - **健壮性**：对数值做 `Number(v ?? 0)` 与 `isNaN` 兜底，明确处理 `rows.length === 0` 的空态展示与 `try/catch` 错误条，避免单个图表异常拖垮整页。
-- **ECharts 生命周期**：每个图表容器只 `echarts.init` 一次并缓存实例，刷新数据时调用 `chart.setOption(option, true)`，并监听 `window.addEventListener("resize", ...)` 触发 `chart.resize()`。
+- **ECharts 生命周期**：每个图表容器只 `echarts.init` 一次并缓存实例，刷新数据时调用 `chart.setOption(option, true)`；除 `window.resize` 外，务必用 `ResizeObserver` 监听图表容器并在 Grid 卡片上加 `min-width: 0`，避免 `iframe` 切换或滚动条出现导致图表宽度计算偏窄。
 - **复杂报表与合并单元格**：多级表头、区域/企业 `rowspan` 合并与小计行在前端基于 `rows` 分组渲染，保持 SQL 干净可复用；大数据量明细表在前端做分页（如每页 20/50 条）并提供 `slate.exportExcel` 导出全量明细。
 - **列大小写一致**：DM8 默认返回大写列名，SQLite/Inceptor 常返回小写列名；渲染前以 `execute_readonly_sql` 实测的 `columns` 为准，或统一写辅助函数按大小写无关取值。

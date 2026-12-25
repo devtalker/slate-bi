@@ -46,6 +46,7 @@
     }
     .page-sub { margin-top: 4px; font-size: 12px; color: var(--muted); }
     .card {
+      min-width: 0;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -509,13 +510,26 @@
         }
 
         onMounted(function () {
+          function resizeAll() {
+            Object.keys(charts).forEach(function (k) {
+              if (charts[k]) charts[k].resize();
+            });
+          }
+
           charts.activity = echarts.init(activityEl.value);
           charts.domain = echarts.init(domainEl.value);
           charts.heatmap = echarts.init(heatmapEl.value);
-          window.addEventListener("resize", function () {
-            Object.keys(charts).forEach(function (k) { charts[k].resize(); });
+
+          if (typeof ResizeObserver !== "undefined") {
+            var ro = new ResizeObserver(function () { resizeAll(); });
+            [activityEl.value, domainEl.value, heatmapEl.value].forEach(function (el) {
+              if (el) ro.observe(el);
+            });
+          }
+          window.addEventListener("resize", resizeAll);
+          refreshBoard().then(function () {
+            requestAnimationFrame(resizeAll);
           });
-          refreshBoard();
         });
 
         return {
