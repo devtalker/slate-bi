@@ -2,7 +2,7 @@
 
 > **文档状态**：已定稿（统一归口至 `SlateBI`；MVP 聚焦轻量 BI 看板与 `/mcp` 闭环，AI 问数与数据填报/审批均作为 V2+ 可选演进，不纳入 MVP）  
 > **前序背景**：[archive/architecture-design-v0.md](./archive/architecture-design-v0.md)（轻量级 BI 报表与填报初版归档）  
-> **相关文档**：[CONTEXT.md](./CONTEXT.md) | [ADR-0001](./adr/0001-hybrid-pi-agent-over-bi-workflow.md) | [ADR-0002](./adr/0002-semantic-as-code-yaml.md) | [ADR-0003](./adr/0003-ast-subquery-wrap-guardrail.md) | [ADR-0004](./adr/0004-v1-no-sandbox-multi-datasource.md) | [ADR-0005](./adr/0005-merge-bi-and-ai-ask-data-gateway.md) | [ADR-0006](./adr/0006-post-for-dataset-query-apis.md)
+> **相关文档**：[CONTEXT.md](./CONTEXT.md) | [ADR-0001](./adr/0001-hybrid-pi-agent-over-bi-workflow.md) | [ADR-0002](./adr/0002-semantic-as-code-yaml.md) | [ADR-0003](./adr/0003-ast-subquery-wrap-guardrail.md) | [ADR-0004](./adr/0004-v1-no-sandbox-multi-datasource.md) | [ADR-0005](./adr/0005-merge-bi-and-ai-ask-data-gateway.md) | [ADR-0006](./adr/0006-post-for-dataset-query-apis.md) | [ADR-0007](./adr/0007-sql-datasets-over-semantic-query-engine.md)
 
 ---
 
@@ -170,7 +170,7 @@ slate-bi/
 │   ├── CONTEXT.md                 # 统一术语表
 │   ├── HANDOFF.md                 # 阶段交接与路线
 │   ├── unified-architecture.md    # 本文档
-│   ├── adr/                       # 0001~0006 架构决策记录
+│   ├── adr/                       # 0001~0007 架构决策记录
 │   └── archive/                   # 历史归档文档
 ├── server/                        # 统一后端（FastAPI：数据查询网关 + /mcp + 未来管理 API + static SDK）
 │   ├── slate_server/              # 核心源码（dialects / ast_guard / engine / mcp_endpoint / store ...）
