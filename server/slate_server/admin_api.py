@@ -7,8 +7,8 @@ All endpoints require `admin` or `developer` role and reuse `WorkspaceStore`,
 
 from __future__ import annotations
 
-import secrets
 import time
+import uuid
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
@@ -114,8 +114,8 @@ def _summarize_config(dialect: str, config: dict[str, Any]) -> str:
     return ""
 
 
-def _generate_code(prefix: str) -> str:
-    return f"{prefix}_{secrets.token_hex(4)}"
+def _new_uuid() -> str:
+    return str(uuid.uuid4())
 
 
 class DatasourceUpsertPayload(BaseModel):
@@ -130,7 +130,8 @@ class DatasourceUpsertPayload(BaseModel):
 class SubjectUpsertPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    code: str | None = None
+    id: str | None = None
+    code: str = ""
     name: str
     description: str = ""
     datasource: str = "demo_sqlite"
@@ -141,6 +142,7 @@ class DatasetUpsertPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: str | None = None
+    code: str = ""
     name: str
     datasource: str | None = None
     sql: str
@@ -167,6 +169,7 @@ class SqlTrialPayload(BaseModel):
 class BoardMetaUpdatePayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    code: str | None = None
     name: str | None = None
     description: str | None = None
     visibility: VisibilityType | None = None
@@ -205,8 +208,8 @@ def create_admin_router(
         dataset_count = 0
         board_count = 0
         for s in subjects:
-            dataset_count += len(engine.store.list_datasets(s.code))
-            board_count += len(engine.store.list_boards(s.code))
+            dataset_count += len(engine.store.list_datasets(s.id))
+            board_count += len(engine.store.list_boards(s.id))
         base = str(request.base_url).rstrip("/")
         return {
             "user": {"user_id": ctx.user_id, "role": ctx.role},
@@ -405,8 +408,8 @@ def create_admin_router(
     async def list_admin_subjects(_: RequestContext = Depends(require_author)) -> dict[str, Any]:
         items = []
         for s in engine.store.list_subjects():
-            datasets = engine.store.list_datasets(s.code)
-            boards = engine.store.list_boards(s.code)
+            datasets = engine.store.list_datasets(s.id)
+            boards = engine.store.list_boards(s.id)
             items.append(
                 {
                     **s.model_dump(),
@@ -422,9 +425,10 @@ def create_admin_router(
         _: RequestContext = Depends(require_author),
     ) -> dict[str, Any]:
         engine.get_adapter(payload.datasource)
-        code = (payload.code or "").strip() or _generate_code("subj")
+        subject_id = (payload.id or "").strip() or _new_uuid()
         spec = SubjectSpec(
-            code=code,
+            id=subject_id,
+            code=payload.code.strip(),
             name=payload.name.strip(),
             description=payload.description.strip(),
             datasource=payload.datasource,
@@ -440,7 +444,7 @@ def create_admin_router(
         _: RequestContext = Depends(require_author),
     ) -> dict[str, Any]:
         engine.store.delete_subject(subject_code, force=force)
-        return {"deleted": True, "subject_code": subject_code}
+        return {"deleted": True, "subject_id": subject_code, "subject_code": subject_code}
 
     # --- Datasets ---
 
@@ -453,7 +457,7 @@ def create_admin_router(
         usage: dict[str, list[dict[str, str]]] = {}
         for b in boards:
             for ds_id in b.datasets:
-                usage.setdefault(ds_id, []).append({"code": b.code, "name": b.name})
+                usage.setdefault(ds_id, []).append({"id": b.id, "code": b.code, "name": b.name})
 
         datasets = [
             {
@@ -462,7 +466,7 @@ def create_admin_router(
             }
             for d in engine.store.list_datasets(subject_code)
         ]
-        return {"subject_code": subject_code, "datasets": datasets}
+        return {"subject_id": subject_code, "subject_code": subject_code, "datasets": datasets}
 
     @router.post("/subjects/{subject_code}/datasets")
     async def upsert_admin_dataset(
@@ -472,9 +476,10 @@ def create_admin_router(
     ) -> dict[str, Any]:
         if payload.datasource:
             engine.get_adapter(payload.datasource)
-        ds_id = (payload.id or "").strip() or _generate_code("ds")
+        ds_id = (payload.id or "").strip() or _new_uuid()
         spec = DatasetSpec(
             id=ds_id,
+            code=payload.code.strip(),
             name=payload.name.strip(),
             datasource=payload.datasource or None,
             sql=payload.sql,
@@ -533,13 +538,14 @@ def create_admin_router(
         )
         items = []
         for s in target_subjects:
-            for b in engine.store.list_boards(s.code):
+            for b in engine.store.list_boards(s.id):
                 items.append(
                     {
                         **b.model_dump(),
-                        "subject_code": s.code,
+                        "subject_id": s.id,
+                        "subject_code": s.id,
                         "subject_name": s.name,
-                        "board_url": f"/boards/{s.code}/{b.code}/index.html",
+                        "board_url": f"/boards/{s.id}/{b.id}/index.html",
                     }
                 )
         return {"boards": items}
@@ -554,6 +560,7 @@ def create_admin_router(
         updated = engine.store.update_board_meta(
             subject_code,
             board_code,
+            code=payload.code,
             name=payload.name,
             description=payload.description,
             visibility=payload.visibility,

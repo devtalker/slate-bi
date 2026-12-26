@@ -16,11 +16,12 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from slate_server.auth import VisibilityType
 
-SAFE_CODE_RE = re.compile(r"^[a-z][a-z0-9_-]{1,63}$")
+SAFE_CODE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,63}$")
+SEMANTIC_CODE_RE = re.compile(r"^[a-z][a-z0-9_-]{1,63}$")
 SCRIPT_BLOCK_RE = re.compile(r"<script\b[^>]*>(.*?)</script>", re.IGNORECASE | re.DOTALL)
 RAW_NET_RE = re.compile(r"\b(fetch\s*\(|axios\b|XMLHttpRequest\b)", re.IGNORECASE)
 PARENT_ESCAPE_RE = re.compile(r"\b(window\.parent|top\.location|parent\.document)\b", re.IGNORECASE)
@@ -34,17 +35,29 @@ class AssetStoreError(ValueError):
 class SubjectSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    code: str
+    id: str = ""
+    code: str = ""
     name: str
     description: str = ""
     datasource: str = "default"
     allowed_tables: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _compat_id_and_code(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            d = dict(data)
+            if not d.get("id") and d.get("code"):
+                d["id"] = d["code"]
+            return d
+        return data
 
 
 class DatasetSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: str
+    code: str = ""
     name: str
     datasource: str | None = None
     sql: str
@@ -60,13 +73,24 @@ class DatasetSpec(BaseModel):
 class BoardSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    code: str
+    id: str = ""
+    code: str = ""
     name: str
     description: str = ""
     owner_id: str = "dev_admin"
     visibility: VisibilityType = "owner"
     allowlist: list[str] = Field(default_factory=list)
     datasets: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _compat_id_and_code(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            d = dict(data)
+            if not d.get("id") and d.get("code"):
+                d["id"] = d["code"]
+            return d
+        return data
 
 
 def lint_board_html(html: str) -> list[str]:
@@ -116,97 +140,130 @@ class WorkspaceStore:
             )
         return code
 
+    @staticmethod
+    def _validate_semantic_code(code: str, label: str) -> str:
+        c = code.strip()
+        if c and not SEMANTIC_CODE_RE.match(c):
+            raise AssetStoreError(
+                f"Invalid semantic {label} '{c}': must match {SEMANTIC_CODE_RE.pattern}"
+            )
+        return c
+
     def list_subjects(self) -> list[SubjectSpec]:
         return [SubjectSpec(**_load_yaml(p)) for p in sorted(self.root.glob("*/subject.yaml"))]
 
-    def get_subject(self, subject_code: str) -> SubjectSpec:
-        self._validate_code(subject_code, "subject_code")
-        path = self.root / subject_code / "subject.yaml"
+    def get_subject(self, subject_id: str) -> SubjectSpec:
+        self._validate_code(subject_id, "subject_id")
+        path = self.root / subject_id / "subject.yaml"
         if not path.is_file():
-            raise AssetStoreError(f"Subject not found: {subject_code}")
+            raise AssetStoreError(f"Subject not found: {subject_id}")
         return SubjectSpec(**_load_yaml(path))
 
     def upsert_subject(self, spec: SubjectSpec) -> Path:
-        self._validate_code(spec.code, "subject_code")
-        s_dir = self.root / spec.code
+        subject_id = spec.id or spec.code
+        self._validate_code(subject_id, "subject_id")
+        sem_code = self._validate_semantic_code(spec.code, "code")
+        if sem_code:
+            for existing in self.list_subjects():
+                if existing.id != subject_id and existing.code == sem_code:
+                    raise AssetStoreError(f"Subject semantic code '{sem_code}' already exists")
+        normalized = spec.model_copy(update={"id": subject_id, "code": sem_code})
+        s_dir = self.root / subject_id
         s_dir.mkdir(parents=True, exist_ok=True)
         path = s_dir / "subject.yaml"
         path.write_text(
-            yaml.safe_dump(spec.model_dump(), allow_unicode=True, sort_keys=False),
+            yaml.safe_dump(normalized.model_dump(), allow_unicode=True, sort_keys=False),
             encoding="utf-8",
         )
         return path
 
-    def delete_subject(self, subject_code: str, *, force: bool = False) -> None:
-        self.get_subject(subject_code)
+    def delete_subject(self, subject_id: str, *, force: bool = False) -> None:
+        self.get_subject(subject_id)
         if not force:
-            datasets = self.list_datasets(subject_code)
-            boards = self.list_boards(subject_code)
+            datasets = self.list_datasets(subject_id)
+            boards = self.list_boards(subject_id)
             if datasets or boards:
                 raise AssetStoreError(
-                    f"Subject '{subject_code}' still contains {len(datasets)} dataset(s) and "
+                    f"Subject '{subject_id}' still contains {len(datasets)} dataset(s) and "
                     f"{len(boards)} board(s); delete them first or pass force=true"
                 )
-        shutil.rmtree(self.root / subject_code)
+        shutil.rmtree(self.root / subject_id)
 
-    def list_datasets(self, subject_code: str) -> list[DatasetSpec]:
-        self.get_subject(subject_code)
-        ds_dir = self.root / subject_code / "datasets"
+    def list_datasets(self, subject_id: str) -> list[DatasetSpec]:
+        self.get_subject(subject_id)
+        ds_dir = self.root / subject_id / "datasets"
         if not ds_dir.is_dir():
             return []
         return [DatasetSpec(**_load_yaml(p)) for p in sorted(ds_dir.glob("*.yaml"))]
 
-    def get_dataset(self, subject_code: str, dataset_id: str) -> DatasetSpec:
-        self.get_subject(subject_code)
+    def get_dataset(self, subject_id: str, dataset_id: str) -> DatasetSpec:
+        self.get_subject(subject_id)
         self._validate_code(dataset_id, "dataset_id")
-        path = self.root / subject_code / "datasets" / f"{dataset_id}.yaml"
+        path = self.root / subject_id / "datasets" / f"{dataset_id}.yaml"
         if not path.is_file():
-            raise AssetStoreError(f"Dataset not found: {subject_code}/{dataset_id}")
+            raise AssetStoreError(f"Dataset not found: {subject_id}/{dataset_id}")
         return DatasetSpec(**_load_yaml(path))
 
-    def upsert_dataset(self, subject_code: str, spec: DatasetSpec) -> Path:
-        self.get_subject(subject_code)
+    def upsert_dataset(self, subject_id: str, spec: DatasetSpec) -> Path:
+        self.get_subject(subject_id)
         self._validate_code(spec.id, "dataset_id")
-        ds_dir = self.root / subject_code / "datasets"
+        sem_code = self._validate_semantic_code(spec.code, "code")
+        if sem_code:
+            for existing in self.list_datasets(subject_id):
+                if existing.id != spec.id and existing.code == sem_code:
+                    raise AssetStoreError(
+                        f"Dataset semantic code '{sem_code}' already exists under subject '{subject_id}'"
+                    )
+        normalized = spec.model_copy(update={"code": sem_code})
+        ds_dir = self.root / subject_id / "datasets"
         ds_dir.mkdir(parents=True, exist_ok=True)
         path = ds_dir / f"{spec.id}.yaml"
         path.write_text(
-            yaml.safe_dump(spec.model_dump(exclude_none=True), allow_unicode=True, sort_keys=False),
+            yaml.safe_dump(normalized.model_dump(exclude_none=True), allow_unicode=True, sort_keys=False),
             encoding="utf-8",
         )
         return path
 
-    def delete_dataset(self, subject_code: str, dataset_id: str) -> None:
-        self.get_dataset(subject_code, dataset_id)
-        (self.root / subject_code / "datasets" / f"{dataset_id}.yaml").unlink()
+    def delete_dataset(self, subject_id: str, dataset_id: str) -> None:
+        self.get_dataset(subject_id, dataset_id)
+        (self.root / subject_id / "datasets" / f"{dataset_id}.yaml").unlink()
 
-    def list_boards(self, subject_code: str) -> list[BoardSpec]:
-        self.get_subject(subject_code)
-        boards_dir = self.root / subject_code / "boards"
+    def list_boards(self, subject_id: str) -> list[BoardSpec]:
+        self.get_subject(subject_id)
+        boards_dir = self.root / subject_id / "boards"
         if not boards_dir.is_dir():
             return []
         return [BoardSpec(**_load_yaml(p)) for p in sorted(boards_dir.glob("*/board.yaml"))]
 
-    def get_board(self, subject_code: str, board_code: str) -> tuple[BoardSpec, str]:
-        self.get_subject(subject_code)
-        self._validate_code(board_code, "board_code")
-        b_dir = self.root / subject_code / "boards" / board_code
+    def get_board(self, subject_id: str, board_id: str) -> tuple[BoardSpec, str]:
+        self.get_subject(subject_id)
+        self._validate_code(board_id, "board_id")
+        b_dir = self.root / subject_id / "boards" / board_id
         spec_path = b_dir / "board.yaml"
         html_path = b_dir / "index.html"
         if not spec_path.is_file() or not html_path.is_file():
-            raise AssetStoreError(f"Board not found: {subject_code}/{board_code}")
+            raise AssetStoreError(f"Board not found: {subject_id}/{board_id}")
         return BoardSpec(**_load_yaml(spec_path)), html_path.read_text(encoding="utf-8")
 
-    def put_board(self, subject_code: str, spec: BoardSpec, html: str) -> Path:
-        self.get_subject(subject_code)
-        self._validate_code(spec.code, "board_code")
+    def put_board(self, subject_id: str, spec: BoardSpec, html: str) -> Path:
+        self.get_subject(subject_id)
+        board_id = spec.id or spec.code
+        self._validate_code(board_id, "board_id")
+        sem_code = self._validate_semantic_code(spec.code, "code")
+        if sem_code:
+            for existing in self.list_boards(subject_id):
+                if existing.id != board_id and existing.code == sem_code:
+                    raise AssetStoreError(
+                        f"Board semantic code '{sem_code}' already exists under subject '{subject_id}'"
+                    )
         violations = lint_board_html(html)
         if violations:
             raise AssetStoreError("Board HTML static check failed: " + "; ".join(violations))
-        b_dir = self.root / subject_code / "boards" / spec.code
+        normalized = spec.model_copy(update={"id": board_id, "code": sem_code})
+        b_dir = self.root / subject_id / "boards" / board_id
         b_dir.mkdir(parents=True, exist_ok=True)
         (b_dir / "board.yaml").write_text(
-            yaml.safe_dump(spec.model_dump(), allow_unicode=True, sort_keys=False),
+            yaml.safe_dump(normalized.model_dump(), allow_unicode=True, sort_keys=False),
             encoding="utf-8",
         )
         html_path = b_dir / "index.html"
@@ -215,34 +272,43 @@ class WorkspaceStore:
 
     def update_board_meta(
         self,
-        subject_code: str,
-        board_code: str,
+        subject_id: str,
+        board_id: str,
         *,
+        code: str | None = None,
         name: str | None = None,
         description: str | None = None,
         visibility: VisibilityType | None = None,
         allowlist: list[str] | None = None,
     ) -> BoardSpec:
-        spec, _ = self.get_board(subject_code, board_code)
-        updated = spec.model_copy(
-            update={
-                k: v
-                for k, v in {
-                    "name": name,
-                    "description": description,
-                    "visibility": visibility,
-                    "allowlist": allowlist,
-                }.items()
-                if v is not None
-            }
-        )
-        spec_path = self.root / subject_code / "boards" / board_code / "board.yaml"
+        spec, _ = self.get_board(subject_id, board_id)
+        updates: dict[str, Any] = {}
+        if code is not None:
+            sem_code = self._validate_semantic_code(code, "code")
+            if sem_code:
+                for existing in self.list_boards(subject_id):
+                    if existing.id != spec.id and existing.code == sem_code:
+                        raise AssetStoreError(
+                            f"Board semantic code '{sem_code}' already exists under subject '{subject_id}'"
+                        )
+            updates["code"] = sem_code
+        for k, v in {
+            "name": name,
+            "description": description,
+            "visibility": visibility,
+            "allowlist": allowlist,
+        }.items():
+            if v is not None:
+                updates[k] = v
+
+        updated = spec.model_copy(update=updates)
+        spec_path = self.root / subject_id / "boards" / board_id / "board.yaml"
         spec_path.write_text(
             yaml.safe_dump(updated.model_dump(), allow_unicode=True, sort_keys=False),
             encoding="utf-8",
         )
         return updated
 
-    def delete_board(self, subject_code: str, board_code: str) -> None:
-        self.get_board(subject_code, board_code)
-        shutil.rmtree(self.root / subject_code / "boards" / board_code)
+    def delete_board(self, subject_id: str, board_id: str) -> None:
+        self.get_board(subject_id, board_id)
+        shutil.rmtree(self.root / subject_id / "boards" / board_id)

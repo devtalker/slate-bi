@@ -72,6 +72,7 @@ export interface ColumnItem {
 }
 
 export interface SubjectItem {
+  id: string;
   code: string;
   name: string;
   description: string;
@@ -84,6 +85,7 @@ export interface SubjectItem {
 
 export interface DatasetItem {
   id: string;
+  code: string;
   name: string;
   datasource?: string | null;
   sql: string;
@@ -93,12 +95,13 @@ export interface DatasetItem {
   forbid_select_star?: boolean;
   max_rows?: number | null;
   export_columns?: Record<string, string>;
-  used_by_boards?: Array<{ code: string; name: string }>;
+  used_by_boards?: Array<{ id: string; code: string; name: string }>;
 }
 
 export type VisibilityType = "owner" | "authenticated" | "allowlist";
 
 export interface BoardItem {
+  id: string;
   code: string;
   name: string;
   description: string;
@@ -106,6 +109,7 @@ export interface BoardItem {
   visibility: VisibilityType;
   allowlist: string[];
   datasets: string[];
+  subject_id?: string;
   subject_code?: string;
   subject_name?: string;
   board_url?: string;
@@ -188,6 +192,7 @@ export const api = {
   // Subjects
   listAdminSubjects: () => request<{ subjects: SubjectItem[] }>("/api/admin/subjects"),
   upsertSubject: (payload: {
+    id?: string;
     code?: string;
     name: string;
     description: string;
@@ -198,21 +203,22 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  deleteSubject: (code: string, force = false) =>
+  deleteSubject: (subjectId: string, force = false) =>
     request<{ deleted: boolean }>(
-      `/api/admin/subjects/${encodeURIComponent(code)}?force=${force ? "true" : "false"}`,
+      `/api/admin/subjects/${encodeURIComponent(subjectId)}?force=${force ? "true" : "false"}`,
       { method: "DELETE" }
     ),
 
   // Datasets & SQL Trial
-  listDatasets: (subjectCode: string) =>
-    request<{ subject_code: string; datasets: DatasetItem[] }>(
-      `/api/admin/subjects/${encodeURIComponent(subjectCode)}/datasets`
+  listDatasets: (subjectId: string) =>
+    request<{ subject_id: string; datasets: DatasetItem[] }>(
+      `/api/admin/subjects/${encodeURIComponent(subjectId)}/datasets`
     ),
   upsertDataset: (
-    subjectCode: string,
+    subjectId: string,
     payload: {
       id?: string;
+      code?: string;
       name: string;
       datasource?: string | null;
       sql: string;
@@ -224,7 +230,7 @@ export const api = {
     }
   ) =>
     request<{ saved: boolean; dataset: DatasetItem }>(
-      `/api/admin/subjects/${encodeURIComponent(subjectCode)}/datasets`,
+      `/api/admin/subjects/${encodeURIComponent(subjectId)}/datasets`,
       { method: "POST", body: JSON.stringify(payload) }
     ),
   deleteDataset: (subjectCode: string, datasetId: string) =>
@@ -252,9 +258,10 @@ export const api = {
     return request<{ boards: BoardItem[] }>(`/api/admin/boards${q}`);
   },
   updateBoardMeta: (
-    subjectCode: string,
-    boardCode: string,
+    subjectId: string,
+    boardId: string,
     payload: {
+      code?: string;
       name?: string;
       description?: string;
       visibility?: VisibilityType;
@@ -262,7 +269,7 @@ export const api = {
     }
   ) =>
     request<{ saved: boolean; board: BoardItem }>(
-      `/api/admin/subjects/${encodeURIComponent(subjectCode)}/boards/${encodeURIComponent(boardCode)}`,
+      `/api/admin/subjects/${encodeURIComponent(subjectId)}/boards/${encodeURIComponent(boardId)}`,
       { method: "PATCH", body: JSON.stringify(payload) }
     ),
   deleteBoard: (subjectCode: string, boardCode: string) =>

@@ -33,17 +33,17 @@
             <span class="nav-count">{{ totalBoards }}</span>
           </div>
           <template v-if="!collapsed">
-            <div v-for="subj in portalSubjects" :key="subj.code" class="subject-group">
+            <div v-for="subj in portalSubjects" :key="subj.id" class="subject-group">
               <div class="subject-group-label" :title="subj.name">
                 <FolderKanban :size="13" />
                 <span>{{ subj.name }}</span>
               </div>
               <button
                 v-for="b in subj.boards || []"
-                :key="b.code"
+                :key="b.id"
                 class="nav-item board-item"
-                :class="{ active: isBoardActive(subj.code, b.code) }"
-                @click="openBoard(subj.code, b.code)"
+                :class="{ active: isBoardActive(subj.id, b.id) }"
+                @click="openBoard(subj.id, b.id)"
               >
                 <LayoutDashboard :size="14" />
                 <span class="nav-label">{{ b.name }}</span>
@@ -139,12 +139,12 @@ const userInitial = computed(() =>
   (currentUser.value.user_id || "S").slice(0, 1).toUpperCase()
 );
 
-function isBoardActive(subjectCode: string, boardCode: string) {
+function isBoardActive(subjectId: string, boardId: string) {
   return (
-    route.path === `/portal/${subjectCode}/${boardCode}` ||
+    route.path === `/portal/${subjectId}/${boardId}` ||
     (route.path === "/portal" &&
-      portalSubjects.value[0]?.code === subjectCode &&
-      portalSubjects.value[0]?.boards?.[0]?.code === boardCode)
+      portalSubjects.value[0]?.id === subjectId &&
+      portalSubjects.value[0]?.boards?.[0]?.id === boardId)
   );
 }
 

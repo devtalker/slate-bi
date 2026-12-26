@@ -23,7 +23,7 @@ SlateBI 网关在 `/mcp` 暴露无状态 Streamable HTTP 工具（需 `admin` �
 | `read_board_page(subject_code, board_code)` | 读取已有看板元数据与 `index.html` |
 | `put_board_page(subject_code, board_code, name, datasets, html, description?, visibility="owner")` | 经静态安全门禁校验后发布看板（写入 `board.yaml` + `index.html`） |
 
-所有标识（`subject_code`、`dataset_id`、`board_code`）必须匹配 `^[a-z][a-z0-9_-]{1,63}$`。
+所有技术主键（`id`：UUID 或既有标识）需匹配 `^[a-z0-9][a-z0-9_-]{1,63}$`；可选语义编码（`code`）需匹配 `^[a-z][a-z0-9_-]{1,63}$` 且在同作用域内唯一。看板 `board.yaml` 与 `index.html` 中对上游主题、数据集的引用一律使用不可变主键 `id`（而非可修改的语义 `code`）。
 
 ## 开发流程
 

@@ -11,7 +11,10 @@
       <div class="context-left">
         <div class="context-title-line">
           <h1 class="context-title">{{ subject.name }}</h1>
-          <span class="context-code mono">{{ subject.code }}</span>
+          <span v-if="subject.code" class="context-code mono">{{ subject.code }}</span>
+          <span class="context-id mono" :title="subject.id" @click="copyText(subject.id, '主题 ID')">
+            ID: {{ subject.id }}
+          </span>
         </div>
         <p class="context-desc">{{ subject.description || "暂无业务描述" }}</p>
         <div class="relation-pills">
@@ -51,11 +54,11 @@
               >
                 <div class="dataset-btn-name">{{ d.name }}</div>
                 <div class="dataset-btn-meta mono">
-                  <span>{{ d.id }}</span>
+                  <span>{{ d.code || d.id.slice(0, 8) }}</span>
                   <span v-if="d.params.length">{{ d.params.length }} 参</span>
                 </div>
                 <div v-if="d.used_by_boards?.length" class="used-by-row">
-                  <span v-for="b in d.used_by_boards" :key="b.code" class="used-pill">
+                  <span v-for="b in d.used_by_boards" :key="b.id" class="used-pill">
                     用于：{{ b.name }}
                   </span>
                 </div>
@@ -70,6 +73,14 @@
                 <div class="field">
                   <label>数据集名称 *</label>
                   <el-input v-model="dsForm.name" placeholder="例如：月度核心指标" />
+                </div>
+                <div class="field">
+                  <label>语义编码（code，可选，同主题内唯一）</label>
+                  <el-input
+                    v-model="dsForm.code"
+                    class="mono"
+                    placeholder="例如：monthly_kpi（主键 UUID 自动生成）"
+                  />
                 </div>
                 <div class="field">
                   <label>声明参数（可选）</label>
@@ -87,15 +98,10 @@
                   <label>行级权限字段（row_perm_field，可选）</label>
                   <el-input v-model="dsForm.row_perm_field" clearable placeholder="如 region_code" />
                 </div>
-                <div class="field">
-                  <label>自定义标识（可选，留空自动生成随机 ID）</label>
-                  <el-input
-                    v-model="dsForm.id"
-                    :disabled="!isNewDataset"
-                    class="mono"
-                    placeholder="留空自动生成如 ds_7e9f2a1c"
-                  />
-                </div>
+              </div>
+              <div v-if="!isNewDataset && dsForm.id" class="uuid-strip">
+                <span>引用主键（UUID）：<code class="mono">{{ dsForm.id }}</code></span>
+                <el-button size="small" text type="primary" @click="copyText(dsForm.id, '数据集 ID')">复制 ID</el-button>
               </div>
 
               <div class="sql-header">
@@ -167,11 +173,11 @@
       <!-- Tab 2: Boards -->
       <el-tab-pane :label="`看板（${boards.length}）`" name="boards">
         <div v-if="boards.length" class="board-cards-grid">
-          <div v-for="b in boards" :key="b.code" class="surface-card board-card">
+          <div v-for="b in boards" :key="b.id" class="surface-card board-card">
             <div class="board-card-top">
               <div>
                 <div class="board-card-name">{{ b.name }}</div>
-                <div class="board-card-code mono">{{ b.code }}</div>
+                <div class="board-card-code mono">{{ b.code || b.id }}</div>
               </div>
               <el-tag size="small" :type="visibilityType(b.visibility)" effect="light">
                 {{ visibilityLabel(b.visibility) }}
@@ -214,6 +220,9 @@
       <el-form label-position="top">
         <el-form-item label="看板名称" required>
           <el-input v-model="boardEditForm.name" />
+        </el-form-item>
+        <el-form-item label="语义编码（code，可选，同主题内唯一）">
+          <el-input v-model="boardEditForm.code" class="mono" placeholder="例如：sales_overview" />
         </el-form-item>
         <el-form-item label="描述">
           <el-input v-model="boardEditForm.description" type="textarea" :rows="2" />
@@ -274,6 +283,7 @@ const loadingDatasets = ref(false);
 const isNewDataset = ref(false);
 const dsForm = ref({
   id: "",
+  code: "",
   name: "",
   sql: "",
   params: [] as string[],
@@ -286,14 +296,20 @@ const trialResult = ref<SqlTrialResult | null>(null);
 const trialError = ref("");
 
 const boardDialogVisible = ref(false);
-const editingBoardCode = ref("");
+const editingBoardId = ref("");
 const savingBoard = ref(false);
 const boardEditForm = ref({
+  code: "",
   name: "",
   description: "",
   visibility: "owner" as VisibilityType,
   allowlist: [] as string[],
 });
+
+async function copyText(text: string, label: string) {
+  await navigator.clipboard.writeText(text);
+  ElMessage.success(`已复制${label}`);
+}
 
 function visibilityLabel(v: VisibilityType) {
   if (v === "authenticated") return "全员可见";
@@ -316,7 +332,7 @@ async function loadWorkspace() {
       api.listDatasets(subjectCode.value),
       api.listBoards(subjectCode.value),
     ]);
-    subject.value = subjRes.subjects.find((s) => s.code === subjectCode.value) || null;
+    subject.value = subjRes.subjects.find((s) => s.id === subjectCode.value || s.code === subjectCode.value) || null;
     datasets.value = dsRes.datasets;
     boards.value = bRes.boards;
     if (dsRes.datasets.length) {
@@ -335,6 +351,7 @@ function selectDataset(d: DatasetItem) {
   isNewDataset.value = false;
   dsForm.value = {
     id: d.id,
+    code: d.code || "",
     name: d.name,
     sql: d.sql,
     params: [...d.params],
@@ -355,6 +372,7 @@ function startNewDataset() {
   isNewDataset.value = true;
   dsForm.value = {
     id: "",
+    code: "",
     name: "",
     sql: "SELECT 1 AS ok",
     params: [],
@@ -412,13 +430,14 @@ async function saveDataset() {
   savingDataset.value = true;
   try {
     const res = await api.upsertDataset(subjectCode.value, {
-      id: dsForm.value.id.trim() || undefined,
+      id: isNewDataset.value ? undefined : dsForm.value.id,
+      code: dsForm.value.code.trim(),
       name: dsForm.value.name.trim(),
       sql: dsForm.value.sql,
       params: dsForm.value.params,
       row_perm_field: dsForm.value.row_perm_field.trim() || null,
     });
-    ElMessage.success(`数据集已保存（ID: ${res.dataset.id}）`);
+    ElMessage.success("数据集已保存");
     const listRes = await api.listDatasets(subjectCode.value);
     datasets.value = listRes.datasets;
     const found = listRes.datasets.find((d) => d.id === res.dataset.id);
@@ -449,18 +468,19 @@ async function removeDataset() {
 }
 
 function previewBoard(b: BoardItem) {
-  router.push(`/portal/${subjectCode.value}/${b.code}`);
+  router.push(`/portal/${subjectCode.value}/${b.id}`);
 }
 
 async function copyBoardLink(b: BoardItem) {
-  const url = `${window.location.origin}/boards/${subjectCode.value}/${b.code}/index.html`;
+  const url = `${window.location.origin}/boards/${subjectCode.value}/${b.id}/index.html`;
   await navigator.clipboard.writeText(url);
   ElMessage.success("已复制看板直链");
 }
 
 function openBoardEdit(b: BoardItem) {
-  editingBoardCode.value = b.code;
+  editingBoardId.value = b.id;
   boardEditForm.value = {
+    code: b.code || "",
     name: b.name,
     description: b.description || "",
     visibility: b.visibility,
@@ -470,10 +490,11 @@ function openBoardEdit(b: BoardItem) {
 }
 
 async function saveBoardMeta() {
-  if (!editingBoardCode.value || !boardEditForm.value.name.trim()) return;
+  if (!editingBoardId.value || !boardEditForm.value.name.trim()) return;
   savingBoard.value = true;
   try {
-    await api.updateBoardMeta(subjectCode.value, editingBoardCode.value, {
+    await api.updateBoardMeta(subjectCode.value, editingBoardId.value, {
+      code: boardEditForm.value.code.trim(),
       name: boardEditForm.value.name.trim(),
       description: boardEditForm.value.description.trim(),
       visibility: boardEditForm.value.visibility,
@@ -497,7 +518,7 @@ async function removeBoard(b: BoardItem) {
       confirmButtonText: "删除",
       cancelButtonText: "取消",
     });
-    await api.deleteBoard(subjectCode.value, b.code);
+    await api.deleteBoard(subjectCode.value, b.id);
     ElMessage.success("看板已删除");
     await loadWorkspace();
     emit("refresh-nav");
@@ -551,10 +572,32 @@ onMounted(loadWorkspace);
 
 .context-code {
   font-size: 12px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.context-id {
+  font-size: 11.5px;
   color: var(--text-muted);
   background: var(--bg-subtle);
   padding: 2px 8px;
   border-radius: 6px;
+  cursor: pointer;
+}
+
+.uuid-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 5px 10px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
 .context-desc {

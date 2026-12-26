@@ -88,9 +88,9 @@
           <div v-if="boards.length" class="board-list">
             <div
               v-for="b in boards"
-              :key="`${b.subject_code}/${b.code}`"
+              :key="`${b.subject_id || b.subject_code}/${b.id}`"
               class="board-row"
-              @click="router.push(`/portal/${b.subject_code}/${b.code}`)"
+              @click="router.push(`/portal/${b.subject_id || b.subject_code}/${b.id}`)"
             >
               <div class="board-row-main">
                 <div class="board-row-name">{{ b.name }}</div>

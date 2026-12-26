@@ -57,9 +57,9 @@ const reloadNonce = ref(0);
 const frameEl = ref<HTMLIFrameElement | null>(null);
 
 const activeSubject = computed(() => {
-  const code = route.params.subject as string | undefined;
-  if (code) {
-    return portalSubjects.value.find((s) => s.code === code) || null;
+  const sid = route.params.subject as string | undefined;
+  if (sid) {
+    return portalSubjects.value.find((s) => s.id === sid || s.code === sid) || null;
   }
   return portalSubjects.value[0] || null;
 });
@@ -67,16 +67,16 @@ const activeSubject = computed(() => {
 const activeBoard = computed(() => {
   const subj = activeSubject.value;
   if (!subj || !subj.boards?.length) return null;
-  const bCode = route.params.board as string | undefined;
-  if (bCode) {
-    return subj.boards.find((b) => b.code === bCode) || subj.boards[0];
+  const bid = route.params.board as string | undefined;
+  if (bid) {
+    return subj.boards.find((b) => b.id === bid || b.code === bid) || subj.boards[0];
   }
   return subj.boards[0];
 });
 
 const frameSrc = computed(() => {
   if (!activeSubject.value || !activeBoard.value) return "";
-  return `/boards/${activeSubject.value.code}/${activeBoard.value.code}/index.html`;
+  return `/boards/${activeSubject.value.id}/${activeBoard.value.id}/index.html`;
 });
 
 const frameKey = computed(() => `${frameSrc.value}::${reloadNonce.value}`);

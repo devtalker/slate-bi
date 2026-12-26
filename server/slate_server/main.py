@@ -266,7 +266,7 @@ def create_app(
         for s in ws_store.list_subjects():
             boards = [
                 b.model_dump()
-                for b in ws_store.list_boards(s.code)
+                for b in ws_store.list_boards(s.id)
                 if auth_provider.can_access_board(ctx, b.visibility, b.owner_id, b.allowlist)
             ]
             items.append({**s.model_dump(), "boards": boards})

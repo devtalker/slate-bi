@@ -3,11 +3,11 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">数据源管理</h1>
-        <p class="page-desc">统一管理数据库连接（持久化至内置 SQLite 元数据库），支持热加载、在线测通与按需浏览表结构</p>
+        <p class="page-desc">统一管理数据库连接（持久化至内置 SQLite 元数据库），支持热加载、在线测通与表结构浏览</p>
       </div>
       <div class="head-actions">
         <el-button @click="loadDatasources">刷新</el-button>
-        <el-button type="primary" @click="openCreateDrawer">
+        <el-button type="primary" @click="openCreateDialog">
           <Plus :size="15" style="margin-right: 5px;" />新建数据源
         </el-button>
       </div>
@@ -43,8 +43,8 @@
         </div>
 
         <div class="ds-card-footer">
-          <el-button size="small" plain type="primary" @click="openSchemaDrawer(ds)">
-            <Table2 :size="13" style="margin-right: 5px;" />浏览表结构
+          <el-button size="small" plain type="primary" @click="openSchemaPage(ds.name)">
+            <Table2 :size="13" style="margin-right: 5px;" />表与 Schema
           </el-button>
           <div class="ds-footer-right">
             <el-button
@@ -56,7 +56,7 @@
             >
               测试连接
             </el-button>
-            <el-button size="small" text @click="openConfigDrawer(ds)">
+            <el-button size="small" text @click="openConfigDialog(ds)">
               {{ ds.is_builtin ? "查看配置" : "编辑配置" }}
             </el-button>
             <el-button
@@ -73,11 +73,11 @@
       </div>
     </div>
 
-    <!-- Drawer 1: Create / View / Edit Datasource Config -->
-    <el-drawer
-      v-model="configDrawerVisible"
-      :title="configDrawerTitle"
-      size="500px"
+    <!-- Modal Dialog: Create / View / Edit Datasource Config -->
+    <el-dialog
+      v-model="configDialogVisible"
+      :title="configDialogTitle"
+      width="560px"
       destroy-on-close
     >
       <el-alert
@@ -90,26 +90,28 @@
       />
 
       <el-form label-position="top">
-        <el-form-item label="数据源标识（唯一名称，小写字母开头）" required>
-          <el-input
-            v-model="dsForm.name"
-            :disabled="isEditingConfig || configReadOnly"
-            placeholder="例如：prod_dm8 或 analytics_ch"
-          />
-        </el-form-item>
+        <div class="two-col">
+          <el-form-item label="数据源标识（唯一名称）" required>
+            <el-input
+              v-model="dsForm.name"
+              :disabled="isEditingConfig || configReadOnly"
+              placeholder="例如：prod_dm8"
+            />
+          </el-form-item>
 
-        <el-form-item label="数据库类型（方言）" required>
-          <el-select
-            v-model="dsForm.dialect"
-            :disabled="isEditingConfig || configReadOnly"
-            style="width: 100%;"
-          >
-            <el-option label="ClickHouse HTTP（只读 HTTP 接口）" value="clickhouse" />
-            <el-option label="达梦 DM8（JDBC）" value="dm8" />
-            <el-option label="星环 Inceptor（LDAP / PyHive）" value="inceptor" />
-            <el-option label="SQLite（本地文件 / 内存库）" value="sqlite" />
-          </el-select>
-        </el-form-item>
+          <el-form-item label="数据库类型（方言）" required>
+            <el-select
+              v-model="dsForm.dialect"
+              :disabled="isEditingConfig || configReadOnly"
+              style="width: 100%;"
+            >
+              <el-option label="ClickHouse HTTP" value="clickhouse" />
+              <el-option label="达梦 DM8（JDBC）" value="dm8" />
+              <el-option label="星环 Inceptor" value="inceptor" />
+              <el-option label="SQLite（本地/内存）" value="sqlite" />
+            </el-select>
+          </el-form-item>
+        </div>
 
         <!-- Dynamic dialect fields -->
         <template v-if="dsForm.dialect === 'sqlite'">
@@ -119,12 +121,14 @@
         </template>
 
         <template v-else-if="dsForm.dialect === 'clickhouse'">
-          <el-form-item label="HTTP 接口地址（url）" required>
-            <el-input v-model="dsForm.url" :disabled="configReadOnly" placeholder="例如：https://play.clickhouse.com/" />
-          </el-form-item>
-          <el-form-item label="默认数据库（database）">
-            <el-input v-model="dsForm.database" :disabled="configReadOnly" placeholder="default" />
-          </el-form-item>
+          <div class="two-col">
+            <el-form-item label="HTTP 接口地址（url）" required>
+              <el-input v-model="dsForm.url" :disabled="configReadOnly" placeholder="https://play.clickhouse.com/" />
+            </el-form-item>
+            <el-form-item label="默认数据库（database）">
+              <el-input v-model="dsForm.database" :disabled="configReadOnly" placeholder="default" />
+            </el-form-item>
+          </div>
           <div class="two-col">
             <el-form-item label="用户名">
               <el-input v-model="dsForm.username" :disabled="configReadOnly" placeholder="play" />
@@ -150,9 +154,14 @@
               <el-input-number v-model="dsForm.port" :min="1" :max="65535" :disabled="configReadOnly" style="width: 100%;" />
             </el-form-item>
           </div>
-          <el-form-item label="默认模式（schema）">
-            <el-input v-model="dsForm.schema" :disabled="configReadOnly" placeholder="如 YXUSER" />
-          </el-form-item>
+          <div class="two-col">
+            <el-form-item label="默认模式（schema）">
+              <el-input v-model="dsForm.schema" :disabled="configReadOnly" placeholder="如 YXUSER" />
+            </el-form-item>
+            <el-form-item label="JDBC 驱动 JAR 路径" required>
+              <el-input v-model="dsForm.jdbc_jar" :disabled="configReadOnly" placeholder="/path/to/DmJdbcDriver18.jar" />
+            </el-form-item>
+          </div>
           <div class="two-col">
             <el-form-item label="用户名" required>
               <el-input v-model="dsForm.username" :disabled="configReadOnly" />
@@ -167,9 +176,6 @@
               />
             </el-form-item>
           </div>
-          <el-form-item label="JDBC 驱动 JAR 路径（jdbc_jar）" required>
-            <el-input v-model="dsForm.jdbc_jar" :disabled="configReadOnly" placeholder="/path/to/DmJdbcDriver18.jar" />
-          </el-form-item>
         </template>
 
         <template v-else-if="dsForm.dialect === 'inceptor'">
@@ -206,98 +212,34 @@
       </el-form>
 
       <template #footer>
-        <el-button @click="configDrawerVisible = false">关闭</el-button>
+        <el-button @click="configDialogVisible = false">关闭</el-button>
         <el-button v-if="!configReadOnly" type="primary" :loading="savingConfig" @click="saveDatasource">
           保存并热加载
         </el-button>
       </template>
-    </el-drawer>
-
-    <!-- Drawer 2: Clean Dedicated Schema Explorer -->
-    <el-drawer
-      v-model="schemaDrawerVisible"
-      :title="`表结构浏览器 — ${schemaDs?.name || ''}`"
-      size="840px"
-      destroy-on-close
-    >
-      <div class="schema-drawer-grid">
-        <div class="schema-left">
-          <el-input
-            v-model="tableKeyword"
-            size="small"
-            clearable
-            placeholder="搜索表名后回车..."
-            style="margin-bottom: 10px;"
-            @keyup.enter="loadTables"
-            @clear="loadTables"
-          />
-          <div v-loading="loadingTables" class="schema-table-list">
-            <button
-              v-for="t in tables"
-              :key="t.table"
-              class="schema-table-btn"
-              :class="{ active: selectedTable === t.table }"
-              @click="selectTable(t.table)"
-            >
-              <Table2 :size="14" />
-              <span class="mono">{{ t.table }}</span>
-            </button>
-            <el-empty v-if="!loadingTables && !tables.length" description="暂无匹配表" :image-size="48" />
-          </div>
-        </div>
-
-        <div class="schema-right">
-          <div class="schema-right-head">
-            <span class="mono" style="font-weight: 600;">{{ selectedTable || "请选择左侧数据表" }}</span>
-            <span v-if="columns.length" class="col-meta">共 {{ columns.length }} 列</span>
-          </div>
-          <el-table
-            v-if="selectedTable"
-            v-loading="loadingCols"
-            :data="columns"
-            size="small"
-            stripe
-            border
-            height="calc(100vh - 180px)"
-          >
-            <el-table-column prop="name" label="字段名" min-width="150">
-              <template #default="{ row }"><span class="mono">{{ row.name }}</span></template>
-            </el-table-column>
-            <el-table-column prop="type" label="数据类型" min-width="130">
-              <template #default="{ row }"><el-tag size="small" type="info" effect="plain">{{ row.type }}</el-tag></template>
-            </el-table-column>
-            <el-table-column prop="nullable" label="可空" width="68" align="center">
-              <template #default="{ row }">{{ row.nullable ? "是" : "否" }}</template>
-            </el-table-column>
-            <el-table-column prop="comment" label="注释" min-width="120" show-overflow-tooltip />
-          </el-table>
-          <el-empty v-else description="点击左侧表名查看字段" :image-size="60" />
-        </div>
-      </div>
-    </el-drawer>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Database, Plus, Table2 } from "lucide-vue-next";
 import {
   api,
-  type ColumnItem,
   type DatasourceItem,
   type DatasourceKind,
   type DatasourceTestResult,
-  type TableItem,
 } from "../api/client";
 
+const router = useRouter();
 const loading = ref(false);
 const datasources = ref<DatasourceItem[]>([]);
 const testingName = ref("");
 const testResults = ref<Record<string, DatasourceTestResult>>({});
 
-// Config Drawer
-const configDrawerVisible = ref(false);
+const configDialogVisible = ref(false);
 const isEditingConfig = ref(false);
 const configReadOnly = ref(false);
 const savingConfig = ref(false);
@@ -316,20 +258,10 @@ const dsForm = ref({
   jdbc_jar: "",
 });
 
-const configDrawerTitle = computed(() => {
+const configDialogTitle = computed(() => {
   if (configReadOnly.value) return `数据源配置 — ${dsForm.value.name}`;
   return isEditingConfig.value ? `编辑数据源 — ${dsForm.value.name}` : "新建数据源";
 });
-
-// Schema Drawer
-const schemaDrawerVisible = ref(false);
-const schemaDs = ref<DatasourceItem | null>(null);
-const tableKeyword = ref("");
-const loadingTables = ref(false);
-const tables = ref<TableItem[]>([]);
-const selectedTable = ref("");
-const loadingCols = ref(false);
-const columns = ref<ColumnItem[]>([]);
 
 function dialectLabel(d: string) {
   if (d === "clickhouse") return "ClickHouse";
@@ -337,6 +269,10 @@ function dialectLabel(d: string) {
   if (d === "inceptor") return "星环 Inceptor";
   if (d === "sqlite") return "SQLite";
   return d;
+}
+
+function openSchemaPage(name: string) {
+  router.push(`/console/datasources/${encodeURIComponent(name)}`);
 }
 
 async function loadDatasources() {
@@ -351,7 +287,7 @@ async function loadDatasources() {
   }
 }
 
-function openCreateDrawer() {
+function openCreateDialog() {
   isEditingConfig.value = false;
   configReadOnly.value = false;
   dsForm.value = {
@@ -368,10 +304,10 @@ function openCreateDrawer() {
     password: "",
     jdbc_jar: "",
   };
-  configDrawerVisible.value = true;
+  configDialogVisible.value = true;
 }
 
-function openConfigDrawer(ds: DatasourceItem) {
+function openConfigDialog(ds: DatasourceItem) {
   isEditingConfig.value = true;
   configReadOnly.value = ds.is_builtin;
   const c = ds.config || {};
@@ -389,7 +325,7 @@ function openConfigDrawer(ds: DatasourceItem) {
     password: String(c.password || ""),
     jdbc_jar: String(c.jdbc_jar || ""),
   };
-  configDrawerVisible.value = true;
+  configDialogVisible.value = true;
 }
 
 async function saveDatasource() {
@@ -436,7 +372,7 @@ async function saveDatasource() {
       config,
     });
     ElMessage.success("数据源已保存并热加载");
-    configDrawerVisible.value = false;
+    configDialogVisible.value = false;
     await loadDatasources();
   } catch (err) {
     ElMessage.error(err instanceof Error ? err.message : "保存失败");
@@ -473,50 +409,6 @@ async function runTest(name: string) {
     ElMessage.error(err instanceof Error ? err.message : "测试连接失败");
   } finally {
     testingName.value = "";
-  }
-}
-
-async function openSchemaDrawer(ds: DatasourceItem) {
-  schemaDs.value = ds;
-  tableKeyword.value = "";
-  tables.value = [];
-  selectedTable.value = "";
-  columns.value = [];
-  schemaDrawerVisible.value = true;
-  await loadTables();
-}
-
-async function loadTables() {
-  if (!schemaDs.value) return;
-  loadingTables.value = true;
-  try {
-    const res = await api.listTables(schemaDs.value.name, tableKeyword.value);
-    tables.value = res.tables;
-    if (res.tables.length) {
-      await selectTable(res.tables[0].table);
-    } else {
-      selectedTable.value = "";
-      columns.value = [];
-    }
-  } catch (err) {
-    ElMessage.error(err instanceof Error ? err.message : "加载表列表失败");
-  } finally {
-    loadingTables.value = false;
-  }
-}
-
-async function selectTable(table: string) {
-  if (!schemaDs.value) return;
-  selectedTable.value = table;
-  loadingCols.value = true;
-  try {
-    const res = await api.describeTable(schemaDs.value.name, table);
-    columns.value = res.columns;
-  } catch (err) {
-    columns.value = [];
-    ElMessage.error(err instanceof Error ? err.message : "读取字段失败");
-  } finally {
-    loadingCols.value = false;
   }
 }
 
@@ -633,62 +525,6 @@ onMounted(loadDatasources);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-}
-
-.schema-drawer-grid {
-  display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 16px;
-  height: calc(100vh - 110px);
-}
-
-.schema-left {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.schema-table-list {
-  flex: 1;
-  overflow-y: auto;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 6px;
-}
-
-.schema-table-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 12.5px;
-  cursor: pointer;
-  text-align: left;
-}
-
-.schema-table-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
-.schema-table-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-
-.schema-right {
-  min-width: 0;
-}
-
-.schema-right-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-  font-size: 13.5px;
-}
-
-.col-meta {
-  font-size: 12px;
-  color: var(--text-muted);
 }
 
 @media (max-width: 960px) {

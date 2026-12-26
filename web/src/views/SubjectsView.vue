@@ -13,9 +13,9 @@
     <div class="subject-grid" v-loading="loading">
       <div
         v-for="s in subjects"
-        :key="s.code"
+        :key="s.id"
         class="surface-card subject-card"
-        @click="enterWorkspace(s.code)"
+        @click="enterWorkspace(s.id)"
       >
         <div class="subject-top">
           <div class="subject-head-left">
@@ -25,7 +25,8 @@
                 <Database :size="12" />
                 <span class="mono">{{ s.datasource }}</span>
               </span>
-              <span class="subject-code mono">{{ s.code }}</span>
+              <span v-if="s.code" class="subject-code mono">{{ s.code }}</span>
+              <span v-else class="subject-code mono" :title="s.id">{{ s.id.slice(0, 8) }}</span>
             </div>
           </div>
           <div class="top-actions" @click.stop>
@@ -96,11 +97,11 @@
             <el-option v-for="t in availableTables" :key="t" :label="t" :value="t" />
           </el-select>
         </el-form-item>
+        <el-form-item label="语义编码（code，可选，全局唯一）">
+          <el-input v-model="form.code" class="mono" placeholder="例如：sales_analytics（ID 由系统自动生成 UUID）" />
+        </el-form-item>
         <el-form-item label="业务描述">
           <el-input v-model="form.description" type="textarea" :rows="2" placeholder="简要说明该主题覆盖的分析场景" />
-        </el-form-item>
-        <el-form-item v-if="!isEdit" label="自定义标识（可选，留空自动生成随机 ID）">
-          <el-input v-model="form.code" class="mono" placeholder="留空自动生成如 subj_a1b2c3d4" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -130,6 +131,7 @@ const availableTables = ref<string[]>([]);
 const dialogVisible = ref(false);
 const isEdit = ref(false);
 const form = ref({
+  id: "",
   code: "",
   name: "",
   description: "",
@@ -137,8 +139,8 @@ const form = ref({
   allowed_tables: [] as string[],
 });
 
-function enterWorkspace(code: string) {
-  router.push(`/console/subjects/${code}`);
+function enterWorkspace(subjectId: string) {
+  router.push(`/console/subjects/${subjectId}`);
 }
 
 async function loadData() {
@@ -167,6 +169,7 @@ async function loadAvailableTables() {
 function openCreate() {
   isEdit.value = false;
   form.value = {
+    id: "",
     code: "",
     name: "",
     description: "",
@@ -180,7 +183,8 @@ function openCreate() {
 function openEdit(s: SubjectItem) {
   isEdit.value = true;
   form.value = {
-    code: s.code,
+    id: s.id,
+    code: s.code || "",
     name: s.name,
     description: s.description || "",
     datasource: s.datasource,
@@ -198,7 +202,8 @@ async function handleSave() {
   saving.value = true;
   try {
     await api.upsertSubject({
-      code: form.value.code.trim() || undefined,
+      id: isEdit.value ? form.value.id : undefined,
+      code: form.value.code.trim(),
       name: form.value.name.trim(),
       description: form.value.description.trim(),
       datasource: form.value.datasource,
@@ -222,7 +227,7 @@ async function handleDelete(s: SubjectItem) {
       confirmButtonText: "删除",
       cancelButtonText: "取消",
     });
-    await api.deleteSubject(s.code, false);
+    await api.deleteSubject(s.id, false);
     ElMessage.success("主题已删除");
     await loadData();
     emit("refresh-nav");

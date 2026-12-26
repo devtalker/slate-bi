@@ -73,6 +73,7 @@ def test_admin_subject_dataset_trial_and_board_lifecycle(tmp_path: Path) -> None
             "/api/admin/subjects",
             headers=hdr,
             json={
+                "id": "sales_test",
                 "code": "sales_test",
                 "name": "销售测试主题",
                 "description": "自动化测试主题",
@@ -176,37 +177,83 @@ def test_admin_meta_db_datasource_crud_auto_ids_and_audit(tmp_path: Path) -> Non
         # Built-in datasource cannot be deleted
         assert client.delete("/api/admin/datasources/demo_sqlite", headers=hdr).status_code == 400
 
-        # 2. Auto-generated IDs for subject and dataset when code/id omitted
+        # 2. Auto-generated standard UUIDs + optional semantic code uniqueness
+        import uuid
+
         subj_resp = client.post(
             "/api/admin/subjects",
             headers=hdr,
             json={
-                "name": "自动编码主题",
+                "name": "自动UUID主题",
+                "code": "auto_sales",
                 "datasource": "demo_sqlite",
                 "allowed_tables": ["sales_orders"],
             },
         )
         assert subj_resp.status_code == 200
-        subj_code = subj_resp.json()["subject"]["code"]
-        assert subj_code.startswith("subj_")
+        subj_id = subj_resp.json()["subject"]["id"]
+        assert str(uuid.UUID(subj_id)) == subj_id
+        assert subj_resp.json()["subject"]["code"] == "auto_sales"
 
-        ds_resp = client.post(
-            f"/api/admin/subjects/{subj_code}/datasets",
+        # Duplicate subject semantic code must be rejected
+        dup_subj = client.post(
+            "/api/admin/subjects",
             headers=hdr,
             json={
-                "name": "自动编码数据集",
+                "name": "重复编码主题",
+                "code": "auto_sales",
+                "datasource": "demo_sqlite",
+                "allowed_tables": ["sales_orders"],
+            },
+        )
+        assert dup_subj.status_code == 400
+        assert "already exists" in dup_subj.json()["detail"]
+
+        ds_resp = client.post(
+            f"/api/admin/subjects/{subj_id}/datasets",
+            headers=hdr,
+            json={
+                "name": "自动UUID数据集",
+                "code": "order_cnt",
                 "sql": "SELECT COUNT(1) AS cnt FROM sales_orders",
             },
         )
         assert ds_resp.status_code == 200
         ds_id = ds_resp.json()["dataset"]["id"]
-        assert ds_id.startswith("ds_")
+        assert str(uuid.UUID(ds_id)) == ds_id
+        assert ds_resp.json()["dataset"]["code"] == "order_cnt"
+
+        # Duplicate dataset semantic code in same subject must be rejected
+        dup_ds = client.post(
+            f"/api/admin/subjects/{subj_id}/datasets",
+            headers=hdr,
+            json={
+                "name": "重复数据集",
+                "code": "order_cnt",
+                "sql": "SELECT COUNT(1) AS cnt FROM sales_orders",
+            },
+        )
+        assert dup_ds.status_code == 400
+        assert "already exists" in dup_ds.json()["detail"]
+
+        # Updating same dataset keeping its own code must succeed
+        upd_ds = client.post(
+            f"/api/admin/subjects/{subj_id}/datasets",
+            headers=hdr,
+            json={
+                "id": ds_id,
+                "name": "自动UUID数据集-改名",
+                "code": "order_cnt",
+                "sql": "SELECT COUNT(1) AS cnt FROM sales_orders",
+            },
+        )
+        assert upd_ds.status_code == 200
 
         # 3. Trial query writes to SQLite audit log
         trial = client.post(
             "/api/admin/sql/trial",
             headers=hdr,
-            json={"subject_code": subj_code, "sql": "SELECT COUNT(1) AS cnt FROM sales_orders"},
+            json={"subject_code": subj_id, "sql": "SELECT COUNT(1) AS cnt FROM sales_orders"},
         )
         assert trial.status_code == 200
 
