@@ -4,7 +4,7 @@ Pure static official landing page for **SlateBI** — zero build step, zero back
 
 ## Highlights
 
-- **Pure white minimal canvas + Interactive Magnetic Geometric Field**: crisp vector field with pointer magnetic alignment, click ripple waves, and light/dark theme toggle (light by default).
+- **Minimal pure-white canvas**: clean static hairline grid with zero distracting background animations, plus a light/dark theme toggle (light by default).
 - **Product-first storytelling**: zero low-level implementation jargon, focused on why AI-Native BI replaces heavy drag-and-drop canvases.
 - **Full bilingual support**: instant `中文` / `EN` switching with `localStorage` persistence.
 - **Accessible modern web motion**: native CSS Scroll-Driven Animations with progressive fallbacks, `prefers-reduced-motion` support, and an explicit pause/resume control.
