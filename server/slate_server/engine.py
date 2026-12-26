@@ -81,10 +81,9 @@ class DatasetEngine:
         subject = self.store.get_subject(subject_code)
         dataset = self.store.get_dataset(subject_code, dataset_id)
         ds_name = dataset.datasource or subject.datasource
+        # Fail-Closed: datasource must be authorized on the subject, and allowlist is scoped per datasource
+        allowed_tables = subject.allowed_tables_for(ds_name)
         adapter = self.get_adapter(ds_name)
-
-        # Fail-Closed: subject must explicitly declare allowed_tables
-        allowed_tables = set(subject.allowed_tables)
         allowed_row_values = None
         if dataset.row_perm_field:
             allowed_row_values = ctx.allowed_values(subject_code, dataset.row_perm_field)
@@ -207,9 +206,9 @@ class DatasetEngine:
             raise PermissionError("Only admin/developer may run ad-hoc trial queries")
         subject = self.store.get_subject(subject_code)
         ds_name = datasource_name or subject.datasource
+        # Fail-Closed: trial datasource must be authorized on the subject, using its scoped allowlist
+        allowed_tables = subject.allowed_tables_for(ds_name)
         adapter = self.get_adapter(ds_name)
-
-        allowed_tables = set(subject.allowed_tables)
         allowed_row_values = (
             ctx.allowed_values(subject_code, row_perm_field) if row_perm_field else None
         )

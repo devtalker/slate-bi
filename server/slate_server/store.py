@@ -41,6 +41,7 @@ class SubjectSpec(BaseModel):
     description: str = ""
     datasource: str = "default"
     allowed_tables: list[str] = Field(default_factory=list)
+    extra_datasources: dict[str, list[str]] = Field(default_factory=dict)
 
     @model_validator(mode="before")
     @classmethod
@@ -51,6 +52,38 @@ class SubjectSpec(BaseModel):
                 d["id"] = d["code"]
             return d
         return data
+
+    @model_validator(mode="after")
+    def _normalize_datasources(self) -> SubjectSpec:
+        self.datasource = self.datasource.strip()
+        self.allowed_tables = list(dict.fromkeys(t.strip() for t in self.allowed_tables if t.strip()))
+        cleaned_extra: dict[str, list[str]] = {}
+        for raw_ds, tables in self.extra_datasources.items():
+            ds = raw_ds.strip()
+            if not ds:
+                raise ValueError("Extra datasource name cannot be empty")
+            if ds == self.datasource:
+                raise ValueError(
+                    f"Extra datasource '{ds}' duplicates the subject's default datasource"
+                )
+            cleaned_extra[ds] = list(dict.fromkeys(t.strip() for t in tables if t.strip()))
+        self.extra_datasources = cleaned_extra
+        return self
+
+    def all_datasources(self) -> list[str]:
+        return [self.datasource, *self.extra_datasources.keys()]
+
+    def has_datasource(self, ds_name: str) -> bool:
+        return ds_name == self.datasource or ds_name in self.extra_datasources
+
+    def allowed_tables_for(self, ds_name: str) -> set[str]:
+        if ds_name == self.datasource:
+            return set(self.allowed_tables)
+        if ds_name in self.extra_datasources:
+            return set(self.extra_datasources[ds_name])
+        raise AssetStoreError(
+            f"Datasource '{ds_name}' is not authorized for subject '{self.id or self.code}'"
+        )
 
 
 class DatasetSpec(BaseModel):
@@ -169,10 +202,21 @@ class WorkspaceStore:
                     raise AssetStoreError(f"Subject semantic code '{sem_code}' already exists")
         normalized = spec.model_copy(update={"id": subject_id, "code": sem_code})
         s_dir = self.root / subject_id
+        # If updating an existing subject, prevent removing a datasource still referenced by datasets
+        if (s_dir / "subject.yaml").is_file():
+            for ds in self.list_datasets(subject_id):
+                if ds.datasource and not normalized.has_datasource(ds.datasource):
+                    raise AssetStoreError(
+                        f"Cannot remove datasource '{ds.datasource}' from subject '{subject_id}': "
+                        f"still referenced by dataset '{ds.name}' ({ds.id})"
+                    )
         s_dir.mkdir(parents=True, exist_ok=True)
         path = s_dir / "subject.yaml"
+        dump_data = normalized.model_dump()
+        if not dump_data.get("extra_datasources"):
+            dump_data.pop("extra_datasources", None)
         path.write_text(
-            yaml.safe_dump(normalized.model_dump(), allow_unicode=True, sort_keys=False),
+            yaml.safe_dump(dump_data, allow_unicode=True, sort_keys=False),
             encoding="utf-8",
         )
         return path
@@ -205,8 +249,14 @@ class WorkspaceStore:
         return DatasetSpec(**_load_yaml(path))
 
     def upsert_dataset(self, subject_id: str, spec: DatasetSpec) -> Path:
-        self.get_subject(subject_id)
+        subject = self.get_subject(subject_id)
         self._validate_code(spec.id, "dataset_id")
+        if spec.datasource:
+            if not subject.has_datasource(spec.datasource):
+                raise AssetStoreError(
+                    f"Datasource '{spec.datasource}' is not authorized for subject '{subject_id}'. "
+                    f"Allowed: {subject.all_datasources()}"
+                )
         sem_code = self._validate_semantic_code(spec.code, "code")
         if sem_code:
             for existing in self.list_datasets(subject_id):
@@ -214,7 +264,8 @@ class WorkspaceStore:
                     raise AssetStoreError(
                         f"Dataset semantic code '{sem_code}' already exists under subject '{subject_id}'"
                     )
-        normalized = spec.model_copy(update={"code": sem_code})
+        effective_ds = None if spec.datasource == subject.datasource else (spec.datasource or None)
+        normalized = spec.model_copy(update={"code": sem_code, "datasource": effective_ds})
         ds_dir = self.root / subject_id / "datasets"
         ds_dir.mkdir(parents=True, exist_ok=True)
         path = ds_dir / f"{spec.id}.yaml"

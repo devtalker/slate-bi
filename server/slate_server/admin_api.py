@@ -136,6 +136,7 @@ class SubjectUpsertPayload(BaseModel):
     description: str = ""
     datasource: str = "demo_sqlite"
     allowed_tables: list[str] = Field(default_factory=list)
+    extra_datasources: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class DatasetUpsertPayload(BaseModel):
@@ -341,7 +342,7 @@ def create_admin_router(
         if rec["is_builtin"]:
             raise AssetStoreError(f"Built-in datasource '{name}' cannot be deleted")
 
-        referencing = [s.code for s in engine.store.list_subjects() if s.datasource == name]
+        referencing = [s.code or s.id for s in engine.store.list_subjects() if s.has_datasource(name)]
         if referencing:
             raise AssetStoreError(
                 f"Datasource '{name}' is referenced by subject(s): {', '.join(referencing)}"
@@ -425,15 +426,24 @@ def create_admin_router(
         _: RequestContext = Depends(require_author),
     ) -> dict[str, Any]:
         engine.get_adapter(payload.datasource)
+        for extra_ds in payload.extra_datasources:
+            engine.get_adapter(extra_ds.strip())
         subject_id = (payload.id or "").strip() or _new_uuid()
-        spec = SubjectSpec(
-            id=subject_id,
-            code=payload.code.strip(),
-            name=payload.name.strip(),
-            description=payload.description.strip(),
-            datasource=payload.datasource,
-            allowed_tables=[t.strip() for t in payload.allowed_tables if t.strip()],
-        )
+        try:
+            spec = SubjectSpec(
+                id=subject_id,
+                code=payload.code.strip(),
+                name=payload.name.strip(),
+                description=payload.description.strip(),
+                datasource=payload.datasource,
+                allowed_tables=[t.strip() for t in payload.allowed_tables if t.strip()],
+                extra_datasources={
+                    ds.strip(): [t.strip() for t in tbls if t.strip()]
+                    for ds, tbls in payload.extra_datasources.items()
+                },
+            )
+        except ValueError as exc:
+            raise AssetStoreError(str(exc)) from None
         engine.store.upsert_subject(spec)
         return {"saved": True, "subject": spec.model_dump()}
 

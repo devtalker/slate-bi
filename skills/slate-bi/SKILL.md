@@ -15,7 +15,7 @@ SlateBI 网关在 `/mcp` 暴露无状态 Streamable HTTP 工具（需 `admin` �
 
 | 工具 | 用途 |
 |---|---|
-| `list_subjects()` | 列出所有分析主题（`code`、默认 `datasource`、`allowed_tables`） |
+| `list_subjects()` | 列出所有分析主题（`code`、默认主 `datasource`、`allowed_tables` 及可选 `extra_datasources` 按源白名单） |
 | `list_datasets(subject_code)` | 列出指定主题下已有数据集，优先复用而非重复造轮子 |
 | `inspect_schema(datasource, table?, schema?, keyword?)` | 探查库表列表或单表字段结构 |
 | `execute_readonly_sql(subject_code, sql, datasource?, row_perm_field?, limit=50)` | 在主题白名单与 RLS 约束下试跑只读 SQL（`limit` 上限 500） |
@@ -31,7 +31,7 @@ SlateBI 网关在 `/mcp` 暴露无状态 Streamable HTTP 工具（需 `admin` �
 
 ### 1. 盘点主题与表结构
 
-1. 调用 `list_subjects()` 确认目标 `subject_code`、默认 `datasource` 及 `allowed_tables`（网关采用 Fail-Closed 策略，白名单外的表会被拒绝）。
+1. 调用 `list_subjects()` 确认目标 `subject_code`、默认主 `datasource`、`allowed_tables` 以及可选的 `extra_datasources`（网关采用 Fail-Closed 策略：仅允许访问主题授权数据源，且白名单按数据源独立隔离）。
 2. 调用 `list_datasets(subject_code)` 检查可复用的现有数据集。
 3. 对需要新建的数据集，调用 `inspect_schema` 核实表名与字段名，不凭记忆猜测列名。
 

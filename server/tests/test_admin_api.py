@@ -265,3 +265,171 @@ def test_admin_meta_db_datasource_crud_auto_ids_and_audit(tmp_path: Path) -> Non
         # 4. Delete custom datasource
         assert client.delete("/api/admin/datasources/local_biz", headers=hdr).status_code == 200
         assert client.get("/api/admin/datasources/local_biz", headers=hdr).status_code == 400
+
+
+def test_subject_multi_datasource_and_scoped_allowlist(tmp_path: Path) -> None:
+    """Subject supports 1 default datasource + optional extra_datasources with per-source allowlists."""
+    import sqlite3
+
+    hdr = {"Authorization": "Bearer tok_admin"}
+    extra_db = tmp_path / "extra_finance.db"
+    conn = sqlite3.connect(extra_db)
+    conn.execute("CREATE TABLE budget_targets (region TEXT, target_amt REAL)")
+    conn.execute("INSERT INTO budget_targets VALUES ('East', 999.5)")
+    # Intentionally create a table with the SAME name as primary datasource to verify scoped allowlist isolation
+    conn.execute("CREATE TABLE sales_orders (secret_note TEXT)")
+    conn.execute("INSERT INTO sales_orders VALUES ('should_be_blocked_on_extra_ds')")
+    conn.commit()
+    conn.close()
+
+    with _build_admin_client(tmp_path) as client:
+        # Register an extra datasource
+        assert (
+            client.post(
+                "/api/admin/datasources",
+                headers=hdr,
+                json={
+                    "name": "finance_db",
+                    "dialect": "sqlite",
+                    "description": "财务附加库",
+                    "config": {"db_path": str(extra_db)},
+                },
+            ).status_code
+            == 200
+        )
+
+        # Duplicate primary datasource inside extra_datasources must be rejected
+        dup_resp = client.post(
+            "/api/admin/subjects",
+            headers=hdr,
+            json={
+                "id": "multi_subj",
+                "name": "多源经营主题",
+                "datasource": "demo_sqlite",
+                "allowed_tables": ["sales_orders"],
+                "extra_datasources": {"demo_sqlite": ["regional_targets"]},
+            },
+        )
+        assert dup_resp.status_code == 400
+
+        # Create subject with 1 primary datasource + 1 extra datasource
+        subj_resp = client.post(
+            "/api/admin/subjects",
+            headers=hdr,
+            json={
+                "id": "multi_subj",
+                "code": "multi_subj",
+                "name": "多源经营主题",
+                "datasource": "demo_sqlite",
+                "allowed_tables": ["sales_orders"],
+                "extra_datasources": {"finance_db": ["budget_targets"]},
+            },
+        )
+        assert subj_resp.status_code == 200
+        assert subj_resp.json()["subject"]["extra_datasources"] == {"finance_db": ["budget_targets"]}
+
+        # Datasource referenced as extra_datasource cannot be deleted
+        assert client.delete("/api/admin/datasources/finance_db", headers=hdr).status_code == 400
+
+        # Querying extra datasource's allowed table succeeds
+        trial_extra_ok = client.post(
+            "/api/admin/sql/trial",
+            headers=hdr,
+            json={
+                "subject_code": "multi_subj",
+                "datasource": "finance_db",
+                "sql": "SELECT region, target_amt FROM budget_targets",
+            },
+        )
+        assert trial_extra_ok.status_code == 200
+        assert trial_extra_ok.json()["rows"] == [{"region": "East", "target_amt": 999.5}]
+
+        # Table allowed on primary datasource (`sales_orders`) MUST be denied on extra datasource
+        trial_cross_table = client.post(
+            "/api/admin/sql/trial",
+            headers=hdr,
+            json={
+                "subject_code": "multi_subj",
+                "datasource": "finance_db",
+                "sql": "SELECT secret_note FROM sales_orders",
+            },
+        )
+        assert trial_cross_table.status_code == 400
+        assert "allowlist" in trial_cross_table.json()["detail"]
+
+        # Unrelated/unauthorized datasource must be denied on trial and dataset upsert
+        assert (
+            client.post(
+                "/api/admin/datasources",
+                headers=hdr,
+                json={
+                    "name": "other_db",
+                    "dialect": "sqlite",
+                    "description": "未授权库",
+                    "config": {"db_path": ":memory:"},
+                },
+            ).status_code
+            == 200
+        )
+        unauth_trial = client.post(
+            "/api/admin/sql/trial",
+            headers=hdr,
+            json={
+                "subject_code": "multi_subj",
+                "datasource": "other_db",
+                "sql": "SELECT 1",
+            },
+        )
+        assert unauth_trial.status_code == 400
+        assert "not authorized" in unauth_trial.json()["detail"]
+
+        unauth_ds = client.post(
+            "/api/admin/subjects/multi_subj/datasets",
+            headers=hdr,
+            json={
+                "id": "bad_ds",
+                "name": "越权数据源数据集",
+                "datasource": "other_db",
+                "sql": "SELECT 1",
+            },
+        )
+        assert unauth_ds.status_code == 400
+        assert "not authorized" in unauth_ds.json()["detail"]
+
+        # Save dataset bound to extra datasource & execute via public POST /api/datasets/query
+        ok_ds = client.post(
+            "/api/admin/subjects/multi_subj/datasets",
+            headers=hdr,
+            json={
+                "id": "budget_kpi",
+                "name": "预算目标",
+                "datasource": "finance_db",
+                "sql": "SELECT region, target_amt FROM budget_targets",
+            },
+        )
+        assert ok_ds.status_code == 200
+        assert ok_ds.json()["dataset"]["datasource"] == "finance_db"
+
+        q_res = client.post(
+            "/api/datasets/query",
+            headers=hdr,
+            json={"subject_code": "multi_subj", "dataset_id": "budget_kpi", "params": {}},
+        )
+        assert q_res.status_code == 200
+        assert q_res.json()["rows"] == [{"region": "East", "target_amt": 999.5}]
+
+        # Removing extra_datasource still referenced by dataset must be blocked
+        remove_blocked = client.post(
+            "/api/admin/subjects",
+            headers=hdr,
+            json={
+                "id": "multi_subj",
+                "code": "multi_subj",
+                "name": "多源经营主题",
+                "datasource": "demo_sqlite",
+                "allowed_tables": ["sales_orders"],
+                "extra_datasources": {},
+            },
+        )
+        assert remove_blocked.status_code == 400
+        assert "still referenced" in remove_blocked.json()["detail"]

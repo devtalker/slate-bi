@@ -78,6 +78,7 @@ export interface SubjectItem {
   description: string;
   datasource: string;
   allowed_tables: string[];
+  extra_datasources?: Record<string, string[]>;
   dataset_count?: number;
   board_count?: number;
   boards?: BoardItem[];
@@ -198,6 +199,7 @@ export const api = {
     description: string;
     datasource: string;
     allowed_tables: string[];
+    extra_datasources?: Record<string, string[]>;
   }) =>
     request<{ saved: boolean; subject: SubjectItem }>("/api/admin/subjects", {
       method: "POST",

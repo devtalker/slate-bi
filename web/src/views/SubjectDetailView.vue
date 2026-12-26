@@ -19,7 +19,7 @@
         <p class="context-desc">{{ subject.description || "暂无业务描述" }}</p>
         <div class="relation-pills">
           <span class="rel-chip ds">
-            <Database :size="13" />数据源：<strong class="mono">{{ subject.datasource }}</strong>
+            <Database :size="13" />默认主源：<strong class="mono">{{ subject.datasource }}</strong>
           </span>
           <span class="rel-chip">
             白名单表：
@@ -28,6 +28,15 @@
             </template>
             <span v-else style="color: #dc2626;">空</span>
           </span>
+          <template v-for="(tbls, extraDs) in (subject.extra_datasources || {})" :key="extraDs">
+            <span class="rel-chip extra-ds">
+              <Database :size="12" />附加源：<strong class="mono">{{ extraDs }}</strong>
+              <template v-if="tbls.length">
+                <span v-for="t in tbls" :key="t" class="tbl-tag mono">{{ t }}</span>
+              </template>
+              <span v-else style="color: #dc2626;">空</span>
+            </span>
+          </template>
         </div>
       </div>
     </div>
@@ -55,6 +64,7 @@
                 <div class="dataset-btn-name">{{ d.name }}</div>
                 <div class="dataset-btn-meta mono">
                   <span>{{ d.code || d.id.slice(0, 8) }}</span>
+                  <span v-if="d.datasource && d.datasource !== subject?.datasource" class="ds-badge">{{ d.datasource }}</span>
                   <span v-if="d.params.length">{{ d.params.length }} 参</span>
                 </div>
                 <div v-if="d.used_by_boards?.length" class="used-by-row">
@@ -97,6 +107,21 @@
                 <div class="field">
                   <label>行级权限字段（row_perm_field，可选）</label>
                   <el-input v-model="dsForm.row_perm_field" clearable placeholder="如 region_code" />
+                </div>
+                <div v-if="subjectDatasources.length > 1" class="field">
+                  <label>目标数据源</label>
+                  <el-select v-model="dsForm.datasource" style="width: 100%;">
+                    <el-option
+                      :label="`${subject?.datasource || ''}（默认主源）`"
+                      value=""
+                    />
+                    <el-option
+                      v-for="extraDs in extraDatasourceNames"
+                      :key="extraDs"
+                      :label="`${extraDs}（附加源）`"
+                      :value="extraDs"
+                    />
+                  </el-select>
                 </div>
               </div>
               <div v-if="!isNewDataset && dsForm.id" class="uuid-strip">
@@ -285,10 +310,17 @@ const dsForm = ref({
   id: "",
   code: "",
   name: "",
+  datasource: "",
   sql: "",
   params: [] as string[],
   row_perm_field: "",
 });
+const extraDatasourceNames = computed(() =>
+  Object.keys(subject.value?.extra_datasources || {})
+);
+const subjectDatasources = computed(() =>
+  subject.value ? [subject.value.datasource, ...extraDatasourceNames.value] : []
+);
 const trialParamsJson = ref("{}");
 const runningSql = ref(false);
 const savingDataset = ref(false);
@@ -353,6 +385,7 @@ function selectDataset(d: DatasetItem) {
     id: d.id,
     code: d.code || "",
     name: d.name,
+    datasource: d.datasource && d.datasource !== subject.value?.datasource ? d.datasource : "",
     sql: d.sql,
     params: [...d.params],
     row_perm_field: d.row_perm_field || "",
@@ -374,6 +407,7 @@ function startNewDataset() {
     id: "",
     code: "",
     name: "",
+    datasource: "",
     sql: "SELECT 1 AS ok",
     params: [],
     row_perm_field: "",
@@ -408,6 +442,7 @@ async function runTrial() {
   try {
     trialResult.value = await api.trialSql({
       subject_code: subjectCode.value,
+      datasource: dsForm.value.datasource || null,
       sql: dsForm.value.sql,
       params: parsedParams,
       declared_params: dsForm.value.params.length ? dsForm.value.params : null,
@@ -433,6 +468,7 @@ async function saveDataset() {
       id: isNewDataset.value ? undefined : dsForm.value.id,
       code: dsForm.value.code.trim(),
       name: dsForm.value.name.trim(),
+      datasource: dsForm.value.datasource || null,
       sql: dsForm.value.sql,
       params: dsForm.value.params,
       row_perm_field: dsForm.value.row_perm_field.trim() || null,
@@ -624,6 +660,22 @@ onMounted(loadWorkspace);
 
 .rel-chip.ds {
   color: var(--accent);
+}
+
+.rel-chip.extra-ds {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.ds-badge {
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 10.5px;
 }
 
 .tbl-tag {
