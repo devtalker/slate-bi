@@ -28,7 +28,7 @@ from slate_server.dialects import (
 from slate_server.engine import DatasetEngine
 from slate_server.mcp_endpoint import mount_slate_mcp
 from slate_server.meta_db import MetaDatabase
-from slate_server.store import AssetStoreError, WorkspaceStore
+from slate_server.store import AssetStoreError, DependencyConflictError, WorkspaceStore
 from slate_server.template_engine import TemplateRenderError
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -232,6 +232,18 @@ def create_app(
 
     app.include_router(create_admin_router(engine, auth_provider, cfg, mdb))
 
+    @app.exception_handler(DependencyConflictError)
+    async def _conflict_handler(_: Request, exc: DependencyConflictError) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={
+                "detail": str(exc),
+                "code": "DEPENDENCY_CONFLICT",
+                "resource": exc.resource,
+                "dependents": exc.dependents,
+            },
+        )
+
     @app.exception_handler(AssetStoreError)
     @app.exception_handler(TemplateRenderError)
     @app.exception_handler(GuardrailError)
@@ -337,15 +349,18 @@ def create_app(
         """Serve built Vue SPA when web/dist exists; otherwise fallback to minimal built-in shell."""
         spa_index = WEB_DIST_DIR / "index.html"
         if spa_index.is_file():
-            return FileResponse(spa_index)
+            return FileResponse(
+                spa_index,
+                headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+            )
         subjects = ws_store.list_subjects()
         links = []
         first_src = ""
         for s in subjects:
-            for b in ws_store.list_boards(s.code):
+            for b in ws_store.list_boards(s.id):
                 if not auth_provider.can_access_board(ctx, b.visibility, b.owner_id, b.allowlist):
                     continue
-                url = f"/boards/{s.code}/{b.code}/index.html"
+                url = f"/boards/{s.id}/{b.id}/index.html"
                 if not first_src:
                     first_src = url
                 links.append(

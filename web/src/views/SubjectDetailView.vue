@@ -11,15 +11,14 @@
       <div class="context-left">
         <div class="context-title-line">
           <h1 class="context-title">{{ subject.name }}</h1>
-          <span v-if="subject.code" class="context-code mono">{{ subject.code }}</span>
-          <span class="context-id mono" :title="subject.id" @click="copyText(subject.id, '主题 ID')">
+          <span class="context-id mono" :title="`点击复制主题 ID：${subject.id}`" @click="copyText(subject.id, '主题 ID')">
             ID: {{ subject.id }}
           </span>
         </div>
         <p class="context-desc">{{ subject.description || "暂无业务描述" }}</p>
         <div class="relation-pills">
-          <span class="rel-chip ds">
-            <Database :size="13" />默认主源：<strong class="mono">{{ subject.datasource }}</strong>
+          <span class="rel-chip ds" :title="datasourceTooltip(subject.datasource)">
+            <Database :size="13" />默认主源：<strong>{{ datasourceLabel(subject.datasource) }}</strong>
           </span>
           <span class="rel-chip">
             白名单表：
@@ -29,8 +28,8 @@
             <span v-else style="color: #dc2626;">空</span>
           </span>
           <template v-for="(tbls, extraDs) in (subject.extra_datasources || {})" :key="extraDs">
-            <span class="rel-chip extra-ds">
-              <Database :size="12" />附加源：<strong class="mono">{{ extraDs }}</strong>
+            <span class="rel-chip extra-ds" :title="datasourceTooltip(String(extraDs))">
+              <Database :size="12" />附加源：<strong>{{ datasourceLabel(String(extraDs)) }}</strong>
               <template v-if="tbls.length">
                 <span v-for="t in tbls" :key="t" class="tbl-tag mono">{{ t }}</span>
               </template>
@@ -62,10 +61,14 @@
                 @click="selectDataset(d)"
               >
                 <div class="dataset-btn-name">{{ d.name }}</div>
-                <div class="dataset-btn-meta mono">
-                  <span>{{ d.code || d.id.slice(0, 8) }}</span>
-                  <span v-if="d.datasource && d.datasource !== subject?.datasource" class="ds-badge">{{ d.datasource }}</span>
-                  <span v-if="d.params.length">{{ d.params.length }} 参</span>
+                <div class="dataset-btn-meta">
+                  <span class="ds-badge" :title="datasourceTooltip(d.datasource || subject?.datasource || '')">
+                    {{ datasourceShort(d.datasource || subject?.datasource || "") }}
+                  </span>
+                  <span v-if="d.source_tables?.length" :title="`上游表：${d.source_tables.join(', ')}`">
+                    {{ d.source_tables.length }} 张表
+                  </span>
+                  <span v-if="d.params.length">{{ d.params.length }} 个参数</span>
                 </div>
                 <div v-if="d.used_by_boards?.length" class="used-by-row">
                   <span v-for="b in d.used_by_boards" :key="b.id" class="used-pill">
@@ -85,11 +88,27 @@
                   <el-input v-model="dsForm.name" placeholder="例如：月度核心指标" />
                 </div>
                 <div class="field">
-                  <label>语义编码（code，可选，同主题内唯一）</label>
+                  <label>目标数据源</label>
+                  <el-select
+                    v-if="subjectDatasources.length > 1"
+                    v-model="dsForm.datasource"
+                    style="width: 100%;"
+                  >
+                    <el-option
+                      :label="`${datasourceLabel(subject?.datasource || '')}（默认主源）`"
+                      value=""
+                    />
+                    <el-option
+                      v-for="extraDs in extraDatasourceNames"
+                      :key="extraDs"
+                      :label="`${datasourceLabel(extraDs)}（附加源）`"
+                      :value="extraDs"
+                    />
+                  </el-select>
                   <el-input
-                    v-model="dsForm.code"
-                    class="mono"
-                    placeholder="例如：monthly_kpi（主键 UUID 自动生成）"
+                    v-else
+                    :model-value="datasourceLabel(subject?.datasource || '')"
+                    disabled
                   />
                 </div>
                 <div class="field">
@@ -108,21 +127,6 @@
                   <label>行级权限字段（row_perm_field，可选）</label>
                   <el-input v-model="dsForm.row_perm_field" clearable placeholder="如 region_code" />
                 </div>
-                <div v-if="subjectDatasources.length > 1" class="field">
-                  <label>目标数据源</label>
-                  <el-select v-model="dsForm.datasource" style="width: 100%;">
-                    <el-option
-                      :label="`${subject?.datasource || ''}（默认主源）`"
-                      value=""
-                    />
-                    <el-option
-                      v-for="extraDs in extraDatasourceNames"
-                      :key="extraDs"
-                      :label="`${extraDs}（附加源）`"
-                      :value="extraDs"
-                    />
-                  </el-select>
-                </div>
               </div>
               <div v-if="!isNewDataset && dsForm.id" class="uuid-strip">
                 <span>引用主键（UUID）：<code class="mono">{{ dsForm.id }}</code></span>
@@ -132,6 +136,14 @@
               <div class="sql-header">
                 <span class="sql-label">只读 SQL 模板（支持 <code>&#36;{p_xxx}</code>、<code>{[ ... ]}</code>、<code>/*% if %*/</code>）</span>
                 <div class="sql-actions">
+                  <el-button
+                    v-if="!isNewDataset && dsForm.id"
+                    size="small"
+                    plain
+                    @click="openLineage(`dataset:${dsForm.id}`, `数据集血缘 · ${dsForm.name}`)"
+                  >
+                    <GitBranch :size="13" style="margin-right: 4px;" />血缘
+                  </el-button>
                   <el-button size="small" :loading="runningSql" @click="runTrial">
                     <Play :size="13" style="margin-right: 4px;" />试跑 SQL
                   </el-button>
@@ -202,7 +214,9 @@
             <div class="board-card-top">
               <div>
                 <div class="board-card-name">{{ b.name }}</div>
-                <div class="board-card-code mono">{{ b.code || b.id }}</div>
+                <div class="board-card-code mono" :title="`点击复制看板 ID：${b.id}`" @click="copyText(b.id, '看板 ID')">
+                  ID: {{ b.id }}
+                </div>
               </div>
               <el-tag size="small" :type="visibilityType(b.visibility)" effect="light">
                 {{ visibilityLabel(b.visibility) }}
@@ -210,20 +224,51 @@
             </div>
             <p class="board-card-desc">{{ b.description || "暂无描述" }}</p>
             <div class="ref-datasets">
-              <div class="ref-label">引用的数据集（点击查看 SQL）：</div>
+              <div class="ref-label">
+                <span>引用的数据集（点击查看 SQL）：</span>
+                <el-tag
+                  v-if="b.missing_datasets?.length"
+                  size="small"
+                  type="danger"
+                  effect="light"
+                  style="margin-left: 6px;"
+                >
+                  缺失 {{ b.missing_datasets.length }} 个
+                </el-tag>
+                <el-tag
+                  v-else-if="b.undeclared_datasets?.length"
+                  size="small"
+                  type="warning"
+                  effect="light"
+                  style="margin-left: 6px;"
+                >
+                  隐式调用 {{ b.undeclared_datasets.length }} 个
+                </el-tag>
+              </div>
               <div class="ref-tags">
                 <button
-                  v-for="dsId in b.datasets"
+                  v-for="dsId in (b.effective_datasets?.length ? b.effective_datasets : b.datasets)"
                   :key="dsId"
-                  class="ref-ds-btn mono"
+                  class="ref-ds-btn"
+                  :class="{ missing: !datasetById[dsId] }"
+                  :title="datasetTooltip(dsId)"
                   @click="jumpToDataset(dsId)"
                 >
-                  {{ dsId }}
+                  <span>{{ datasetLabel(dsId) }}</span>
                 </button>
               </div>
             </div>
             <div class="board-card-footer">
-              <el-button size="small" type="primary" plain @click="previewBoard(b)">打开看板</el-button>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <el-button size="small" type="primary" plain @click="previewBoard(b)">打开看板</el-button>
+                <el-button
+                  size="small"
+                  plain
+                  @click="openLineage(`board:${b.id}`, `看板血缘 · ${b.name}`)"
+                >
+                  <GitBranch :size="13" style="margin-right: 4px;" />血缘
+                </el-button>
+              </div>
               <div class="board-footer-right">
                 <el-button size="small" text @click="openBoardEdit(b)">配置</el-button>
                 <el-button size="small" text @click="copyBoardLink(b)">复制链接</el-button>
@@ -245,9 +290,6 @@
       <el-form label-position="top">
         <el-form-item label="看板名称" required>
           <el-input v-model="boardEditForm.name" />
-        </el-form-item>
-        <el-form-item label="语义编码（code，可选，同主题内唯一）">
-          <el-input v-model="boardEditForm.code" class="mono" placeholder="例如：sales_overview" />
         </el-form-item>
         <el-form-item label="描述">
           <el-input v-model="boardEditForm.description" type="textarea" :rows="2" />
@@ -276,6 +318,16 @@
         <el-button type="primary" :loading="savingBoard" @click="saveBoardMeta">保存</el-button>
       </template>
     </el-dialog>
+
+    <!-- Data Lineage Modal -->
+    <LineageModal
+      v-model="lineageVisible"
+      :subject-id="subjectCode"
+      :focus-node-id="lineageFocusNodeId"
+      :title="lineageTitle"
+      @select-dataset="jumpToDataset"
+      @select-board="jumpToBoardsTab"
+    />
   </div>
 </template>
 
@@ -283,15 +335,18 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { ArrowLeft, Database, Play, Plus, Save } from "lucide-vue-next";
+import { ArrowLeft, Database, GitBranch, Play, Plus, Save } from "lucide-vue-next";
 import {
   api,
   type BoardItem,
   type DatasetItem,
+  type DatasourceItem,
   type SqlTrialResult,
   type SubjectItem,
   type VisibilityType,
 } from "../api/client";
+import LineageModal from "../components/LineageModal.vue";
+import { showDependencyBlockedDialog } from "../utils/dependencyGuard";
 
 const emit = defineEmits<{ (e: "refresh-nav"): void }>();
 const route = useRoute();
@@ -301,9 +356,50 @@ const subjectCode = computed(() => String(route.params.code || ""));
 const activeTab = ref<"datasets" | "boards">("datasets");
 
 const subject = ref<SubjectItem | null>(null);
+const datasources = ref<DatasourceItem[]>([]);
 const datasets = ref<DatasetItem[]>([]);
 const boards = ref<BoardItem[]>([]);
 const loadingDatasets = ref(false);
+
+const datasetById = computed<Record<string, DatasetItem>>(() => {
+  const map: Record<string, DatasetItem> = {};
+  for (const d of datasets.value) {
+    map[d.id] = d;
+  }
+  return map;
+});
+
+function datasourceLabel(dsName: string): string {
+  if (!dsName) return "";
+  const ds = datasources.value.find((d) => d.name === dsName);
+  if (!ds) return dsName;
+  return ds.description ? `${ds.name} (${ds.dialect}) · ${ds.description}` : `${ds.name} (${ds.dialect})`;
+}
+
+function datasourceShort(dsName: string): string {
+  if (!dsName) return "";
+  const ds = datasources.value.find((d) => d.name === dsName);
+  return ds ? `${ds.name} · ${ds.dialect}` : dsName;
+}
+
+function datasourceTooltip(dsName: string): string {
+  if (!dsName) return "";
+  const ds = datasources.value.find((d) => d.name === dsName);
+  if (!ds) return dsName;
+  return ds.description ? `${ds.name} (${ds.dialect}) — ${ds.description}` : `${ds.name} (${ds.dialect})`;
+}
+
+function datasetLabel(dsId: string): string {
+  const found = datasetById.value[dsId];
+  return found ? found.name : `未找到数据集 (${dsId.slice(0, 8)})`;
+}
+
+function datasetTooltip(dsId: string): string {
+  const found = datasetById.value[dsId];
+  if (!found) return `数据集 ID: ${dsId}（当前主题中不存在）`;
+  const dsName = found.datasource || subject.value?.datasource || "";
+  return `${found.name} | 数据源: ${datasourceShort(dsName)} | ID: ${found.id}`;
+}
 
 const isNewDataset = ref(false);
 const dsForm = ref({
@@ -338,6 +434,20 @@ const boardEditForm = ref({
   allowlist: [] as string[],
 });
 
+const lineageVisible = ref(false);
+const lineageFocusNodeId = ref("");
+const lineageTitle = ref("");
+
+function openLineage(nodeId: string, title: string) {
+  lineageFocusNodeId.value = nodeId;
+  lineageTitle.value = title;
+  lineageVisible.value = true;
+}
+
+function jumpToBoardsTab() {
+  activeTab.value = "boards";
+}
+
 async function copyText(text: string, label: string) {
   await navigator.clipboard.writeText(text);
   ElMessage.success(`已复制${label}`);
@@ -359,12 +469,14 @@ async function loadWorkspace() {
   if (!subjectCode.value) return;
   loadingDatasets.value = true;
   try {
-    const [subjRes, dsRes, bRes] = await Promise.all([
+    const [subjRes, dsRes, bRes, srcRes] = await Promise.all([
       api.listAdminSubjects(),
       api.listDatasets(subjectCode.value),
       api.listBoards(subjectCode.value),
+      api.listDatasources(),
     ]);
     subject.value = subjRes.subjects.find((s) => s.id === subjectCode.value || s.code === subjectCode.value) || null;
+    datasources.value = srcRes.datasources;
     datasets.value = dsRes.datasets;
     boards.value = bRes.boards;
     if (dsRes.datasets.length) {
@@ -498,7 +610,7 @@ async function removeDataset() {
     await loadWorkspace();
   } catch (err) {
     if (err !== "cancel" && err !== "close") {
-      ElMessage.error(err instanceof Error ? err.message : "删除失败");
+      await showDependencyBlockedDialog(err, "删除失败");
     }
   }
 }
@@ -895,6 +1007,16 @@ onMounted(loadWorkspace);
   border-color: var(--accent);
   color: var(--accent);
   background: var(--accent-soft);
+}
+
+.ref-ds-btn.missing {
+  color: #b45309;
+  background: #fef3c7;
+  border-color: #fde68a;
+}
+
+.board-card-code {
+  cursor: pointer;
 }
 
 .board-card-footer {

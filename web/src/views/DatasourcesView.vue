@@ -232,6 +232,7 @@ import {
   type DatasourceKind,
   type DatasourceTestResult,
 } from "../api/client";
+import { showDependencyBlockedDialog } from "../utils/dependencyGuard";
 
 const router = useRouter();
 const loading = ref(false);
@@ -393,7 +394,7 @@ async function handleDelete(ds: DatasourceItem) {
     await loadDatasources();
   } catch (err) {
     if (err !== "cancel" && err !== "close") {
-      ElMessage.error(err instanceof Error ? err.message : "删除失败");
+      await showDependencyBlockedDialog(err, "删除失败");
     }
   }
 }

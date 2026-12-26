@@ -96,6 +96,8 @@ export interface DatasetItem {
   forbid_select_star?: boolean;
   max_rows?: number | null;
   export_columns?: Record<string, string>;
+  source_tables?: string[];
+  sql_parse_error?: string | null;
   used_by_boards?: Array<{ id: string; code: string; name: string }>;
 }
 
@@ -110,10 +112,83 @@ export interface BoardItem {
   visibility: VisibilityType;
   allowlist: string[];
   datasets: string[];
+  effective_datasets?: string[];
+  undeclared_datasets?: string[];
+  missing_datasets?: string[];
   subject_id?: string;
   subject_code?: string;
   subject_name?: string;
   board_url?: string;
+}
+
+export interface DependencyRef {
+  kind: "datasource" | "subject" | "dataset" | "board" | string;
+  id: string;
+  code?: string;
+  name: string;
+  source?: "declared" | "html" | "both" | string;
+  datasource?: string;
+  table?: string;
+}
+
+export interface LineageIssue {
+  level: "error" | "warning" | "info";
+  code: string;
+  message: string;
+}
+
+export interface LineageNode {
+  id: string;
+  kind: "datasource" | "table" | "dataset" | "board";
+  raw_id: string;
+  code?: string;
+  label: string;
+  meta: Record<string, unknown>;
+  issues: LineageIssue[];
+}
+
+export interface LineageEdge {
+  source: string;
+  target: string;
+  kind: "contains" | "reads" | "feeds";
+  status: "ok" | "warning" | "broken";
+  label?: string;
+}
+
+export interface LineageGraphResponse {
+  subject_id: string;
+  subject_name: string;
+  focus_node_id?: string;
+  focus_node?: LineageNode;
+  nodes: LineageNode[];
+  edges: LineageEdge[];
+  upstream?: LineageNode[];
+  downstream?: LineageNode[];
+  summary: Record<string, number>;
+}
+
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  resource?: Record<string, unknown>;
+  dependents?: DependencyRef[];
+
+  constructor(
+    message: string,
+    status: number,
+    extra?: {
+      code?: string;
+      resource?: Record<string, unknown>;
+      dependents?: DependencyRef[];
+    }
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = extra?.code;
+    this.resource = extra?.resource;
+    this.dependents = extra?.dependents;
+  }
 }
 
 export interface SqlTrialResult {
@@ -135,13 +210,23 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   });
   if (!resp.ok) {
     let detail = resp.statusText;
+    let code: string | undefined;
+    let resource: Record<string, unknown> | undefined;
+    let dependents: DependencyRef[] | undefined;
     try {
       const data = await resp.json();
       detail = data.detail || detail;
+      code = data.code;
+      resource = data.resource;
+      dependents = data.dependents;
     } catch {
       // ignore parse failure
     }
-    throw new Error(detail || `HTTP ${resp.status}`);
+    throw new ApiError(detail || `HTTP ${resp.status}`, resp.status, {
+      code,
+      resource,
+      dependents,
+    });
   }
   return resp.json() as Promise<T>;
 }
@@ -205,11 +290,17 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  deleteSubject: (subjectId: string, force = false) =>
+  deleteSubject: (subjectId: string) =>
     request<{ deleted: boolean }>(
-      `/api/admin/subjects/${encodeURIComponent(subjectId)}?force=${force ? "true" : "false"}`,
+      `/api/admin/subjects/${encodeURIComponent(subjectId)}`,
       { method: "DELETE" }
     ),
+  getSubjectLineage: (subjectId: string, nodeId?: string) => {
+    const q = nodeId ? `?node_id=${encodeURIComponent(nodeId)}` : "";
+    return request<LineageGraphResponse>(
+      `/api/admin/subjects/${encodeURIComponent(subjectId)}/lineage${q}`
+    );
+  },
 
   // Datasets & SQL Trial
   listDatasets: (subjectId: string) =>

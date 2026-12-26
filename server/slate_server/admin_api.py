@@ -24,8 +24,20 @@ from slate_server.dialects import (
     SqliteAdapter,
 )
 from slate_server.engine import DatasetEngine
+from slate_server.lineage import (
+    build_subject_lineage,
+    extract_board_html_datasets,
+    extract_sql_tables,
+    slice_node_lineage,
+)
 from slate_server.meta_db import MetaDatabase
-from slate_server.store import SAFE_CODE_RE, AssetStoreError, DatasetSpec, SubjectSpec
+from slate_server.store import (
+    SAFE_CODE_RE,
+    AssetStoreError,
+    DatasetSpec,
+    DependencyConflictError,
+    SubjectSpec,
+)
 
 DatasourceKind = Literal["sqlite", "clickhouse", "dm8", "inceptor"]
 SECRET_KEYS = {"password"}
@@ -342,10 +354,16 @@ def create_admin_router(
         if rec["is_builtin"]:
             raise AssetStoreError(f"Built-in datasource '{name}' cannot be deleted")
 
-        referencing = [s.code or s.id for s in engine.store.list_subjects() if s.has_datasource(name)]
+        referencing = [s for s in engine.store.list_subjects() if s.has_datasource(name)]
         if referencing:
-            raise AssetStoreError(
-                f"Datasource '{name}' is referenced by subject(s): {', '.join(referencing)}"
+            names = ", ".join(s.code or s.id for s in referencing)
+            raise DependencyConflictError(
+                f"Cannot delete datasource '{name}': still referenced by {len(referencing)} subject(s): {names}",
+                resource={"kind": "datasource", "id": name, "name": name},
+                dependents=[
+                    {"kind": "subject", "id": s.id, "code": s.code, "name": s.name}
+                    for s in referencing
+                ],
             )
 
         meta_db.delete_datasource(name)
@@ -450,11 +468,34 @@ def create_admin_router(
     @router.delete("/subjects/{subject_code}")
     async def delete_subject(
         subject_code: str,
-        force: bool = Query(default=False),
         _: RequestContext = Depends(require_author),
     ) -> dict[str, Any]:
-        engine.store.delete_subject(subject_code, force=force)
+        engine.store.delete_subject(subject_code)
         return {"deleted": True, "subject_id": subject_code, "subject_code": subject_code}
+
+    # --- Lineage ---
+
+    @router.get("/subjects/{subject_code}/lineage")
+    async def get_subject_lineage(
+        subject_code: str,
+        node_id: str | None = Query(default=None),
+        _: RequestContext = Depends(require_author),
+    ) -> dict[str, Any]:
+        def _resolve_dialect(ds_name: str):
+            adapter = engine.adapters.get(ds_name)
+            return adapter.sqlglot_dialect if adapter else None
+
+        graph = build_subject_lineage(
+            engine.store,
+            subject_code,
+            dialect_resolver=_resolve_dialect,
+        )
+        if node_id:
+            try:
+                return slice_node_lineage(graph, node_id)
+            except ValueError as exc:
+                raise AssetStoreError(str(exc)) from None
+        return graph
 
     # --- Datasets ---
 
@@ -463,19 +504,34 @@ def create_admin_router(
         subject_code: str,
         _: RequestContext = Depends(require_author),
     ) -> dict[str, Any]:
+        subject = engine.store.get_subject(subject_code)
         boards = engine.store.list_boards(subject_code)
         usage: dict[str, list[dict[str, str]]] = {}
         for b in boards:
-            for ds_id in b.datasets:
+            try:
+                _, html = engine.store.get_board(subject_code, b.id)
+                html_refs = extract_board_html_datasets(html)
+            except Exception:
+                html_refs = []
+            for ds_id in dict.fromkeys([*b.datasets, *html_refs]):
                 usage.setdefault(ds_id, []).append({"id": b.id, "code": b.code, "name": b.name})
 
-        datasets = [
-            {
-                **d.model_dump(),
-                "used_by_boards": usage.get(d.id, []),
-            }
-            for d in engine.store.list_datasets(subject_code)
-        ]
+        datasets = []
+        for d in engine.store.list_datasets(subject_code):
+            effective_ds = d.datasource or subject.datasource
+            adapter = engine.adapters.get(effective_ds)
+            tables, parse_err = extract_sql_tables(
+                d.sql,
+                dialect=adapter.sqlglot_dialect if adapter else None,
+            )
+            datasets.append(
+                {
+                    **d.model_dump(),
+                    "source_tables": tables,
+                    "sql_parse_error": parse_err,
+                    "used_by_boards": usage.get(d.id, []),
+                }
+            )
         return {"subject_id": subject_code, "subject_code": subject_code, "datasets": datasets}
 
     @router.post("/subjects/{subject_code}/datasets")
@@ -548,7 +604,17 @@ def create_admin_router(
         )
         items = []
         for s in target_subjects:
+            existing_ds_ids = {d.id for d in engine.store.list_datasets(s.id)}
             for b in engine.store.list_boards(s.id):
+                try:
+                    _, html = engine.store.get_board(s.id, b.id)
+                    html_refs = extract_board_html_datasets(html)
+                except Exception:
+                    html_refs = []
+                declared_set = set(b.datasets)
+                effective_refs = list(dict.fromkeys([*b.datasets, *html_refs]))
+                undeclared = [d for d in html_refs if d not in declared_set]
+                missing = [d for d in effective_refs if d not in existing_ds_ids]
                 items.append(
                     {
                         **b.model_dump(),
@@ -556,6 +622,9 @@ def create_admin_router(
                         "subject_code": s.id,
                         "subject_name": s.name,
                         "board_url": f"/boards/{s.id}/{b.id}/index.html",
+                        "effective_datasets": effective_refs,
+                        "undeclared_datasets": undeclared,
+                        "missing_datasets": missing,
                     }
                 )
         return {"boards": items}

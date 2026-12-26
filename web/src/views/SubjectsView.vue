@@ -21,19 +21,17 @@
           <div class="subject-head-left">
             <div class="subject-name">{{ s.name }}</div>
             <div class="subject-meta-line">
-              <span class="ds-pill">
+              <span class="ds-pill" :title="datasourceTooltip(s.datasource)">
                 <Database :size="12" />
-                <span class="mono">{{ s.datasource }}</span>
+                <span>{{ datasourceLabel(s.datasource) }}</span>
               </span>
               <span
                 v-if="extraDsCount(s) > 0"
                 class="ds-pill extra"
-                :title="`附加数据源：${Object.keys(s.extra_datasources || {}).join(', ')}`"
+                :title="`附加数据源：${Object.keys(s.extra_datasources || {}).map(datasourceLabel).join('、')}`"
               >
                 +{{ extraDsCount(s) }} 附加源
               </span>
-              <span v-if="s.code" class="subject-code mono">{{ s.code }}</span>
-              <span v-else class="subject-code mono" :title="s.id">{{ s.id.slice(0, 8) }}</span>
             </div>
           </div>
           <div class="top-actions" @click.stop>
@@ -88,7 +86,7 @@
         </el-form-item>
         <el-form-item label="默认主数据源" required>
           <el-select v-model="form.datasource" style="width: 100%;" @change="onPrimaryDatasourceChange">
-            <el-option v-for="ds in datasources" :key="ds.name" :label="`${ds.name} (${ds.dialect})`" :value="ds.name" />
+            <el-option v-for="ds in datasources" :key="ds.name" :label="formatDsOption(ds)" :value="ds.name" />
           </el-select>
         </el-form-item>
         <el-form-item label="主数据源允许查询表白名单（Fail-Closed 安全边界）">
@@ -130,7 +128,7 @@
                   <el-option
                     v-for="ds in availableExtraOptions(row.datasource)"
                     :key="ds.name"
-                    :label="`${ds.name} (${ds.dialect})`"
+                    :label="formatDsOption(ds)"
                     :value="ds.name"
                   />
                 </el-select>
@@ -152,9 +150,6 @@
           </div>
         </div>
 
-        <el-form-item label="语义编码（code，可选，全局唯一）">
-          <el-input v-model="form.code" class="mono" placeholder="例如：sales_analytics（ID 由系统自动生成 UUID）" />
-        </el-form-item>
         <el-form-item label="业务描述">
           <el-input v-model="form.description" type="textarea" :rows="2" placeholder="简要说明该主题覆盖的分析场景" />
         </el-form-item>
@@ -173,6 +168,7 @@ import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowRight, Database, Plus } from "lucide-vue-next";
 import { api, type DatasourceItem, type SubjectItem } from "../api/client";
+import { showDependencyBlockedDialog } from "../utils/dependencyGuard";
 
 const emit = defineEmits<{ (e: "refresh-nav"): void }>();
 const router = useRouter();
@@ -202,6 +198,21 @@ const form = ref({
 
 function extraDsCount(s: SubjectItem): number {
   return Object.keys(s.extra_datasources || {}).length;
+}
+
+function formatDsOption(ds: DatasourceItem): string {
+  return ds.description ? `${ds.name} (${ds.dialect}) · ${ds.description}` : `${ds.name} (${ds.dialect})`;
+}
+
+function datasourceLabel(dsName: string): string {
+  const ds = datasources.value.find((d) => d.name === dsName);
+  return ds ? `${ds.name} (${ds.dialect})` : dsName;
+}
+
+function datasourceTooltip(dsName: string): string {
+  const ds = datasources.value.find((d) => d.name === dsName);
+  if (!ds) return dsName;
+  return ds.description ? `${ds.name} (${ds.dialect}) — ${ds.description}` : `${ds.name} (${ds.dialect})`;
 }
 
 function totalAllowedTables(s: SubjectItem): string[] {
@@ -345,7 +356,7 @@ async function handleSave() {
     await loadData();
     emit("refresh-nav");
   } catch (err) {
-    ElMessage.error(err instanceof Error ? err.message : "保存失败");
+    await showDependencyBlockedDialog(err, "保存失败");
   } finally {
     saving.value = false;
   }
@@ -358,13 +369,13 @@ async function handleDelete(s: SubjectItem) {
       confirmButtonText: "删除",
       cancelButtonText: "取消",
     });
-    await api.deleteSubject(s.id, false);
+    await api.deleteSubject(s.id);
     ElMessage.success("主题已删除");
     await loadData();
     emit("refresh-nav");
   } catch (err) {
     if (err !== "cancel" && err !== "close") {
-      ElMessage.error(err instanceof Error ? err.message : "删除失败");
+      await showDependencyBlockedDialog(err, "删除失败");
     }
   }
 }

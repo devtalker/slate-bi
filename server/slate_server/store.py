@@ -32,6 +32,21 @@ class AssetStoreError(ValueError):
     """Raised when subject, dataset, or board definitions are invalid or missing."""
 
 
+class DependencyConflictError(AssetStoreError):
+    """Raised when deleting or modifying a resource would break downstream dependents."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        resource: dict[str, Any] | None = None,
+        dependents: list[dict[str, Any]] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.resource = resource or {}
+        self.dependents = dependents or []
+
+
 class SubjectSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -202,14 +217,38 @@ class WorkspaceStore:
                     raise AssetStoreError(f"Subject semantic code '{sem_code}' already exists")
         normalized = spec.model_copy(update={"id": subject_id, "code": sem_code})
         s_dir = self.root / subject_id
-        # If updating an existing subject, prevent removing a datasource still referenced by datasets
+        # If updating an existing subject, prevent removing a datasource or table still referenced by datasets
         if (s_dir / "subject.yaml").is_file():
+            ds_conflicts: list[dict[str, Any]] = []
             for ds in self.list_datasets(subject_id):
                 if ds.datasource and not normalized.has_datasource(ds.datasource):
-                    raise AssetStoreError(
-                        f"Cannot remove datasource '{ds.datasource}' from subject '{subject_id}': "
-                        f"still referenced by dataset '{ds.name}' ({ds.id})"
+                    ds_conflicts.append(
+                        {
+                            "kind": "dataset",
+                            "id": ds.id,
+                            "code": ds.code,
+                            "name": ds.name,
+                            "datasource": ds.datasource,
+                        }
                     )
+            if ds_conflicts:
+                names = ", ".join(f"{c['name']}({c['id']})" for c in ds_conflicts)
+                raise DependencyConflictError(
+                    f"Cannot remove datasource from subject '{subject_id}': still referenced by dataset(s): {names}",
+                    resource={"kind": "subject", "id": subject_id, "name": normalized.name},
+                    dependents=ds_conflicts,
+                )
+
+            from slate_server.lineage import find_removed_table_dependents
+
+            table_conflicts = find_removed_table_dependents(self, subject_id, normalized)
+            if table_conflicts:
+                summary = ", ".join(f"{c['table']} -> {c['name']}({c['id']})" for c in table_conflicts)
+                raise DependencyConflictError(
+                    f"Cannot remove table(s) from subject '{subject_id}' allowlist: still referenced by dataset SQL: {summary}",
+                    resource={"kind": "subject", "id": subject_id, "name": normalized.name},
+                    dependents=table_conflicts,
+                )
         s_dir.mkdir(parents=True, exist_ok=True)
         path = s_dir / "subject.yaml"
         dump_data = normalized.model_dump()
@@ -221,16 +260,24 @@ class WorkspaceStore:
         )
         return path
 
-    def delete_subject(self, subject_id: str, *, force: bool = False) -> None:
-        self.get_subject(subject_id)
-        if not force:
-            datasets = self.list_datasets(subject_id)
-            boards = self.list_boards(subject_id)
-            if datasets or boards:
-                raise AssetStoreError(
-                    f"Subject '{subject_id}' still contains {len(datasets)} dataset(s) and "
-                    f"{len(boards)} board(s); delete them first or pass force=true"
-                )
+    def delete_subject(self, subject_id: str) -> None:
+        subject = self.get_subject(subject_id)
+        datasets = self.list_datasets(subject_id)
+        boards = self.list_boards(subject_id)
+        if datasets or boards:
+            dependents: list[dict[str, Any]] = [
+                {"kind": "dataset", "id": d.id, "code": d.code, "name": d.name}
+                for d in datasets
+            ] + [
+                {"kind": "board", "id": b.id, "code": b.code, "name": b.name}
+                for b in boards
+            ]
+            raise DependencyConflictError(
+                f"Cannot delete subject '{subject.name}' ({subject_id}): "
+                f"still contains {len(datasets)} dataset(s) and {len(boards)} board(s). Delete them first.",
+                resource={"kind": "subject", "id": subject_id, "name": subject.name},
+                dependents=dependents,
+            )
         shutil.rmtree(self.root / subject_id)
 
     def list_datasets(self, subject_id: str) -> list[DatasetSpec]:
@@ -276,7 +323,18 @@ class WorkspaceStore:
         return path
 
     def delete_dataset(self, subject_id: str, dataset_id: str) -> None:
-        self.get_dataset(subject_id, dataset_id)
+        ds = self.get_dataset(subject_id, dataset_id)
+        from slate_server.lineage import find_dataset_dependents
+
+        dependents = find_dataset_dependents(self, subject_id, dataset_id)
+        if dependents:
+            board_names = ", ".join(f"{b['name']}({b['id']})" for b in dependents)
+            raise DependencyConflictError(
+                f"Cannot delete dataset '{ds.name}' ({dataset_id}): "
+                f"still referenced by {len(dependents)} board(s): {board_names}",
+                resource={"kind": "dataset", "id": dataset_id, "name": ds.name},
+                dependents=dependents,
+            )
         (self.root / subject_id / "datasets" / f"{dataset_id}.yaml").unlink()
 
     def list_boards(self, subject_id: str) -> list[BoardSpec]:

@@ -124,9 +124,11 @@ def test_admin_subject_dataset_trial_and_board_lifecycle(tmp_path: Path) -> None
         assert trial_denied.status_code == 400
         assert "allowlist" in trial_denied.json()["detail"]
 
-        # 3. Non-empty subject cannot be deleted without force=true
+        # 3. Non-empty subject cannot be deleted (409 Conflict)
         del_blocked = client.delete("/api/admin/subjects/sales_test", headers=hdr)
-        assert del_blocked.status_code == 400
+        assert del_blocked.status_code == 409
+        assert del_blocked.json()["code"] == "DEPENDENCY_CONFLICT"
+        assert len(del_blocked.json()["dependents"]) == 1
 
         # 4. Put a board via store, list, update meta, and delete
         store = WorkspaceStore(tmp_path)
@@ -329,7 +331,9 @@ def test_subject_multi_datasource_and_scoped_allowlist(tmp_path: Path) -> None:
         assert subj_resp.json()["subject"]["extra_datasources"] == {"finance_db": ["budget_targets"]}
 
         # Datasource referenced as extra_datasource cannot be deleted
-        assert client.delete("/api/admin/datasources/finance_db", headers=hdr).status_code == 400
+        del_ds_blocked = client.delete("/api/admin/datasources/finance_db", headers=hdr)
+        assert del_ds_blocked.status_code == 409
+        assert del_ds_blocked.json()["code"] == "DEPENDENCY_CONFLICT"
 
         # Querying extra datasource's allowed table succeeds
         trial_extra_ok = client.post(
@@ -431,5 +435,137 @@ def test_subject_multi_datasource_and_scoped_allowlist(tmp_path: Path) -> None:
                 "extra_datasources": {},
             },
         )
-        assert remove_blocked.status_code == 400
+        assert remove_blocked.status_code == 409
+        assert remove_blocked.json()["code"] == "DEPENDENCY_CONFLICT"
         assert "still referenced" in remove_blocked.json()["detail"]
+
+
+def test_lineage_and_fail_closed_dependency_guards(tmp_path: Path) -> None:
+    """Verify 4-layer lineage, focus-node slicing, and strict delete/edit dependency blocking."""
+    hdr = {"Authorization": "Bearer tok_admin"}
+    with _build_admin_client(tmp_path) as client:
+        # 1. Create subject with two tables
+        assert (
+            client.post(
+                "/api/admin/subjects",
+                headers=hdr,
+                json={
+                    "id": "biz_lineage",
+                    "code": "biz_lineage",
+                    "name": "血缘测试主题",
+                    "datasource": "demo_sqlite",
+                    "allowed_tables": ["sales_orders", "regional_targets"],
+                },
+            ).status_code
+            == 200
+        )
+
+        # 2. Create two datasets (one uses CTE + optional conditional block referencing regional_targets)
+        assert (
+            client.post(
+                "/api/admin/subjects/biz_lineage/datasets",
+                headers=hdr,
+                json={
+                    "id": "rev_kpi",
+                    "name": "营收指标",
+                    "sql": (
+                        "WITH o AS (SELECT region_code, SUM(revenue) AS rev FROM sales_orders GROUP BY region_code) "
+                        "SELECT o.region_code, o.rev FROM o "
+                        "/*% if p_with_target %*/ LEFT JOIN regional_targets t ON o.region_code = t.region_code /*% end %*/"
+                    ),
+                    "params": ["p_with_target"],
+                },
+            ).status_code
+            == 200
+        )
+        assert (
+            client.post(
+                "/api/admin/subjects/biz_lineage/datasets",
+                headers=hdr,
+                json={
+                    "id": "orphan_ds",
+                    "name": "未引用数据集",
+                    "sql": "SELECT COUNT(1) AS cnt FROM sales_orders",
+                },
+            ).status_code
+            == 200
+        )
+
+        # 3. Create a board declaring rev_kpi in YAML and also calling another dataset in HTML
+        store = WorkspaceStore(tmp_path)
+        store.put_board(
+            "biz_lineage",
+            BoardSpec(id="exec_board", code="exec_board", name="经营看板", datasets=["rev_kpi"]),
+            (
+                "<html><body><script>"
+                "slate.query('rev_kpi', {});"
+                "slate.batchQuery([{ dataset_id: 'orphan_ds', params: {} }]);"
+                "</script></body></html>"
+            ),
+        )
+
+        # 4. Deleting a dataset referenced in board.yaml MUST be blocked (409)
+        del_rev = client.delete("/api/admin/subjects/biz_lineage/datasets/rev_kpi", headers=hdr)
+        assert del_rev.status_code == 409
+        assert del_rev.json()["code"] == "DEPENDENCY_CONFLICT"
+        assert del_rev.json()["dependents"][0]["id"] == "exec_board"
+
+        # 5. Deleting a dataset referenced ONLY in board HTML (undeclared) MUST also be blocked (409)
+        del_orphan = client.delete("/api/admin/subjects/biz_lineage/datasets/orphan_ds", headers=hdr)
+        assert del_orphan.status_code == 409
+        assert del_orphan.json()["dependents"][0]["source"] == "html"
+
+        # 6. Removing a table from Subject allowlist that is still referenced by Dataset SQL MUST be blocked (409)
+        shrink_tables = client.post(
+            "/api/admin/subjects",
+            headers=hdr,
+            json={
+                "id": "biz_lineage",
+                "code": "biz_lineage",
+                "name": "血缘测试主题",
+                "datasource": "demo_sqlite",
+                "allowed_tables": ["sales_orders"],
+            },
+        )
+        assert shrink_tables.status_code == 409
+        assert shrink_tables.json()["code"] == "DEPENDENCY_CONFLICT"
+        assert any(d["table"] == "regional_targets" for d in shrink_tables.json()["dependents"])
+
+        # 7. Full subject lineage graph & focus-node slicing for modal display
+        full_lin = client.get("/api/admin/subjects/biz_lineage/lineage", headers=hdr)
+        assert full_lin.status_code == 200
+        g = full_lin.json()
+        assert g["summary"]["table_count"] == 2
+        assert g["summary"]["dataset_count"] == 2
+        assert g["summary"]["board_count"] == 1
+        assert g["summary"]["warning_count"] >= 1  # undeclared HTML reference on exec_board
+
+        ds_lin = client.get(
+            "/api/admin/subjects/biz_lineage/lineage?node_id=dataset:rev_kpi",
+            headers=hdr,
+        )
+        assert ds_lin.status_code == 200
+        sub = ds_lin.json()
+        assert sub["focus_node_id"] == "dataset:rev_kpi"
+        upstream_ids = {n["id"] for n in sub["upstream"]}
+        downstream_ids = {n["id"] for n in sub["downstream"]}
+        assert "table:demo_sqlite::sales_orders" in upstream_ids
+        assert "table:demo_sqlite::regional_targets" in upstream_ids
+        assert "datasource:demo_sqlite" in upstream_ids
+        assert "board:exec_board" in downstream_ids
+        assert "dataset:orphan_ds" not in upstream_ids | downstream_ids
+
+        # 8. Board-focused lineage slice includes both datasets and upstream tables
+        board_lin = client.get(
+            "/api/admin/subjects/biz_lineage/lineage?node_id=board:exec_board",
+            headers=hdr,
+        )
+        assert board_lin.status_code == 200
+        b_up = {n["id"] for n in board_lin.json()["upstream"]}
+        assert {"dataset:rev_kpi", "dataset:orphan_ds", "table:demo_sqlite::sales_orders"} <= b_up
+
+        # 9. After deleting the board, datasets and subject can be deleted cleanly
+        assert client.delete("/api/admin/subjects/biz_lineage/boards/exec_board", headers=hdr).status_code == 200
+        assert client.delete("/api/admin/subjects/biz_lineage/datasets/rev_kpi", headers=hdr).status_code == 200
+        assert client.delete("/api/admin/subjects/biz_lineage/datasets/orphan_ds", headers=hdr).status_code == 200
+        assert client.delete("/api/admin/subjects/biz_lineage", headers=hdr).status_code == 200
