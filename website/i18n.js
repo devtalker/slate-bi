@@ -68,13 +68,13 @@ export const TRANSLATIONS = {
     },
     exp: {
       kicker: 'HOW IT WORKS',
-      title: '三步上手，从接入数据到分享看板',
+      title: '三步上手，从接入数据到发布看板',
       lead: '不用大动干戈迁移数仓，也不用重搭一套数据体系。',
       s1Title: '接上现有数仓',
       s1Desc: '直接连接已有数据库，按业务主题划清数据范围和指标口径，不用重复搬运数据。',
       s2Title: '用 AI 做出看板',
       s2Desc: '说出你想看的指标、维度和布局，几分钟内生成看板，不满意随时接着改。',
-      s3Title: '放心分享给团队',
+      s3Title: '安全发布给团队',
       s3Desc: '成员登录自动只看有权看的数据，沉淀下来的指标口径还能被反复复用。',
     },
     bounds: {
@@ -184,13 +184,13 @@ export const TRANSLATIONS = {
     },
     exp: {
       kicker: 'HOW IT WORKS',
-      title: 'Three Simple Steps from Data to Shared Boards',
+      title: 'Three Simple Steps from Data to Published Boards',
       lead: 'No months-long migration. No duplicate data stack.',
       s1Title: 'Connect Your Warehouse',
       s1Desc: 'Link your existing database and define each business domain clearly—no copying data around.',
       s2Title: 'Build Boards with AI',
       s2Desc: 'Describe the metrics, breakdown, and layout you want. Get a working board in minutes and refine anytime.',
-      s3Title: 'Share Safely with Your Team',
+      s3Title: 'Publish Safely to Your Team',
       s3Desc: 'Viewers automatically see only their authorized slice, and trusted metrics stay reusable across the team.',
     },
     bounds: {
@@ -377,14 +377,14 @@ export const EXP_DETAILS = [
     },
   },
   {
-    badge: { 'zh-CN': 'STEP 03 · 安全分享', en: 'STEP 03 · SHARE SAFELY' },
+    badge: { 'zh-CN': 'STEP 03 · 安全发布', en: 'STEP 03 · PUBLISH SAFELY' },
     title: {
-      'zh-CN': '放心发给团队，权限与口径自动兜底',
-      en: 'Share freely with built-in access and metric guardrails',
+      'zh-CN': '一键发布上线，权限与口径自动兜底',
+      en: 'Publish with built-in access and metric guardrails',
     },
     body: {
-      'zh-CN': '发给管理层、大区或一线同事时，系统自动按人过滤数据范围；同一个指标在看板里看或用 AI 问，得到的永远是同一份可信答案。',
-      en: 'Share across leadership and regional teams—every viewer automatically sees only their authorized slice, and every metric stays consistent across dashboards and Q&A.',
+      'zh-CN': '面向管理层、大区或一线同事发布后，系统自动按人过滤数据范围；同一个指标在看板里看或用 AI 问，得到的永远是同一份可信答案。',
+      en: 'Once published to leadership and regional teams, every viewer automatically sees only their authorized slice, and every metric stays consistent across dashboards and Q&A.',
     },
     tags: {
       'zh-CN': ['创作者不碰密码', '按人自动过滤数据', '看板与问数口径一致'],
