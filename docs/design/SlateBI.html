@@ -580,6 +580,14 @@ html:has(.studio){scroll-padding-top:140px}
 html,body,.studio .independentScroll,.exploring .catalog{
   overscroll-behavior-y:none;
 }
+.boardFrame,.boardGrid .editor .yamlCanvas :is(pre,textarea){height:clamp(420px,calc(100vh - 228px),960px)}
+.boardFrame{display:block;width:100%;border:0;background:#f5f8fd}
+.boardGrid .yamlTools{padding:9px 12px;flex-wrap:wrap}
+.boardGrid .switch{margin:0}
+.boardGrid .switch button{gap:6px}
+.boardGrid .related small{overflow-wrap:anywhere}
+.boardGrid .editor .yamlCanvas pre div{min-width:max-content}
+@media(max-width:700px){.boardGrid .yamlTools{padding:6px;gap:3px}.boardGrid .yamlTools button{padding:4px 6px}}
 </style>
 <aside></aside><header></header><main></main><dialog></dialog><div id="toast" role="status"></div>
 <script>
@@ -631,11 +639,6 @@ const subjectDrafts=new Map()
 let bindingDraft,editingTopic
 function openAssetForm(n,edit=false,i=0,j=0){
   if(n===1)return pickEngine()
-  if(n===2){
-    modal('配置看板','<label>看板名称<input id="boardName"></label><label>可见范围<select>'+options(['已登录用户','指定用户','仅自己'],j?1:0)+'</select></label><label>允许访问的用户 ID<input></label>'+B('保存',"this.closest('dialog').close();toast('设计预览，未写入数据')",'','primary push'))
-    $('#boardName').value=boardName(i,j)
-    return
-  }
   editingTopic=edit
   const current=edit?subjectDrafts.get(s):null
   bindingDraft=new Map(edit?links[s].map(id=>[id,[...(current?.rules.get(id)?.filter(t=>t!=='*')??tables[id].map(t=>[defaultScope[id],t].filter(Boolean).join('.')))] ]):[])
@@ -705,7 +708,9 @@ ds.splice(0,ds.length,...links.map(a=>a[0]))
 const tables=[['orders','products','channels'],['inventory','stores'],['customers','segments'],['purchases','shipments'],['expenses','budgets'],['routes','parcels'],['samples','drafts']]
 const indices=sub.map((_,i)=>i),sum=(a)=>a.reduce((v,n)=>v+n,0)
 let view=0,focus=-1,portalS=0,portalB=0,period=0,reading=false
-const boardName=(i,j)=>sub[i]+(['总览','月报','趋势','明细'][j]||'专题 '+(j+1))
+icons['html-code']='<path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>'
+const boardDrafts=new Map(),initialCounts=[]
+const boardName=(i,j)=>boardDrafts.get(i+'/'+j)?.name??sub[i]+(['总览','月报','趋势','明细'][j]||'专题 '+(j+1))
 const sessions=new Map()
 const createdMeta=(i,j)=>sessions.get(i+'/'+j)?.meta
 const datasetId=(i,j)=>createdMeta(i,j)?.id??(codes[i]+'_'+(j+1))
@@ -713,7 +718,11 @@ const datasetNames=i=>Array.from({length:nums[i]},(_,j)=>createdMeta(i,j)?.name|
 const database=(i,j)=>{const sourceIds=subjectDrafts.get(i)?.original||links[i];return createdMeta(i,j)?.db??sourceIds[j%sourceIds.length]}
 const sourceTables=(i,j)=>createdMeta(i,j)?.tables??(i===0&&j===0?['orders','products','channels']:[tables[database(i,j)][(i+j)%2]])
 const sourceLabel=(i,j)=>src[database(i,j)]+' / '+(sourceTables(i,j).length>1?sourceTables(i,j).length+' 张表':sourceTables(i,j)[0]||'—')
-const boardIds=(i,j)=>createdMeta(i,j)||j>=nums[i]||i===0&&j===7?[]:Array.from({length:boards[i]},(_,b)=>b).filter(b=>!b||!j||j%boards[i]==b)
+const boardIds=(i,j)=>Array.from({length:boards[i]},(_,b)=>b).filter(b=>{
+  const ids=boardDrafts.get(i+'/'+b)?.ids,count=initialCounts[i]??boards[i]
+  if(ids)return ids.includes(j)
+  return !createdMeta(i,j)&&j<nums[i]&&!(i===0&&j===7)&&(!b||!j||j%count===b)
+})
 const used=(i,b)=>datasetNames(i).flatMap((_,j)=>boardIds(i,j).includes(b)?[j]:[])
 const options=(a,x)=>a.map((t,i)=>'<option value="'+i+'" '+(i==x?'selected':'')+'>'+t+'</option>').join('')
 const logo='<div class="brand"><svg viewBox="0 0 36 36"><path fill="#6551df" d="M2 12 21 2h13L15 12 34 22 15 33H2l19-11z"/><path fill="#ab9dff" d="M2 12h13l19 10H21z"/></svg><span>SlateBI</span></div>'
@@ -833,7 +842,7 @@ const scenarios=['多源协作','全新工作台','仅接入数据源','首张�
 const sample=[src,sub,links,nums,boards,names,codes]
 const defaults=sample.map(a=>a.slice())
 let scene=0
-function previewScene(id,target=0){subjectDrafts.clear();sessions.clear();s=0;dbTab=0;
+function previewScene(id,target=0){subjectDrafts.clear();sessions.clear();boardDrafts.clear();initialCounts.length=0;boardEdit=null;s=0;dbTab=0;
   scene=id
   sample.forEach((a,i)=>a.splice(0,a.length,...defaults[i]))
   function resize(sources,topics){
@@ -1170,6 +1179,7 @@ function showStudio(){
 function addAsset(){
   modal('新建资产',`<div class="assetChoices">
     ${B(I('dataset')+'<span><strong>新建数据集</strong><small>直接编写 YAML，试跑并保存</small></span>'+I('chevron-right'),'newDataset()')}
+    ${B(I('board')+'<span><strong>新建看板</strong><small>从模板或空白 HTML 开始，编辑源码并预览</small></span>'+I('chevron-right'),'boardForm(true)')}
     ${B(I('board')+'<span><strong>用 AI 创建看板</strong><small>选择数据集，为 MCP 客户端生成创建说明</small></span>'+I('chevron-right'),'boardBrief()')}
   </div>`)
 }
@@ -1195,7 +1205,7 @@ async function copyBrief(){
 }
 function topicHome(){
   const sources=links[s].map(j=>B(dbImage(type[j])+src[j],'go(4,'+j+')')).join('')
-  return workspaceNav(`<div class="flex topicTitle"><h1>${sub[s]}</h1><div class="push"></div>${B('主题设置','openAssetForm(0,true)','settings-2','outline')}${nums[s]?(browseMode===1?B('新建数据集','newDataset()','plus','primary'):B('新建','addAsset()','plus','primary')):''}</div>
+  return workspaceNav(`<div class="flex topicTitle"><h1>${sub[s]}</h1><div class="push"></div>${B('主题设置','openAssetForm(0,true)','settings-2','outline')}${nums[s]?(browseMode===1?B('新建数据集','newDataset()','plus','primary'):browseMode===2?B('新建看板','boardForm(true)','plus','primary'):B('新建','addAsset()','plus','primary')):''}</div>
     <div class="bindings">数据源 ${sources||"暂未绑定"}<label class="scene push">预览场景<select onchange="previewScene(+this.value,2)">${options(scenarios.map((t,i)=>i===2?'无主题':t),scene)}</select></label></div>
     <nav class="assetNav">${['资产关系','数据集 '+nums[s],'看板 '+boards[s]].map((t,j)=>B(t,'browseMode='+j+';render()',['workflow','dataset','board'][j],j===browseMode?'chosen':'')).join('')}${browseMode===2?B('用 AI 创建看板','boardBrief()','board','addBoard'):''}</nav>`)+`
     ${nums[s]?(browseMode?assetRows():relationMap()):blankAssets()}`
@@ -1285,7 +1295,7 @@ function lightUp(side,n){
 }
 function assetRows(){
   const rows=browseMode===1?table('数据集|来源表|引用看板|操作',datasetNames(s).map((n,j)=>[B(n,'openSet(s,'+j+')','dataset'),sourceLabel(s,j),boardIds(s,j).length,B('血缘','lineage(s,'+j+')','workflow')])):
-  table('看板|数据集|可见范围|操作',boardNums().map(j=>[B(miniature(j)+boardName(s,j),'openBoard(s,'+j+')'),used(s,j).length,j?'指定用户':'已登录用户',B('打开看板','portal(s,'+j+')','arrow-up-right')]))
+  table('看板|数据集|可见范围|操作',boardNums().map(j=>[B(miniature(j)+boardName(s,j),'openBoard(s,'+j+')'),used(s,j).length,accessLabels[boardAccess(s,j)],B('编辑源码','openBoard(s,'+j+',1,true)','pencil')+B('打开看板','portal(s,'+j+')','arrow-up-right')]))
   return '<div class="assetList">'+rows+'</div>'
 }
 function moveTo(i,target){
@@ -1295,7 +1305,12 @@ function moveTo(i,target){
   $('dialog').close();render();scrollTo(0,0)
 }
 function openSet(i,j,v=0){k=j;view=v;focus=-1;moveTo(i,'dataset')}
-function openBoard(i,b){boardIndex=b;moveTo(i,'board')}
+function openBoard(i,b,mode=0,edit=false){
+  boardIndex=b;boardView=mode;boardEdit=null;boardCursor=null
+  if(edit&&s===i)boardEdit=boardSource()
+  moveTo(i,'board')
+  if(edit&&boardEdit===null){boardEdit=boardSource();render()}
+}
 function lineage(i,j,b=-1){k=j;focus=b;moveTo(i,'lineage')}
 function returnTopic(){surface='overview';render();scrollTo(0,originY)}
 function assetBar(t,ico,actions){
@@ -1342,12 +1357,143 @@ function dataDesk(){
   return title+
     '<div class="workGrid datasetGrid"><div class="editor">'+editor()+'</div><div class="related datasetLinks">'+relatedMarkup()+'</div></div>'
 }
+const accessLabels=['已登录用户','指定用户','仅自己']
+const boardAccess=(i,b)=>boardDrafts.get(i+'/'+b)?.access??(b?1:0)
+let boardView=0,boardEdit=null,boardCursor=null
+function switchBoardView(mode){
+  const input=$('.boardGrid textarea')
+  if(input)boardCursor=[input.selectionStart,input.selectionEnd,input.scrollTop,input.scrollLeft]
+  boardView=mode
+  render()
+  const next=$('.boardGrid textarea')
+  if(next&&boardCursor){
+    const [start,end,top,left]=boardCursor
+    next.focus({preventScroll:true})
+    next.setSelectionRange(start,end)
+    next.scrollTo(left,top)
+    alignYaml(next)
+  }
+}
+function boardForm(create=false){
+  const item=create?null:boardDrafts.get(s+'/'+boardIndex)
+  const ids=create?[0]:used(s,boardIndex),access=create?2:boardAccess(s,boardIndex)
+  modal(create?'新建看板':'看板设置',`<form class="brief" onsubmit="event.preventDefault();configureBoard(this,${create})">
+    <label>看板名称<input name="caption" maxlength="36" required pattern=".*\\S.*" placeholder="例如 销售周报" value="${create?'':boardName(s,boardIndex)}"></label>
+    ${create?'<label>起始模板<select name="layout">'+options(['指标总览 · 趋势、占比和明细','空白 HTML'],0)+'</select></label>':''}
+    <h3>使用的数据集</h3><div class="selectSets">${datasetNames(s).map((n,j)=>`<label><input name="sets" type="checkbox" value="${j}" ${ids.includes(j)?'checked':''}>${n}</label>`).join('')}</div>
+    <label>可见范围<select name="access" onchange="this.form.elements.users.closest('label').style.display=this.value==='1'?'block':'none'">${options(accessLabels,access)}</select></label>
+    <label style="display:${access===1?'block':'none'}">允许访问的用户 ID<input name="users" placeholder="多个 ID 用逗号分隔" value="${encoded(item?.users??(access===1?'lin_qing':''))}"></label>
+    <div class="flex topicFoot"><button type="button" class="outline push" onclick="this.closest('dialog').close()">取消</button><button class="primary">${create?'创建并编辑':'保存设置'}</button></div>
+  </form>`)
+  $('dialog input').focus()
+}
+function configureBoard(form,create){
+  const data=new FormData(form),name=encoded(data.get('caption').trim()),access=+data.get('access'),users=data.get('users').trim()
+  if(access===1&&!users){form.elements.users.focus();return toast('请填写允许访问的用户 ID')}
+  const b=create?boards[s]:boardIndex
+  if(boardNums().some(j=>j!==b&&boardName(s,j)===name))return toast('看板名称已存在')
+  if(create){
+    initialCounts[s]??=boards[s]
+    boards[s]++
+  }
+  const key=s+'/'+b
+  boardDrafts.set(key,{...boardDrafts.get(key),name,access,users,ids:data.getAll('sets').map(Number)})
+  $('dialog').close()
+  if(create){
+    browseMode=2
+    if(data.get('layout')==='1')boardDrafts.get(key).html=blankBoard(name)
+    openBoard(s,b,1,true)
+  }else render()
+  toast(create?'已创建示例看板':'已更新看板设置')
+}
+function blankBoard(name){
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>${name}</title>
+  <style>
+    body { padding: 24px; color: #20324d; font: 14px system-ui }
+  </style>
+</head>
+<body>
+  <h1>${name}</h1>
+</body>
+</html>`
+}
+function boardSource(){
+  const saved=boardDrafts.get(s+'/'+boardIndex)?.html
+  if(saved!=null)return saved
+  const content=boardContents(s,boardIndex).replace(/></g,'>\n<')
+  return blankBoard(boardName(s,boardIndex)).replace(/    body .*\n/,`    * { box-sizing: border-box }
+    body { margin: 0; background: #f5f8fd; padding: 16px; color: #20324d; font: 14px/1.5 system-ui }
+    h1 { display: none }
+    section { margin-bottom: 14px; background: white; border: 1px solid #e2e9f2; border-radius: 12px }
+    h2 { font-size: 15px; margin: 0 0 16px }
+    .pad { padding: 18px }
+    .kpis { display: grid; grid-template-columns: repeat(3,1fr); padding: 18px 0 }
+    .kpis div { padding: 0 16px; border-right: 1px solid #edf1f8 }
+    small { color: #687991 }
+    b { display: block; font-size: 23px; margin-top: 6px }
+    .cols { display: grid; grid-template-columns: 1.8fr 1fr; gap: 14px }
+    .plot { width: 100%; font-size: 13px; fill: #8191a9 }
+    .rank { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center }
+    .rank i { background: var(--accent); height: 7px; border-radius: 6px }
+    table { width: 100%; border-collapse: collapse; text-align: left }
+    th, td { padding: 12px 16px; border-bottom: 1px solid #edf1f8 }
+    th { color: #687991; font-weight: 500 }
+    .scroll { overflow: auto }
+    @media(max-width: 760px) { .cols { display: block } }
+    @media(max-width: 480px) { .kpis { grid-template-columns: 1fr; gap: 12px } }
+`).replace('</body>',content+'\n</body>')
+}
+function boardFrame(text){
+  return '<iframe class="boardFrame" title="看板预览" sandbox="allow-scripts" srcdoc="'+encoded(text)+'"></iframe>'
+}
+function paintHtml(text){
+  return text.split('\n').map(line=>'<div>'+encoded(line).replace(/&lt;\/?[\w-]+|&gt;|&quot;.*?&quot;/g,t=>t.startsWith('&quot;')?'<em>'+t+'</em>':'<b>'+t+'</b>')+'</div>').join('')
+}
+function typeBoard(input){
+  boardEdit=input.value
+  input.previousElementSibling.innerHTML=paintHtml(boardEdit)
+  alignYaml(input)
+}
+function boardKeys(e){
+  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();e.target.setRangeText('  ',e.target.selectionStart,e.target.selectionEnd,'end');typeBoard(e.target)}
+  if(e.ctrlKey||e.metaKey){
+    if(e.key.toLowerCase()==='s'){e.preventDefault();saveBoardDraft()}
+    if(e.key==='Enter'){e.preventDefault();switchBoardView(0)}
+  }
+}
+async function copyBoard(){
+  try{await navigator.clipboard.writeText(boardEdit??boardSource());toast('已复制 HTML')}catch{toast('请选中源码复制')}
+}
+function saveBoardDraft(){
+  if(!boardEdit.trim())return toast('请填写 HTML 源码')
+  const key=s+'/'+boardIndex
+  boardDrafts.set(key,{...boardDrafts.get(key),html:boardEdit})
+  boardEdit=null;render();toast('已保存到当前设计预览')
+}
 function boardDesk(){
-  const b=boardIndex,ids=used(s,b)
-  return assetBar(boardName(s,b),'board',B('设置','openAssetForm(2,true,s,boardIndex)','settings-2','outline')+B('打开看板','portal(s,boardIndex)','arrow-up-right','primary'))+
-    '<div class="workGrid"><div><div class="flex assetPath">看板预览　·　示例数据'+B('血缘','lineage(s,0,boardIndex)','workflow','push')+'</div><div class="boardPaper">'+boardContents(s,b)+'</div></div><div class="related"><h3>使用的数据集　'+ids.length+'</h3>'+
-    ids.map(j=>B(stamp()+'<span>'+datasetNames(s)[j]+'<small>'+src[database(s,j)]+'</small></span>'+I('chevron-right'),'openSet(s,'+j+')')).join('')+
-    '<h3>可见范围</h3><small>'+(b?'指定用户':'已登录用户')+'</small></div></div>'
+  const b=boardIndex,ids=used(s,b),editing=boardEdit!==null,text=boardEdit??boardSource()
+  const actions=editing?B('取消','boardEdit=null;render()','', 'outline')+B('保存','saveBoardDraft()','','primary'):
+    B('设置','boardForm()','settings-2','outline')+B('打开看板','portal(s,boardIndex)','arrow-up-right','primary')
+  const tools='<div class="flex switch">'+B('预览','switchBoardView(0)','play',boardView?'':'on')+B('源码','switchBoardView(1)','html-code',boardView?'on':'')+'</div>'+
+    '<span class="modeText">'+(boardView?'index.html · '+(editing?'编辑中':'只读'):(editing?'草稿预览':'示例数据'))+'</span><div class="push"></div>'+
+    (editing?(boardView?B('预览草稿','switchBoardView(0)','play','outline'):B('继续编辑','switchBoardView(1)','pencil','outline')):B('编辑源码','boardCursor=null;boardEdit=boardSource();switchBoardView(1)','pencil','outline'))+
+    (boardView?'<button class="copyIcon" title="复制源码" aria-label="复制源码" onclick="copyBoard()">'+I('copy')+'</button>':'')
+  const canvas=boardView?'<div class="yamlCanvas"><pre class="code" '+(editing?'aria-hidden="true"':'tabindex="0"')+'>'+paintHtml(text)+'</pre>'+
+    (editing?'<textarea aria-label="HTML 源码" spellcheck="false" wrap="off" oninput="typeBoard(this)" onscroll="alignYaml(this)" onkeydown="boardKeys(event)">'+encoded(text)+'</textarea>':'')+'</div>':boardFrame(text)
+  return assetBar(boardName(s,b),'board',actions)+
+    '<div class="workGrid boardGrid"><div class="editor"><div class="yamlBox '+(editing&&boardView?'editing':'')+'"><div class="flex yamlTools">'+tools+'</div>'+canvas+'</div></div>'+
+    '<div class="related"><h3>使用的数据集　'+ids.length+'</h3>'+
+    ids.map(j=>B(stamp()+'<span>'+datasetNames(s)[j]+'<small>'+(editing?encoded(datasetId(s,j)):src[database(s,j)])+'</small></span>'+I(editing?'copy':'chevron-right'),editing?'copySetId('+j+')':'openSet(s,'+j+')')).join('')+
+    (editing?'<small>点击复制数据集 ID</small>':B('查看血缘','lineage(s,0,boardIndex)','workflow'))+
+    '<h3>可见范围</h3><small>'+accessLabels[boardAccess(s,b)]+'</small>'+
+    (editing?'<h3>快捷键</h3><small>⌘ / Ctrl + Enter　预览<br>⌘ / Ctrl + S　保存</small>':'')+'</div></div>'
+}
+async function copySetId(j){
+  try{await navigator.clipboard.writeText(datasetId(s,j));toast('已复制数据集 ID')}catch{toast('请手动复制数据集 ID')}
 }
 function traceDesk(){
   const isBoard=focus>=0,n=isBoard?focus:k
@@ -1544,7 +1690,7 @@ let metric=scene===6?"业务金额":['销售额','商品成交额','库存金额
 return '<section class="kpis">'+[metric+'（万元）','日均'+metric+'（万元）','单日峰值（万元）'].map((n,j)=>'<div><small>'+n+'</small><b>'+[total,Math.round(total/a.length),Math.max(...a)][j].toLocaleString()+'</b></div>').join('')+'</section><div class="cols"><section class="pad"><h2>'+metric+'趋势</h2><div class="scroll">'+plot+'</div></section><section class="pad"><h2>区域占比</h2><div class="rank" style="--accent:'+accent+'">'+regions.map((n,j)=>'<span>'+n+'</span><i style="width:'+shares[j]*3+'%"></i><strong>'+shares[j]+'%</strong>').join('')+'</div></section></div><section>'+table('区域|'+metric+'（万元）|日均（万元）',regions.map((n,j)=>[n,(total*shares[j]/100).toFixed(2),(total*shares[j]/100/a.length).toFixed(2)]))+'</section>'
 }
 function showBoard(){let i=portalS,b=portalB,t=boardName(i,b)
-$('main').innerHTML='<div class="portalhead flex">'+logo+'<span class="muted">看板门户</span><div class="push"></div>'+B('返回控制台','back()','layout-dashboard')+'</div><article><div class="picker flex"><select aria-label="主题" onchange="portal(+this.value,0)">'+options(sub,i)+'</select><select aria-label="看板" onchange="portal(portalS,+this.value)">'+options(Array.from({length:boards[i]},(_,j)=>boardName(i,j)),b)+'</select><div class="push"></div>'+B('专注模式',"document.body.classList.add('present')",'panels-top-left','outline')+'</div><br><div class="flex"><h1>'+t+'</h1><small>截至 12 月 26 日 · 示例数据</small><div class="push">'+tabs(['近 7 天','近 30 天'],'period')+'</div></div>'+boardContents(i,b)+'</article>'+B('退出专注模式',"document.body.classList.remove('present')",'x','exit')
+$('main').innerHTML='<div class="portalhead flex">'+logo+'<span class="muted">看板门户</span><div class="push"></div>'+B('返回控制台','back()','layout-dashboard')+'</div><article><div class="picker flex"><select aria-label="主题" onchange="portal(+this.value,0)">'+options(sub,i)+'</select><select aria-label="看板" onchange="portal(portalS,+this.value)">'+options(Array.from({length:boards[i]},(_,j)=>boardName(i,j)),b)+'</select><div class="push"></div>'+B('专注模式',"document.body.classList.add('present')",'panels-top-left','outline')+'</div><br><div class="flex"><h1>'+t+'</h1><small>截至 12 月 26 日 · 示例数据</small><div class="push">'+(boardDrafts.get(i+'/'+b)?.html?'':tabs(['近 7 天','近 30 天'],'period'))+'</div></div>'+(boardDrafts.get(i+'/'+b)?.html?boardFrame(boardDrafts.get(i+'/'+b).html):boardContents(i,b))+'</article>'+B('退出专注模式',"document.body.classList.remove('present')",'x','exit')
 }
 document.addEventListener('keydown',e=>{if(e.key=='Escape')document.body.classList.remove('present')})
 function search(){if(!src.length&&!sub.length)return modal('暂无资产','连接数据源后，即可在这里搜索资产。')
