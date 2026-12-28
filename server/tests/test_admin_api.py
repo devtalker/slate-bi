@@ -130,24 +130,6 @@ def test_admin_subject_dataset_trial_and_board_lifecycle(tmp_path: Path) -> None
         assert del_blocked.json()["code"] == "DEPENDENCY_CONFLICT"
         assert len(del_blocked.json()["dependents"]) == 1
 
-        path = "/api/admin/subjects/sales_test/boards"
-        draft = {"name": "销售", "html": '<script>slate.query("region_rev")</script>'}
-        assert client.post(path, json=draft).status_code == 401
-        created = client.post(path, headers=hdr, json=draft).json()["board"]
-        assert created["datasets"] == ["region_rev"]
-        url = f"{path}/{created['id']}"
-        assert client.get(url, headers={"Authorization": "Bearer tok_viewer"}).status_code == 403
-        draft["id"] = created["id"]
-        unsafe = "<script>fetch('/')</script>"
-        assert client.post("/api/admin/boards/preview", headers=hdr, json={"html": unsafe}).is_error
-        assert client.post(path, headers=hdr, json={**draft, "html": unsafe}).is_error
-        assert client.post(path, headers=hdr, json={**draft, "datasets": ["missing"]}).is_error
-        assert client.get(url, headers=hdr).json()["html"] == draft["html"]
-        draft["html"] = "<h1>修改</h1>"
-        assert client.post(path, headers=hdr, json=draft).is_success
-        assert client.get(url, headers=hdr).json()["html"] == draft["html"]
-        assert client.delete(url, headers=hdr).is_success
-
         # 4. Put a board via store, list, update meta, and delete
         store = WorkspaceStore(tmp_path)
         store.put_board(

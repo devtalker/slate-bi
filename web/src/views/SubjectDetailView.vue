@@ -209,10 +209,6 @@
 
       <!-- Tab 2: Boards -->
       <el-tab-pane :label="`看板（${boards.length}）`" name="boards">
-        <div class="board-actions">
-          <strong>主题看板</strong>
-          <el-button type="primary" @click="openBoardEdit()"><Plus :size="15" />新建看板</el-button>
-        </div>
         <div v-if="boards.length" class="board-cards-grid">
           <div v-for="b in boards" :key="b.id" class="surface-card board-card">
             <div class="board-card-top">
@@ -264,7 +260,7 @@
             </div>
             <div class="board-card-footer">
               <div style="display: flex; align-items: center; gap: 6px;">
-                <el-button size="small" type="primary" plain @click="openBoardEdit(b, true)">预览</el-button>
+                <el-button size="small" type="primary" plain @click="previewBoard(b)">打开看板</el-button>
                 <el-button
                   size="small"
                   plain
@@ -274,7 +270,7 @@
                 </el-button>
               </div>
               <div class="board-footer-right">
-                <el-button size="small" text @click="openBoardEdit(b)">编辑源码</el-button>
+                <el-button size="small" text @click="openBoardEdit(b)">配置</el-button>
                 <el-button size="small" text @click="copyBoardLink(b)">复制链接</el-button>
                 <el-button size="small" text type="danger" @click="removeBoard(b)">删除</el-button>
               </div>
@@ -282,15 +278,46 @@
           </div>
         </div>
         <div v-else class="surface-card empty-boards">
-          <el-empty description="暂无看板，可新建看板或通过 MCP 生成">
+          <el-empty description="该主题下暂无看板，可通过 MCP 端点让 AI Coding Agent 基于上述数据集生成看板">
             <el-button type="primary" @click="router.push('/console/mcp')">查看 MCP 接入指引</el-button>
           </el-empty>
         </div>
       </el-tab-pane>
     </el-tabs>
 
-    <BoardEditor v-if="editor" :key="subjectCode" :subject="subjectCode" :datasets="datasets"
-      :id="editor.id" :preview="editor.preview" @close="editor = null" @saved="boardSaved" />
+    <!-- Edit Board Metadata Dialog -->
+    <el-dialog v-model="boardDialogVisible" title="配置看板元数据" width="500px">
+      <el-form label-position="top">
+        <el-form-item label="看板名称" required>
+          <el-input v-model="boardEditForm.name" />
+        </el-form-item>
+        <el-form-item label="描述">
+          <el-input v-model="boardEditForm.description" type="textarea" :rows="2" />
+        </el-form-item>
+        <el-form-item label="访问可见范围">
+          <el-radio-group v-model="boardEditForm.visibility">
+            <el-radio-button value="owner">仅创建者</el-radio-button>
+            <el-radio-button value="authenticated">全员可见</el-radio-button>
+            <el-radio-button value="allowlist">指定白名单</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="boardEditForm.visibility === 'allowlist'" label="允许访问用户 ID（回车添加）">
+          <el-select
+            v-model="boardEditForm.allowlist"
+            multiple
+            filterable
+            allow-create
+            default-first-option
+            placeholder="输入 user_id 回车"
+            style="width: 100%;"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="boardDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="savingBoard" @click="saveBoardMeta">保存</el-button>
+      </template>
+    </el-dialog>
 
     <!-- Data Lineage Modal -->
     <LineageModal
@@ -305,7 +332,7 @@
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent, computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowLeft, Database, GitBranch, Play, Plus, Save } from "lucide-vue-next";
@@ -396,8 +423,16 @@ const savingDataset = ref(false);
 const trialResult = ref<SqlTrialResult | null>(null);
 const trialError = ref("");
 
-const BoardEditor = defineAsyncComponent(() => import("../components/BoardEditor.vue"));
-const editor = ref<{ id?: string; preview: boolean } | null>(null);
+const boardDialogVisible = ref(false);
+const editingBoardId = ref("");
+const savingBoard = ref(false);
+const boardEditForm = ref({
+  code: "",
+  name: "",
+  description: "",
+  visibility: "owner" as VisibilityType,
+  allowlist: [] as string[],
+});
 
 const lineageVisible = ref(false);
 const lineageFocusNodeId = ref("");
@@ -580,20 +615,48 @@ async function removeDataset() {
   }
 }
 
+function previewBoard(b: BoardItem) {
+  router.push(`/portal/${subjectCode.value}/${b.id}`);
+}
+
 async function copyBoardLink(b: BoardItem) {
   const url = `${window.location.origin}/boards/${subjectCode.value}/${b.id}/index.html`;
   await navigator.clipboard.writeText(url);
   ElMessage.success("已复制看板直链");
 }
 
-function openBoardEdit(board?: BoardItem, preview = false) {
-  editor.value = { id: board?.id, preview };
+function openBoardEdit(b: BoardItem) {
+  editingBoardId.value = b.id;
+  boardEditForm.value = {
+    code: b.code || "",
+    name: b.name,
+    description: b.description || "",
+    visibility: b.visibility,
+    allowlist: [...(b.allowlist || [])],
+  };
+  boardDialogVisible.value = true;
 }
 
-async function boardSaved() {
-  editor.value = null;
-  await loadWorkspace();
-  emit("refresh-nav");
+async function saveBoardMeta() {
+  if (!editingBoardId.value || !boardEditForm.value.name.trim()) return;
+  savingBoard.value = true;
+  try {
+    await api.updateBoardMeta(subjectCode.value, editingBoardId.value, {
+      code: boardEditForm.value.code.trim(),
+      name: boardEditForm.value.name.trim(),
+      description: boardEditForm.value.description.trim(),
+      visibility: boardEditForm.value.visibility,
+      allowlist: boardEditForm.value.allowlist,
+    });
+    ElMessage.success("看板配置已更新");
+    boardDialogVisible.value = false;
+    await loadWorkspace();
+    emit("refresh-nav");
+  } catch (err) {
+    ElMessage.error(err instanceof Error ? err.message : "保存失败");
+  } finally {
+    savingBoard.value = false;
+  }
 }
 
 async function removeBoard(b: BoardItem) {
@@ -902,9 +965,7 @@ onMounted(loadWorkspace);
 .result-title { font-size: 14px; font-weight: 600; }
 .result-meta { font-size: 12px; color: #059669; font-weight: 500; }
 
-.board-actions { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
-.board-card-footer { flex-wrap:wrap; gap:8px; }
-
+/* Boards Tab */
 .board-cards-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

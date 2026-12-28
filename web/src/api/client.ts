@@ -350,18 +350,21 @@ export const api = {
     const q = subjectCode ? `?subject_code=${encodeURIComponent(subjectCode)}` : "";
     return request<{ boards: BoardItem[] }>(`/api/admin/boards${q}`);
   },
-  getBoard: (subject: string, id: string) =>
-    request<{ board: BoardItem; html: string }>(
-      `/api/admin/subjects/${encodeURIComponent(subject)}/boards/${encodeURIComponent(id)}`
+  updateBoardMeta: (
+    subjectId: string,
+    boardId: string,
+    payload: {
+      code?: string;
+      name?: string;
+      description?: string;
+      visibility?: VisibilityType;
+      allowlist?: string[];
+    }
+  ) =>
+    request<{ saved: boolean; board: BoardItem }>(
+      `/api/admin/subjects/${encodeURIComponent(subjectId)}/boards/${encodeURIComponent(boardId)}`,
+      { method: "PATCH", body: JSON.stringify(payload) }
     ),
-  previewBoard: (html: string) =>
-    request<{ datasets: string[] }>("/api/admin/boards/preview", {
-      method: "POST", body: JSON.stringify({ html }),
-    }),
-  saveBoard: (subject: string, payload: Omit<BoardItem, "owner_id" | "id"> & { id?: string; html: string }) =>
-    request<{ board: BoardItem }>(`/api/admin/subjects/${encodeURIComponent(subject)}/boards`, {
-      method: "POST", body: JSON.stringify(payload),
-    }),
   deleteBoard: (subjectCode: string, boardCode: string) =>
     request<{ deleted: boolean }>(
       `/api/admin/subjects/${encodeURIComponent(subjectCode)}/boards/${encodeURIComponent(boardCode)}`,

@@ -34,8 +34,6 @@ from slate_server.meta_db import MetaDatabase
 from slate_server.store import (
     SAFE_CODE_RE,
     AssetStoreError,
-    BoardSpec,
-    lint_board_html,
     DatasetSpec,
     DependencyConflictError,
     SubjectSpec,
@@ -179,22 +177,6 @@ class SqlTrialPayload(BaseModel):
     declared_params: list[str] | None = None
     row_perm_field: str | None = None
     limit: int = Field(default=50, ge=1, le=500)
-
-
-class BoardSourcePayload(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    html: str = Field(min_length=1, pattern=r"\S")
-
-
-class BoardSavePayload(BoardSourcePayload):
-    id: str | None = None
-    name: str = Field(min_length=1, pattern=r"\S")
-    code: str = ""
-    description: str = ""
-    visibility: VisibilityType = "owner"
-    allowlist: list[str] = Field(default_factory=list)
-    datasets: list[str] = Field(default_factory=list)
 
 
 class BoardMetaUpdatePayload(BaseModel):
@@ -646,54 +628,6 @@ def create_admin_router(
                     }
                 )
         return {"boards": items}
-
-    @router.get("/subjects/{subject_code}/boards/{board_code}")
-    async def get_board_source(
-        subject_code: str,
-        board_code: str,
-        _: RequestContext = Depends(require_author),
-    ) -> dict[str, Any]:
-        board, html = engine.store.get_board(subject_code, board_code)
-        return {"board": board.model_dump(), "html": html}
-
-    @router.post("/boards/preview")
-    async def check_board_preview(
-        payload: BoardSourcePayload,
-        _: RequestContext = Depends(require_author),
-    ) -> dict[str, Any]:
-        violations = lint_board_html(payload.html)
-        if violations:
-            raise AssetStoreError("; ".join(violations))
-        return {"datasets": extract_board_html_datasets(payload.html)}
-
-    @router.post("/subjects/{subject_code}/boards")
-    async def save_board(
-        subject_code: str,
-        payload: BoardSavePayload,
-        ctx: RequestContext = Depends(require_author),
-    ) -> dict[str, Any]:
-        owner = ctx.user_id
-        if payload.id is not None:
-            existing, _ = engine.store.get_board(subject_code, payload.id)
-            owner = existing.owner_id
-
-        refs = extract_board_html_datasets(payload.html)
-        datasets = list(dict.fromkeys([*payload.datasets, *refs]))
-        for dataset_id in datasets:
-            engine.store.get_dataset(subject_code, dataset_id)
-
-        board = BoardSpec(
-            id=payload.id or _new_uuid(),
-            owner_id=owner,
-            code=payload.code.strip(),
-            name=payload.name.strip(),
-            description=payload.description,
-            visibility=payload.visibility,
-            allowlist=payload.allowlist,
-            datasets=datasets,
-        )
-        engine.store.put_board(subject_code, board, payload.html)
-        return {"saved": True, "board": board.model_dump()}
 
     @router.patch("/subjects/{subject_code}/boards/{board_code}")
     async def update_board_meta(
