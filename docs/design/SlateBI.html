@@ -393,8 +393,8 @@ dialog.dbDialog{width:min(600px,94vw);padding:22px;color:#14223a;max-height:90dv
 .workspace .assetBar{border-bottom:1px solid var(--line);padding-bottom:15px;gap:8px}
 .assetBar button:first-child{padding-left:0;color:#475f7d}
 .assetBar h1{font-size:19px;letter-spacing:0;overflow-wrap:anywhere}
-.datasetKind{display:inline-flex;align-items:center;gap:5px;background:#edf4ff;color:#245fc0;border-radius:5px;font-size:12px;font-weight:500;line-height:22px;padding:0 7px;white-space:nowrap}
-.datasetKind svg{width:15px;height:15px}
+.assetKind{display:inline-flex;align-items:center;gap:5px;background:#edf4ff;color:#245fc0;border-radius:5px;font-size:12px;font-weight:500;line-height:22px;padding:0 7px;white-space:nowrap}
+.assetKind svg{width:15px;height:15px}
 .assetBar>svg{color:#7f91aa;width:15px}
 .workGrid{display:grid;grid-template-columns:minmax(0,1fr) 228px;gap:24px;margin-top:19px}
 .workGrid>div{min-width:0}
@@ -637,6 +637,16 @@ body:has(.boardGrid.expanded) #toast{z-index:7}
  .boardBar button{padding-inline:6px}
  .boardBar .boardTitle h1{font-size:14px}
  .boardBar .fullBtn{border:none;padding:6px}
+}
+@container boardSpace (max-width:425px){
+ .boardBar .boardTitle{flex:1 1 calc(100% - 40px)}
+ .boardBar .switch{flex:1;order:0;min-width:104px}
+ .boardBar .switch button{padding:0;gap:0}
+ .boardBar .switch svg{display:none}
+ .boardBar .boardIcon,.boardBar .openPortal{padding:4px}
+}
+@container boardSpace (max-width:355px){
+ .boardBar .switch{order:5;flex-basis:100%}
 }
 @media(max-width:850px){
  .boardStage.splitView{flex-direction:column}
@@ -1414,9 +1424,12 @@ function openBoard(i,b,mode=0,edit=false){
 }
 function lineage(i,j,b=-1){k=j;focus=b;moveTo(i,'lineage')}
 function returnTopic(){surface='overview';render();scrollTo(0,originY)}
+function assetKind(icon,label){
+  return '<span class="assetKind">'+I(icon)+label+'</span>'
+}
 function assetBar(t,ico,actions){
   const heading='<h1>'+t+'</h1>'
-  const title=ico==='dataset'&&!yamlState().creating?heading+'<span class="datasetKind">'+I(ico)+'数据集</span>':I(ico)+heading
+  const title=ico==='dataset'&&!yamlState().creating?heading+assetKind(ico,'数据集'):I(ico)+heading
   return workspaceNav('<div class="flex assetBar">'+title+'<div class="push"></div>'+actions+'</div>')
 }
 function previewSources(text){
@@ -1697,7 +1710,7 @@ function boardDesk(){
   const actions=editing?B('取消','boardEdit=null;switchBoardView(0)')+B('保存','saveBoardDraft()','','primary'):
     icon('settings-2','看板设置','boardForm()')+icon('visibility','权限设置','boardPermissions()')+'<button class="openPortal" title="打开看板" aria-label="打开看板" onclick="setBoardFull(false);portal(s,boardIndex)">'+I('arrow-up-right')+'<span>打开看板</span></button>'+B('编辑','boardEdit=boardSource();switchBoardView(boardView||2)','pencil','primary')
   const tools=icon('chevrons-up-down','切换主题',"document.querySelector('.library').classList.add('subjectOpen')",'boardMobile',boardExpanded?'style="display:none"':'')+
-    '<div class="boardTitle flex"><h1>'+boardName(s,b)+'</h1><small>'+(editing?'草稿':boardView===1?'只读':'示例数据')+'</small></div>'+
+    '<div class="boardTitle flex"><h1>'+boardName(s,b)+'</h1>'+assetKind('board','看板')+'<small>'+(editing?'草稿':boardView===1?'只读':'示例数据')+'</small></div>'+
     modes+(boardView?icon('copy','复制源码','copyBoard()'):'')+icon('dataset','数据集与看板信息','toggleBoardInfo()','infoBtn','aria-expanded="false"')+actions+
     icon(boardExpanded?'reduceBoard':'expandBoard',boardExpanded?'退出全屏':'全屏','toggleBoardFull()','fullBtn').replace('</button>','<span>'+(boardExpanded?'退出全屏':'全屏')+'</span></button>')
   const code='<div class="editor"><div class="yamlCanvas"><pre class="code" '+(editing?'aria-hidden="true"':'tabindex="0"')+'>'+paintHtml(text)+'</pre>'+
