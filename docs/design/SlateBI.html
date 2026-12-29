@@ -535,8 +535,6 @@ header .trail .topicLink:hover{color:var(--ink);background:#eef4ff}
 .paramGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(178px,100%),1fr));gap:12px;margin-top:10px}
 .paramGrid label{margin:0;font-weight:500;overflow-wrap:anywhere}
 .paramGrid:empty,.probe:has(.paramGrid:empty) .probeTop strong{display:none}
-.probe:has(.paramGrid:empty) .probeTop small{margin-left:auto}
-.probe:has(.paramGrid:empty) .push{display:none}
 .paramGrid input{margin-top:5px;height:35px;font-size:13px}
 .paramGrid input:focus{outline:2px solid #e1edff;border-color:#74a1fa}
 .paramGrid i{font-style:normal;color:#d34444}
@@ -1835,7 +1833,7 @@ function editor(){
     (editing?'<textarea aria-label="YAML 源码" spellcheck="false" wrap="off" oninput="changeYaml(this)" onscroll="alignYaml(this)" onkeydown="yamlKeys(event)">'+encoded(text)+'</textarea>':'')+
     icon('copy','复制 YAML 源码','copyYaml()','copyYaml')+'</div></div>'+
     '</div>'+splitDivider(57)+'<div class="testPane"><form class="probe" onsubmit="event.preventDefault();runPreview()" oninput="yamlState().values.set(event.target.dataset.param,event.target.value);document.getElementById(\'trial\').replaceChildren()">'+
-    '<div class="flex probeTop"><strong>试跑参数</strong><small>最多 100 行</small><div class="push"></div><button type="submit" class="primary">'+I('play')+'试跑</button></div><div class="paramGrid">'+paramFields(text)+'</div></form><div id="trial" aria-live="polite"></div>'+
+    '<div class="flex probeTop"><strong>试跑参数</strong><div class="push"></div><button type="submit" class="primary">'+I('play')+'试跑</button></div><div class="paramGrid">'+paramFields(text)+'</div></form><div id="trial" aria-live="polite"></div>'+
     '<div class="trialIdle"><strong>试跑结果</strong><div><svg viewBox="0 0 74 52" fill="none" aria-hidden="true"><rect x="3" y="3" width="60" height="42" rx="5" fill="#f6f9fe" stroke="#bfd0ed"/><path d="M4 15h58M4 25h58M4 35h58M22 15v29M43 15v29" stroke="#ccdaf1"/><path d="M10 9h10m8 0h10m8 0h10" stroke="#88abe2" stroke-width="3" stroke-linecap="round"/><circle cx="59" cy="37" r="13" fill="#e6efff" stroke="white" stroke-width="2"/><path d="m56 31 9 6-9 6z" fill="#356dd1"/></svg>点击「试跑」预览查询结果</div></div></div>'
 }
 function alignYaml(input){
