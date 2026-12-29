@@ -634,29 +634,37 @@ body:has(.boardGrid.expanded) #toast{z-index:7}
  .boardDivider{cursor:row-resize;border:0;border-block:1px solid #dfe6f0}
  .boardDivider:before{width:38px;height:3px}
 }
-dialog:has(.boardSettings){width:min(540px,95vw);padding:22px 24px;max-height:94dvh}
+dialog:has(.boardSettings,.permissionSettings){width:min(540px,95vw);padding:22px 24px;max-height:94dvh}
 .boardSettings h3,.boardSettings>label{font-size:13px;font-weight:600}
 .boardSettings>label{margin:0 0 16px;display:block}
 .boardSettings>label>*{font-weight:400}
 .boardSettings .selectSets{margin:6px 0 16px;max-height:128px}
 .boardSettings .selectSets label{cursor:pointer}
 .boardSettings .selectSets input{height:15px}
+.permissionTarget{display:flex;align-items:center;gap:8px;color:#637792;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.permissionTarget strong{color:#1c304b;overflow-wrap:anywhere}
+.permissionTarget svg{color:var(--ink)}
+.permissionSettings h3{font-size:14px}
+.permissionSettings .roleCount{font-weight:400;margin-left:auto}
+.assetList .editVisibility{padding:5px 6px;white-space:normal;justify-content:flex-start}
+.editVisibility>svg{width:14px;color:#7589a5}
+.boardInfo.related .permissionLink{width:auto;margin-left:auto;color:var(--ink);font-weight:400}
 .accessModes{display:grid;grid-template-columns:repeat(3,1fr);padding:3px;gap:3px;background:#f1f4f9;border-radius:8px;margin-top:9px}
 .accessModes label{position:relative;cursor:pointer;text-align:center;padding:7px 0;margin:0;color:#536781;border-radius:6px}
 .accessModes input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;height:100%}
 .accessModes label:has(:checked){background:white;color:var(--ink);font-weight:600;box-shadow:0 1px 4px #162b501c}
 .accessModes label:focus-within{outline:2px solid #92b9ff}
-.boardSettings .accessHint,.boardSettings .roleCount{font-size:12px;color:#627792;margin-top:9px}
+.permissionSettings .accessHint,.permissionSettings .roleCount{font-size:12px;color:#627792;margin-top:9px}
 .roleChoices{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin-top:8px;overflow:auto;max-height:145px}
 .roleChoices label{cursor:pointer;margin:0;padding:6px 8px;border-radius:6px;display:flex;align-items:center;gap:8px}
 .roleChoices label:hover{background:#f6f8fd}
 .roleChoices label:has(:checked){color:#1658c5;background:#edf4ff}
 .roleChoices input{accent-color:var(--ink);margin:0;width:15px;height:15px}
 .roleIssue:not(:empty){margin-top:8px;font-size:12px;color:#b43232}
-.boardSettings .topicFoot{border-top:1px solid var(--line);padding-top:15px;position:sticky;bottom:-22px;background:white;padding-bottom:12px;margin-bottom:-12px}
+:is(.boardSettings,.permissionSettings) .topicFoot{border-top:1px solid var(--line);padding-top:15px;position:sticky;bottom:-22px;background:white;padding-bottom:12px;margin-bottom:-12px}
 .roleSummary{display:flex;gap:5px;flex-wrap:wrap;max-width:300px;white-space:normal}
 .roleSummary span{background:#f0f5fc;color:#395b87;padding:3px 8px;border-radius:5px;font-size:12px}
-@media(max-width:500px){dialog:has(.boardSettings){padding:16px}.boardSettings .topicFoot{bottom:-16px}.accessModes label{font-size:12px}.roleChoices{gap:4px}}
+@media(max-width:500px){dialog:has(.boardSettings,.permissionSettings){padding:16px}:is(.boardSettings,.permissionSettings) .topicFoot{bottom:-16px}.accessModes label{font-size:12px}.roleChoices{gap:4px}}
 </style>
 <aside></aside><header></header><main></main><dialog></dialog><div id="toast" role="status"></div>
 <script>
@@ -1365,7 +1373,7 @@ function lightUp(side,n){
 }
 function assetRows(){
   const rows=browseMode===1?table('数据集|来源表|引用看板|操作',datasetNames(s).map((n,j)=>[B(n,'openSet(s,'+j+')','dataset'),sourceLabel(s,j),boardIds(s,j).length,B('血缘','lineage(s,'+j+')','workflow')])):
-  table('看板|数据集|可见范围|操作',boardNums().map(j=>[B(miniature(j)+boardName(s,j),'openBoard(s,'+j+')'),used(s,j).length,visibilitySummary(s,j),B('编辑源码','openBoard(s,'+j+',1,true)','pencil')+B('打开看板','portal(s,'+j+')','arrow-up-right')]))
+  table('看板|数据集|可见范围|操作',boardNums().map(j=>[B(miniature(j)+boardName(s,j),'openBoard(s,'+j+')'),used(s,j).length,'<button class="editVisibility" title="权限设置" aria-label="权限设置 · '+boardName(s,j)+'" onclick="boardPermissions('+j+')">'+visibilitySummary(s,j)+I('pencil')+'</button>',B('编辑源码','openBoard(s,'+j+',1,true)','pencil')+B('打开看板','portal(s,'+j+')','arrow-up-right')]))
   return '<div class="assetList">'+rows+'</div>'
 }
 function moveTo(i,target){
@@ -1440,19 +1448,48 @@ function updateVisibility(form){
   const mode=Number(form.elements.access.value),count=form.querySelectorAll('[name=roles]:checked').length
   form.querySelector('.rolePicker').hidden=mode!==1
   form.querySelector('.roleCount').textContent=mode===1?'已选 '+count+' 个角色':''
-  form.querySelector('.accessHint').textContent=['所有登录用户均可查看此看板','拥有任一所选角色即可查看','仅开发人员可查看，适用于开发和调试'][mode]
+  form.querySelector('.accessHint').textContent=['所有登录用户均可查看','拥有任一所选角色即可查看','仅开发人员可查看，适用于开发和调试'][mode]
   form.querySelector('.roleIssue').textContent=''
 }
-function visibilityPicker(create,access){
-  const selected=!create&&access===1?boardRoles(s,boardIndex):[]
-  return `<div onchange="updateVisibility(this.closest('form'))">
+function permissionForm({kind,title,icon,access,selected,roles,onSave}){
+  modal('权限设置',`<form class="permissionSettings">
+    <div class="permissionTarget">${I(icon)}<span>${kind}</span><strong>${title}</strong></div>
     <h3 class="flex">可见范围<span class="push roleCount"></span></h3>
     <div class="accessModes" role="radiogroup" aria-label="可见范围">${[2,1,0].map(m=>`<label><input type="radio" name="access" value="${m}" ${m===access?'checked':''}>${accessLabels[m]}</label>`).join('')}</div>
     <div class="accessHint"></div>
-    <div class="rolePicker"><div class="roleChoices" role="group" aria-label="可查看看板的角色">${viewerRoles.map((name,j)=>`<label><input type="checkbox" name="roles" value="${j}" ${selected.includes(j)?'checked':''}>${name}</label>`).join('')}</div>
-    <div class="roleIssue" role="alert"></div></div></div>`
+    <div class="rolePicker"><div class="roleChoices" role="group" aria-label="可查看的角色">${roles.map((name,j)=>`<label><input type="checkbox" name="roles" value="${j}" ${selected.includes(j)?'checked':''}>${name}</label>`).join('')}</div>
+    <div class="roleIssue" role="alert"></div></div>
+    <div class="flex topicFoot"><button type="button" class="outline push" onclick="this.closest('dialog').close()">取消</button><button class="primary">保存权限</button></div>
+  </form>`)
+  const form=$('.permissionSettings')
+  form.onchange=()=>updateVisibility(form)
+  updateVisibility(form)
+  form.onsubmit=e=>{
+    e.preventDefault()
+    const data=new FormData(form),access=Number(data.get('access')),roles=access===1?data.getAll('roles').map(Number):[]
+    if(access===1&&!roles.length){
+      form.querySelector('.roleIssue').textContent='请至少选择一个角色'
+      form.querySelector('[name=roles]').focus()
+      return
+    }
+    form.closest('dialog').close()
+    onSave({access,roles})
+    toast('已更新可见范围')
+  }
 }
-
+icons.visibility='<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>'
+function boardPermissions(b=boardIndex){
+  const i=s,key=i+'/'+b,access=boardAccess(i,b)
+  permissionForm({
+    kind:'看板',title:boardName(i,b),icon:'board',access,
+    selected:access===1?boardRoles(i,b):[],roles:viewerRoles,
+    onSave:settings=>{
+      boardDrafts.set(key,{...boardDrafts.get(key),...settings})
+      if($('.boardVisibility'))$('.boardVisibility').innerHTML=visibilitySummary(i,b)
+      else render()
+    }
+  })
+}
 let boardView=0,boardEdit=null,boardCursor=null
 function switchBoardView(mode){
   const input=$('.boardGrid textarea')
@@ -1470,24 +1507,17 @@ function switchBoardView(mode){
   }
 }
 function boardForm(create=false){
-  const ids=create?[0]:used(s,boardIndex),access=create?2:boardAccess(s,boardIndex)
+  const ids=create?[0]:used(s,boardIndex)
   modal(create?'新建看板':'看板设置',`<form class="brief boardSettings" onsubmit="event.preventDefault();configureBoard(this,${create})">
     <label>看板名称<input name="caption" maxlength="36" required pattern=".*\\S.*" placeholder="例如 销售周报" value="${create?'':boardName(s,boardIndex)}"></label>
     ${create?'<label>起始模板<select name="layout">'+options(['指标总览 · 趋势、占比和明细','空白 HTML'],0)+'</select></label>':''}
     <h3>使用的数据集</h3><div class="selectSets">${datasetNames(s).map((n,j)=>`<label><input name="sets" type="checkbox" value="${j}" ${ids.includes(j)?'checked':''}>${n}</label>`).join('')}</div>
-    ${visibilityPicker(create,access)}
     <div class="flex topicFoot"><button type="button" class="outline push" onclick="this.closest('dialog').close()">取消</button><button class="primary">${create?'创建并编辑':'保存设置'}</button></div>
   </form>`)
-  updateVisibility($('.boardSettings'))
   $('dialog input').focus()
 }
 function configureBoard(form,create){
-  const data=new FormData(form),name=encoded(data.get('caption').trim()),access=+data.get('access'),roles=access===1?data.getAll('roles').map(Number):[]
-  if(access===1&&!roles.length){
-    form.querySelector('.roleIssue').textContent='请至少选择一个角色'
-    form.querySelector('[name=roles]').focus()
-    return
-  }
+  const data=new FormData(form),name=encoded(data.get('caption').trim())
   const b=create?boards[s]:boardIndex
   if(boardNums().some(j=>j!==b&&boardName(s,j)===name))return toast('看板名称已存在')
   if(create){
@@ -1495,14 +1525,14 @@ function configureBoard(form,create){
     boards[s]++
   }
   const key=s+'/'+b
-  boardDrafts.set(key,{...boardDrafts.get(key),name,access,roles,ids:data.getAll('sets').map(Number)})
+  boardDrafts.set(key,{...(create?{access:2,roles:[]}:boardDrafts.get(key)),name,ids:data.getAll('sets').map(Number)})
   $('dialog').close()
   if(create){
     browseMode=2
     if(data.get('layout')==='1')boardDrafts.get(key).html=blankBoard(name)
     openBoard(s,b,1,true)
   }else render()
-  toast(create?'已创建示例看板':'已更新看板设置')
+  toast(create?'已创建看板，默认仅开发人员可见':'已更新看板设置')
 }
 function blankBoard(name){
   return `<!doctype html>
@@ -1641,7 +1671,7 @@ function boardDesk(){
   const icon=(name,label,call,cls='',extra='')=>'<button class="boardIcon '+cls+'" title="'+label+'" aria-label="'+label+'" onclick="'+call+'" '+extra+'>'+I(name)+'</button>'
   const modes='<div class="flex switch">'+['预览','源码','分屏'].map((label,m)=>B(label,'switchBoardView('+m+')',['play','html-code','splitBoard'][m],boardView===m?'on':'')).join('')+'</div>'
   const actions=editing?B('取消','boardEdit=null;switchBoardView(0)')+B('保存','saveBoardDraft()','','primary'):
-    icon('settings-2','看板设置','boardForm()')+'<button class="openPortal" title="打开看板" aria-label="打开看板" onclick="setBoardFull(false);portal(s,boardIndex)">'+I('arrow-up-right')+'<span>打开看板</span></button>'+B('编辑','boardEdit=boardSource();switchBoardView(boardView||2)','pencil','primary')
+    icon('settings-2','看板设置','boardForm()')+icon('visibility','权限设置','boardPermissions()')+'<button class="openPortal" title="打开看板" aria-label="打开看板" onclick="setBoardFull(false);portal(s,boardIndex)">'+I('arrow-up-right')+'<span>打开看板</span></button>'+B('编辑','boardEdit=boardSource();switchBoardView(boardView||2)','pencil','primary')
   const tools=icon('chevrons-up-down','切换主题',"document.querySelector('.library').classList.add('subjectOpen')",'boardMobile',boardExpanded?'style="display:none"':'')+
     '<div class="boardTitle flex">'+B(sub[s],'setBoardFull(false);returnTopic()')+I('chevron-right')+'<h1>'+boardName(s,b)+'</h1><small>'+(editing?'草稿':boardView===1?'只读':'示例数据')+'</small></div>'+
     modes+(boardView?icon('copy','复制源码','copyBoard()'):'')+icon('dataset','数据集与看板信息','toggleBoardInfo()','infoBtn','aria-expanded="false"')+actions+
@@ -1654,7 +1684,7 @@ function boardDesk(){
     '<div class="related boardInfo" hidden><h3 class="flex">使用的数据集　'+ids.length+icon('x','关闭','toggleBoardInfo()','push closeInfo')+'</h3>'+
     ids.map(j=>B(stamp()+'<span>'+datasetNames(s)[j]+'<small>'+(editing?encoded(datasetId(s,j)):src[database(s,j)])+'</small></span>'+I(editing?'copy':'chevron-right'),editing?'copySetId('+j+')':'setBoardFull(false);openSet(s,'+j+')')).join('')+
     (editing?'<small>点击复制数据集 ID</small>':B('查看血缘','setBoardFull(false);lineage(s,0,boardIndex)','workflow'))+
-    '<h3>可见范围</h3>'+visibilitySummary(s,b)+
+    '<h3 class="flex">可见范围'+B('权限设置','boardPermissions()','','permissionLink')+'</h3><div class="boardVisibility">'+visibilitySummary(s,b)+'</div>'+
     (editing?'<h3>快捷键</h3><small>⌘ / Ctrl + Enter　预览<br>⌘ / Ctrl + S　保存</small>':'')+'</div></div>'
 }
 async function copySetId(j){
@@ -1915,7 +1945,9 @@ function saveCreated(state,cfg){
   return true
 }
 
-if(location.hash==='#board-access'){openBoard(0,1);boardForm()}
+if(location.hash==='#board-access'){openBoard(0,1);boardPermissions()}
+else if(location.hash==='#board-settings'){openBoard(0,1);boardForm()}
+else if(location.hash==='#boards'){go(5,0);browseMode=2;render()}
 else if(location.hash==='#board')openBoard(0,0)
 else if(location.hash==='#board-split'){boardExpanded=true;openBoard(0,0,2,true)}
 else if(location.hash==='#dataset-errors'){
