@@ -519,13 +519,8 @@ header .trail .topicLink:hover{color:var(--ink);background:#eef4ff}
 .workspace .assetBar .push{margin-left:auto}
 .yamlBox{border:1px solid #dee6ef;border-radius:10px;overflow:hidden}
 .yamlBox.editing{border-color:#8baef6;box-shadow:0 0 0 3px #3977f00a}
-.yamlTools,.probeTop{gap:8px;min-height:43px;padding:6px 12px}
-.yamlTools{border-bottom:1px solid var(--line)}
-.yamlTools strong,.probeTop strong,.resultTitle strong{font-size:14px}
-.yamlTools button{height:29px;padding:4px 9px}
-.yamlTools .copyIcon{color:#607390;padding:6px}
-.yamlTools .modeText{font-size:12px;color:#708199}
-.editing .modeText{color:#2464ce}
+.probeTop{gap:8px;min-height:43px;padding:6px 12px}
+.probeTop strong,.resultTitle strong{font-size:14px}
 .yamlCanvas{position:relative;background:#f7f9fc}
 .editor .yamlCanvas pre,.editor .yamlCanvas textarea{display:block;white-space:pre;overflow-wrap:normal;overflow:auto;tab-size:2;letter-spacing:0;font:13px/21px Menlo,Consolas,monospace;font-variant-ligatures:none;margin:0;border:0;border-radius:0;outline:none;box-shadow:none;width:100%;height:clamp(245px,calc(100vh - 420px),504px);padding:12px 18px 12px 48px;background:transparent}
 .editor .yamlCanvas textarea{position:absolute;inset:0;resize:none;color:transparent;caret-color:#163f93}
@@ -536,7 +531,7 @@ header .trail .topicLink:hover{color:var(--ink);background:#eef4ff}
 .probe{margin-top:17px}
 .probeTop{padding:0;min-height:32px}
 .probeTop button{height:32px;padding:5px 15px}
-.probeTop button:disabled,.yamlTools button:disabled{opacity:.48;cursor:not-allowed}
+.probeTop button:disabled{opacity:.48;cursor:not-allowed}
 .paramGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(178px,100%),1fr));gap:12px;margin-top:10px}
 .paramGrid label{margin:0;font-weight:500;overflow-wrap:anywhere}
 .paramGrid:empty,.probe:has(.paramGrid:empty) .probeTop strong{display:none}
@@ -565,7 +560,7 @@ header .trail .topicLink:hover{color:var(--ink);background:#eef4ff}
 #trial th{position:sticky;top:0;background:#f5f8fc}
 #trial tr>*:first-child{width:50px;color:#8898ad}
 #trial tr>*:last-child{text-align:right}
-@media(max-width:700px){.yamlTools{padding:6px 8px;gap:3px}.yamlTools .modeText{display:none}.editor .yamlCanvas pre,.editor .yamlCanvas textarea{height:330px}.workspace .assetBar{gap:5px}}
+@media(max-width:700px){.editor .yamlCanvas pre,.editor .yamlCanvas textarea{height:330px}.workspace .assetBar{gap:5px}}
 
 /* Keep local navigation below the fixed console header. */
 .studio header,.studio aside{z-index:4}
@@ -580,13 +575,8 @@ html:has(.studio){scroll-padding-top:140px}
   .library.subjectOpen .directory{z-index:4}
   html:has(.studio){scroll-padding-top:168px}
 }
-.datasetLinks:empty{display:none}
-.datasetGrid:has(.datasetLinks:empty){grid-template-columns:minmax(0,1fr)}
 .unlistedTable{display:flex;align-items:center;gap:9px;padding:8px 4px;overflow-wrap:anywhere}
 .unlistedTable small{display:block}
-@media(min-width:1041px){
-  .datasetLinks{position:sticky;top:145.5px;align-self:start;max-height:calc(100dvh - 163px);overflow-y:auto;scrollbar-width:thin}
-}
 /* Suppress vertical rubber-banding while preserving horizontal browser gestures. */
 html,body,.studio .independentScroll,.exploring .catalog{
   overscroll-behavior-y:none;
@@ -684,6 +674,38 @@ dialog:has(.boardSettings,.permissionSettings){width:min(540px,95vw);padding:22p
 .roleSummary{display:flex;gap:5px;flex-wrap:wrap;max-width:300px;white-space:normal}
 .roleSummary span{background:#f0f5fc;color:#395b87;padding:3px 8px;border-radius:5px;font-size:12px}
 @media(max-width:500px){dialog:has(.boardSettings,.permissionSettings){padding:16px}:is(.boardSettings,.permissionSettings) .topicFoot{bottom:-16px}.accessModes label{font-size:12px}.roleChoices{gap:4px}}
+.datasetGrid .infoBtn[hidden],.datasetGrid .boardStage:not(.splitView)>:is(.boardDivider,.testPane){display:none}
+.datasetGrid .editor{min-height:0}
+.datasetGrid .yamlBox{display:flex;flex-direction:column;height:100%;border:0;border-radius:0;box-shadow:none}
+.datasetGrid .yamlCanvas{flex:1;min-height:0;height:auto}
+.datasetGrid .yamlCanvas pre div{min-height:22px}
+.datasetGrid .editor .yamlCanvas :is(pre,textarea){line-height:22px;padding-left:54px}
+.datasetGrid .yamlError{flex:none;max-height:35%}
+.datasetGrid .testPane{position:relative;flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:auto;background:white;padding:18px 20px;overscroll-behavior:none}
+.testPane .probe{margin:0}
+.testPane .probeTop{padding:0;min-height:32px}
+.testPane .paramGrid{margin-top:14px}
+.testPane #trial{flex:1;min-height:178px}
+.testPane #trial .scroll{max-height:calc(100% - 66px);min-height:100px;overscroll-behavior-y:none}
+.testPane #trial:empty{display:none}
+.testPane .resultTitle,.trialIdle{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.testPane #trial:not(:empty)+.trialIdle{display:none}
+.trialIdle{flex:1;display:flex;flex-direction:column;font-size:14px;min-height:150px}
+.trialIdle div{margin:auto;text-align:center;padding:20px 0 12%;font-size:13px;color:#71839b}
+.trialIdle svg{display:block;margin:0 auto 12px;width:74px;height:52px}
+.datasetGrid .infoHeading{padding-bottom:12px;margin-bottom:15px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+.datasetGrid .boardInfo .closeInfo{padding:4px;width:auto}
+.datasetGrid .datasetLinks h3:first-child{padding:0;border:0;margin-top:0}
+.datasetGrid .boardBar .modeText{color:#72839d}
+.datasetGrid:has(.editing) .modeText{color:var(--ink)}
+@media(max-width:850px){
+ .datasetGrid .testPane{padding:12px 15px}
+ .testPane .paramGrid{margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr))}
+ .trialIdle div{padding:12px 0}
+ .trialIdle svg{display:none}
+ .trialIdle{min-height:85px}
+ .testPane .resultTitle,.trialIdle{margin-top:12px;padding-top:12px}
+}
 </style>
 <aside></aside><header></header><main></main><dialog></dialog><div id="toast" role="status"></div>
 <script>
@@ -851,7 +873,7 @@ function go(p,x=0,y=0){
   if(p===5)s=x
   $('aside').className='';$('dialog').close();render();scrollTo(0,0)
 }
-const paneHidden={board:true,topics:false,sources:false}
+const paneHidden={dataset:true,board:true,topics:false,sources:false}
 function paneHeader(key){
   const topic=key==='topics',action=topic?'新建主题':'添加数据源'
   return `<h2 class="flex paneHead">${topic?'分析主题':'数据源'}<small>${topic?sub.length:src.length}</small>
@@ -861,7 +883,7 @@ function paneHeader(key){
 function mountPaneToggle(key){
   const pane=$('#'+key+'Pane')
   if(!pane)return
-  if(key==='topics'&&surface==='board')key='board'
+  if(key==='topics'&&['board','dataset'].includes(surface))key=surface
   const frame=pane.parentElement,button=document.createElement('button')
   button.className='paneToggle'
   button.innerHTML=I('chevron-right')
@@ -1414,7 +1436,7 @@ function moveTo(i,target){
   page=5;s=i;surface=target
   $('dialog').close();render();scrollTo(0,0)
 }
-function openSet(i,j,v=0){k=j;view=v;focus=-1;moveTo(i,'dataset')}
+function openSet(i,j,v=0){paneHidden.dataset=true;datasetSplit=true;k=j;view=v;focus=-1;moveTo(i,'dataset')}
 function openBoard(i,b,mode=0,edit=false){
   boardIndex=b;boardView=mode;boardEdit=null;boardCursor=null
   paneHidden.board=true
@@ -1428,8 +1450,7 @@ function assetKind(icon,label){
   return '<span class="assetKind">'+I(icon)+label+'</span>'
 }
 function assetBar(t,ico,actions){
-  const heading='<h1>'+t+'</h1>'
-  const title=ico==='dataset'&&!yamlState().creating?heading+assetKind(ico,'数据集'):I(ico)+heading
+  const title=I(ico)+'<h1>'+t+'</h1>'
   return workspaceNav('<div class="flex assetBar">'+title+'<div class="push"></div>'+actions+'</div>')
 }
 function previewSources(text){
@@ -1452,10 +1473,10 @@ function relatedMarkup(){
     if(names.length)html='<h3>来源表　'+names.length+'</h3>'+names.map(name=>{
       const index=tables[db]?.indexOf(name.split('.').pop())??-1
       const label=(db<0?I('database'):dbImage(type[db]))+'<span>'+encoded(name)+'<small>'+encoded(source)+'</small></span>'
-      return index<0?'<div class="unlistedTable">'+label+'</div>':B(label+I('chevron-right'),'visitSource('+db+','+index+')')
+      return index<0?'<div class="unlistedTable">'+label+'</div>':B(label+I('chevron-right'),'setBoardFull(false);visitSource('+db+','+index+')')
     }).join('')
   }catch{html='<small>修正 YAML 后更新来源表</small>'}
-  if(tags.length)html+='<h3>引用看板　'+tags.length+'</h3>'+tags.map(b=>B(miniature(b)+'<span>'+boardName(s,b)+'</span>'+I('chevron-right'),'openBoard(s,'+b+')')).join('')
+  if(tags.length)html+='<h3>引用看板　'+tags.length+'</h3>'+tags.map(b=>B(miniature(b)+'<span>'+boardName(s,b)+'</span>'+I('chevron-right'),'setBoardFull(false);openBoard(s,'+b+')')).join('')
   return html
 }
 function visitSource(db,index){
@@ -1463,16 +1484,41 @@ function visitSource(db,index){
 }
 function refreshRelated(){
   const panel=$('.datasetLinks'),html=relatedMarkup()
+  $('.infoBtn').hidden=!html
+  if(!html&&!$('.boardInfo').hidden)toggleBoardInfo()
   if(panel.dataset.last!==html){
     panel.innerHTML=html
     panel.dataset.last=html
   }
 }
-function dataDesk(){
-  const title=yamlState().creating?assetBar('新建数据集','dataset',''):assetBar(datasetNames(s)[k],'dataset',B('血缘','lineage(s,k)','workflow','outline'))
-  return title+
-    '<div class="workGrid datasetGrid"><div class="editor">'+editor()+'</div><div class="related datasetLinks">'+relatedMarkup()+'</div></div>'
+let datasetFraction=57,datasetSplit=true
+function showDataLayout(split){
+  datasetSplit=split
+  $('.datasetGrid .boardStage').classList.toggle('splitView',split)
+  document.querySelectorAll('.datasetGrid .switch button').forEach((el,i)=>{
+    const active=!!i===split
+    el.classList.toggle('on',active)
+    el.setAttribute('aria-pressed',String(active))
+  })
 }
+function dataTools(){
+  const state=yamlState(),editing=state.draft!==null
+  const title=state.creating?'新建数据集':datasetNames(s)[k]
+  const modes='<div class="flex switch">'+B('源码','showDataLayout(false)','html-code',datasetSplit?'':'on')+B('分屏','showDataLayout(true)','splitBoard',datasetSplit?'on':'')+'</div>'
+  return icon('chevrons-up-down','切换主题',"document.querySelector('.library').classList.add('subjectOpen')",'boardMobile',boardExpanded?'style="display:none"':'')+
+    '<div class="boardTitle flex"><h1>'+title+'</h1>'+(state.creating?'':assetKind('dataset','数据集'))+'<small class="modeText">'+(editing?(state.draft===state.saved?'编辑中':'未保存'):'只读')+'</small></div>'+
+    modes+icon('copy','复制 YAML 源码','copyYaml()')+
+    icon('layers','来源表与引用看板','toggleBoardInfo()','infoBtn','aria-expanded="false"'+(relatedMarkup()?'':' hidden'))+
+    (state.creating?'':icon('workflow','查看血缘','setBoardFull(false);lineage(s,k)'))+
+    (editing?B('取消',"yamlMode('cancel')")+B('保存',"yamlMode('save')",'','primary'):B('编辑',"yamlMode('edit')",'pencil','primary'))+
+    fullButton()
+}
+function dataDesk(){
+  return '<div class="boardGrid datasetGrid '+(boardExpanded?'expanded':'')+'"><div class="boardBarWrap"><div class="boardBar">'+dataTools()+'</div></div>'+
+    '<div class="boardStage '+(datasetSplit?'splitView':'')+'" style="--codeWidth:'+datasetFraction+'%">'+editor()+'</div>'+
+    '<div class="related boardInfo" hidden><div class="flex infoHeading">关联资产'+icon('x','关闭','toggleBoardInfo()','push closeInfo')+'</div><div class="datasetLinks">'+relatedMarkup()+'</div></div></div>'
+}
+
 const accessLabels=['所有登录用户','指定角色','仅开发人员']
 const viewerRoles=['管理层','区域负责人','业务分析师','财务人员','运营人员','门店负责人']
 const boardAccess=(i,b)=>boardDrafts.get(i+'/'+b)?.access??(b===0?0:b===3?2:1)
@@ -1687,9 +1733,11 @@ function toggleBoardInfo(){
   $('.infoBtn').setAttribute('aria-expanded',String(!info.hidden))
 }
 function resizeBoard(bar,value){
-  boardFraction=Math.max(24,Math.min(76,value))
-  bar.parentNode.style.setProperty('--codeWidth',boardFraction+'%')
-  bar.setAttribute('aria-valuenow',Math.round(boardFraction))
+  const fraction=Math.max(24,Math.min(76,value))
+  if(bar.closest('.datasetGrid'))datasetFraction=fraction
+  else boardFraction=fraction
+  bar.parentNode.style.setProperty('--codeWidth',fraction+'%')
+  bar.setAttribute('aria-valuenow',Math.round(fraction))
 }
 function dragBoard(e){
   const bar=e.currentTarget,box=bar.parentNode.getBoundingClientRect(),vertical=matchMedia('(max-width:850px)').matches
@@ -1701,23 +1749,26 @@ function dragBoard(e){
 function keyBoardSize(e){
   if(!e.key.startsWith('Arrow'))return
   e.preventDefault()
-  resizeBoard(e.currentTarget,boardFraction+(['ArrowLeft','ArrowUp'].includes(e.key)?-3:3))
+  resizeBoard(e.currentTarget,Number(e.currentTarget.getAttribute('aria-valuenow'))+(['ArrowLeft','ArrowUp'].includes(e.key)?-3:3))
 }
+const icon=(name,label,call,cls='',extra='')=>'<button class="boardIcon '+cls+'" title="'+label+'" aria-label="'+label+'" onclick="'+call+'" '+extra+'>'+I(name)+'</button>'
+function fullButton(){return icon(boardExpanded?'reduceBoard':'expandBoard',boardExpanded?'退出全屏':'全屏','toggleBoardFull()','fullBtn').replace('</button>','<span>'+(boardExpanded?'退出全屏':'全屏')+'</span></button>')}
+function splitDivider(value){return '<div class="boardDivider" role="separator" aria-label="调整分屏比例" aria-valuemin="24" aria-valuemax="76" aria-valuenow="'+Math.round(value)+'" tabindex="0" onpointerdown="dragBoard(event)" onkeydown="keyBoardSize(event)" ondblclick="resizeBoard(this,'+value+')"></div>'}
 function boardDesk(){
   const b=boardIndex,ids=used(s,b),editing=boardEdit!==null,text=boardEdit??boardSource()
-  const icon=(name,label,call,cls='',extra='')=>'<button class="boardIcon '+cls+'" title="'+label+'" aria-label="'+label+'" onclick="'+call+'" '+extra+'>'+I(name)+'</button>'
+
   const modes='<div class="flex switch">'+['预览','源码','分屏'].map((label,m)=>B(label,'switchBoardView('+m+')',['play','html-code','splitBoard'][m],boardView===m?'on':'')).join('')+'</div>'
   const actions=editing?B('取消','boardEdit=null;switchBoardView(0)')+B('保存','saveBoardDraft()','','primary'):
     icon('settings-2','看板设置','boardForm()')+icon('visibility','权限设置','boardPermissions()')+'<button class="openPortal" title="打开看板" aria-label="打开看板" onclick="setBoardFull(false);portal(s,boardIndex)">'+I('arrow-up-right')+'<span>打开看板</span></button>'+B('编辑','boardEdit=boardSource();switchBoardView(boardView||2)','pencil','primary')
   const tools=icon('chevrons-up-down','切换主题',"document.querySelector('.library').classList.add('subjectOpen')",'boardMobile',boardExpanded?'style="display:none"':'')+
     '<div class="boardTitle flex"><h1>'+boardName(s,b)+'</h1>'+assetKind('board','看板')+'<small>'+(editing?'草稿':boardView===1?'只读':'示例数据')+'</small></div>'+
     modes+(boardView?icon('copy','复制源码','copyBoard()'):'')+icon('dataset','数据集与看板信息','toggleBoardInfo()','infoBtn','aria-expanded="false"')+actions+
-    icon(boardExpanded?'reduceBoard':'expandBoard',boardExpanded?'退出全屏':'全屏','toggleBoardFull()','fullBtn').replace('</button>','<span>'+(boardExpanded?'退出全屏':'全屏')+'</span></button>')
+    fullButton()
   const code='<div class="editor"><div class="yamlCanvas"><pre class="code" '+(editing?'aria-hidden="true"':'tabindex="0"')+'>'+paintHtml(text)+'</pre>'+
     (editing?'<textarea aria-label="HTML 源码" spellcheck="false" wrap="off" oninput="typeBoard(this)" onscroll="alignYaml(this)" onkeydown="boardKeys(event)">'+encoded(text)+'</textarea>':'')+'</div></div>'
-  const divider='<div class="boardDivider" role="separator" aria-label="调整分屏比例" aria-valuemin="24" aria-valuemax="76" aria-valuenow="'+Math.round(boardFraction)+'" tabindex="0" onpointerdown="dragBoard(event)" onkeydown="keyBoardSize(event)" ondblclick="resizeBoard(this,38)"></div>'
+
   return '<div class="boardGrid '+(boardExpanded?'expanded':'')+'"><div class="boardBarWrap"><div class="boardBar">'+tools+'</div></div>'+
-    '<div class="boardStage '+(boardView===2?'splitView':'')+'" style="--codeWidth:'+boardFraction+'%">'+(boardView?code:'')+(boardView===2?divider:'')+(boardView===1?'':boardFrame(text))+'</div>'+
+    '<div class="boardStage '+(boardView===2?'splitView':'')+'" style="--codeWidth:'+boardFraction+'%">'+(boardView?code:'')+(boardView===2?splitDivider(38):'')+(boardView===1?'':boardFrame(text))+'</div>'+
     '<div class="related boardInfo" hidden><h3 class="flex">使用的数据集　'+ids.length+icon('x','关闭','toggleBoardInfo()','push closeInfo')+'</h3>'+
     ids.map(j=>B(stamp()+'<span>'+datasetNames(s)[j]+'<small>'+(editing?encoded(datasetId(s,j)):src[database(s,j)])+'</small></span>'+I(editing?'copy':'chevron-right'),editing?'copySetId('+j+')':'setBoardFull(false);openSet(s,'+j+')')).join('')+
     (editing?'<small>点击复制数据集 ID</small>':B('查看血缘','setBoardFull(false);lineage(s,0,boardIndex)','workflow'))+
@@ -1776,13 +1827,12 @@ function currentYaml(){const state=yamlState();return state.draft??state.saved}
 async function copyYaml(){try{await navigator.clipboard.writeText(currentYaml());toast('已复制 YAML')}catch{toast('请选中源码复制')}}
 function editor(){
   const state=yamlState(),editing=state.draft!==null,text=currentYaml()
-  return '<div class="yamlBox '+(editing?'editing':'')+'"><div class="flex yamlTools"><strong>YAML 源码</strong><span class="modeText">'+(editing?'编辑中':'只读')+'</span><div class="push"></div>'+
-    (editing?B('取消',"yamlMode('cancel')")+B('保存',"yamlMode('save')",'','primary'):B('编辑',"yamlMode('edit')",'pencil','outline'))+
-    '<button class="copyIcon" title="复制源码" aria-label="复制源码" onclick="copyYaml()">'+I('copy')+'</button></div>'+
+  return '<div class="editor"><div class="yamlBox '+(editing?'editing':'')+'">'+
     '<div class="yamlError" role="alert"></div><div class="yamlCanvas"><pre class="code" '+(editing?'aria-hidden="true"':'tabindex="0"')+'>'+highlightYaml(text)+'</pre>'+
     (editing?'<textarea aria-label="YAML 源码" spellcheck="false" wrap="off" oninput="changeYaml(this)" onscroll="alignYaml(this)" onkeydown="yamlKeys(event)">'+encoded(text)+'</textarea>':'')+'</div></div>'+
-    '<form class="probe" onsubmit="event.preventDefault();runPreview()" oninput="yamlState().values.set(event.target.dataset.param,event.target.value);document.getElementById(\'trial\').replaceChildren()">'+
-    '<div class="flex probeTop"><strong>试跑参数</strong><small>最多 100 行</small><div class="push"></div><button type="submit" class="primary">'+I('play')+'试跑</button></div><div class="paramGrid">'+paramFields(text)+'</div></form><div id="trial" aria-live="polite"></div>'
+    '</div>'+splitDivider(57)+'<div class="testPane"><form class="probe" onsubmit="event.preventDefault();runPreview()" oninput="yamlState().values.set(event.target.dataset.param,event.target.value);document.getElementById(\'trial\').replaceChildren()">'+
+    '<div class="flex probeTop"><strong>试跑参数</strong><small>最多 100 行</small><div class="push"></div><button type="submit" class="primary">'+I('play')+'试跑</button></div><div class="paramGrid">'+paramFields(text)+'</div></form><div id="trial" aria-live="polite"></div>'+
+    '<div class="trialIdle"><strong>试跑结果</strong><div><svg viewBox="0 0 74 52" fill="none" aria-hidden="true"><rect x="3" y="3" width="60" height="42" rx="5" fill="#f6f9fe" stroke="#bfd0ed"/><path d="M4 15h58M4 25h58M4 35h58M22 15v29M43 15v29" stroke="#ccdaf1"/><path d="M10 9h10m8 0h10m8 0h10" stroke="#88abe2" stroke-width="3" stroke-linecap="round"/><circle cx="59" cy="37" r="13" fill="#e6efff" stroke="white" stroke-width="2"/><path d="m56 31 9 6-9 6z" fill="#356dd1"/></svg>点击「试跑」预览查询结果</div></div></div>'
 }
 function alignYaml(input){
   input.previousElementSibling.scrollTo(input.scrollLeft,input.scrollTop)
@@ -1790,7 +1840,7 @@ function alignYaml(input){
 function yamlKeys(e){
   if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();e.target.setRangeText('  ',e.target.selectionStart,e.target.selectionEnd,'end');changeYaml(e.target)}
   if(e.ctrlKey||e.metaKey){
-    if(e.key==='Enter'){e.preventDefault();$('.probe').requestSubmit()}
+    if(e.key==='Enter'){e.preventDefault();showDataLayout(true);$('.probe').requestSubmit()}
     if(e.key.toLowerCase()==='s'){e.preventDefault();yamlMode('save')}
   }
 }
@@ -1800,7 +1850,7 @@ function locateYaml(line){
   const lines=el.value.split('\n'),start=lines.slice(0,line).join('\n').length+(line?1:0)
   el.focus({preventScroll:true})
   el.setSelectionRange(start,start+lines[line].length)
-  el.scrollTop=Math.max(0,line*21-el.clientHeight/3)
+  el.scrollTop=Math.max(0,line*22-el.clientHeight/3)
   alignYaml(el)
   $('.yamlBox').scrollIntoView({block:'nearest'})
 }
@@ -1842,7 +1892,7 @@ function changeYaml(el){
   yamlState().draft=el.value
   el.previousElementSibling.innerHTML=highlightYaml(el.value)
   alignYaml(el)
-  $('.modeText').textContent=el.value===yamlState().saved?'编辑中':'未保存'
+  $('.datasetGrid .modeText').textContent=el.value===yamlState().saved?'编辑中':'未保存'
   $('.paramGrid').innerHTML=paramFields(el.value)
   $('#trial').replaceChildren()
   if($('.yamlError').childElementCount)validateYaml()
@@ -1854,6 +1904,7 @@ function changeYaml(el){
 function yamlMode(action){
   const state=yamlState(),pos=$('.yamlCanvas .code').scrollTop
   if(state.creating&&action==='cancel'){
+    setBoardFull(false)
     sessions.delete(s+'/'+k)
     return returnTopic()
   }
@@ -1875,7 +1926,9 @@ function yamlMode(action){
   }
   state.draft=action==='edit'?state.saved:null
   const result=action==='cancel'?'':$('#trial').innerHTML
-  $('.editor').innerHTML=editor()
+  $('.datasetGrid .boardBar').innerHTML=dataTools()
+  $('.datasetGrid .boardStage').innerHTML=editor()
+  $('.infoBtn').setAttribute('aria-expanded',String(!$('.boardInfo').hidden))
   refreshRelated()
   $('#trial').innerHTML=result
   watchScrollRegions()
@@ -1884,6 +1937,7 @@ function yamlMode(action){
   el.scrollTop=pos
 }
 function runPreview(){
+  showDataLayout(true)
   const parsed=validateYaml()
   if(!parsed)return
   const {cfg,keys}=parsed,values=yamlState().values
@@ -1898,7 +1952,10 @@ function runPreview(){
   output.innerHTML='<div class="flex resultTitle"><strong>试跑结果</strong><span>成功 · '+rows.length+' 行</span><small class="push">模拟数据</small></div>'+
     (rows.length?table('#|区域|合计金额',rows):'<small>没有符合条件的数据，请调整参数后重试</small>')
   watchScrollRegions()
-  output.scrollIntoView({block:'nearest'})
+  const pane=$('.testPane')
+  pane.scrollTop=0
+  const offset=output.getBoundingClientRect().top-pane.getBoundingClientRect().top
+  if(offset>pane.clientHeight-140)pane.scrollTop=Math.max(0,offset-10)
 }
 
 function lineageView(){
@@ -1982,7 +2039,8 @@ function saveCreated(state,cfg){
   return true
 }
 
-if(location.hash==='#board-access'){openBoard(0,1);boardPermissions()}
+if(location.hash==='#dataset-split'){boardExpanded=true;openSet(0,0);yamlMode('edit');runPreview()}
+else if(location.hash==='#board-access'){openBoard(0,1);boardPermissions()}
 else if(location.hash==='#board-settings'){openBoard(0,1);boardForm()}
 else if(location.hash==='#boards'){go(5,0);browseMode=2;render()}
 else if(location.hash==='#board')openBoard(0,0)
