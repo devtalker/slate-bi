@@ -391,12 +391,41 @@ dialog.dbDialog{width:min(600px,94vw);padding:22px;color:#14223a;max-height:90dv
 .assetList td:last-child button{margin-left:auto}
 .assetList .mini{max-width:70px}
 .workspace .assetBar{border-bottom:1px solid var(--line);padding-bottom:15px;gap:8px}
-.assetBar .traceBack{padding:6px 9px;color:#475f7d;border:1px solid #dfe6f0;gap:5px;margin-right:5px}
-.assetBar .traceBack svg{width:16px}
-.traceDataset{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
-.traceCopy{padding:5px;color:#587190}
-.traceCopy svg{width:15px;height:15px}
-@media(max-width:520px){.workspace .assetBar .traceBack{padding:5px}.assetBar>svg{display:none}.workspace .assetBar .outline{padding:6px}}
+html:has(#traceDrawer[open]){overflow:hidden}
+#traceDrawer{position:fixed;inset:0 0 0 auto;margin:0;width:max(80vw,850px);max-width:100vw;height:100dvh;max-height:none;border:0;border-radius:0;padding:0;background:white;box-shadow:-12px 0 42px #1327491c;overscroll-behavior:none}
+#traceDrawer.wide{width:100vw}
+#traceDrawer::backdrop{background:#12234145}
+.traceHead{position:sticky;top:0;background:white;z-index:2;gap:9px;flex-wrap:nowrap;padding:13px 22px;border-bottom:1px solid var(--line)}
+.traceHead h2{font-size:17px;white-space:nowrap}
+.traceHead>svg{color:var(--ink)}
+.traceHead small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.traceHead button{padding:6px}
+.traceHead .traceClose{margin-left:0}
+.traceFilter{padding:17px 22px;gap:10px}
+.traceFilter select{width:auto;max-width:55%;padding:7px 10px;font-weight:500}
+.traceFilter strong{font-size:13px}
+.traceGraph{border-block:1px solid var(--line);background:#f8fafe}
+.traceGraph .lanes{gap:42px;min-width:730px;padding:58px 24px 28px}
+.traceGraph .lanes small{top:-32px;font-weight:500}
+.traceGraph .lanes>div{z-index:1;min-width:0}
+.traceLink{display:inline-flex;gap:7px;align-items:center;text-decoration:none;color:#215fc5;padding:4px 0}
+.traceLink svg{width:15px;height:15px}
+.traceLink svg:last-child{width:13px;color:#8ca0ba}
+.traceLink:hover{color:#1044ac;text-decoration:underline}
+.lanes .traceLink{display:flex;background:white;border:1px solid #dbe4f1;border-radius:7px;padding:10px;justify-content:center;color:#233858;overflow-wrap:anywhere}
+.lanes .traceLink:is(.focus,:hover,:focus-visible){border-color:#75a4f5;background:#edf5ff;color:#1458c9;text-decoration:none}
+.lanes .traceLink svg:last-child{opacity:0}
+.lanes .traceLink:is(:hover,:focus-visible) svg:last-child{opacity:1;color:inherit}
+.traceDetails h3{padding:22px 22px 14px}
+.traceDetails td,.traceDetails th{text-align:left;padding:10px 22px}
+.traceDetails td:last-child{width:45%}
+.traceDetails .tableRefs{display:flex;flex-wrap:wrap;gap:4px 18px}
+.traceDetails .traceDataset{display:inline-flex;align-items:center;gap:4px}
+.traceDetails .traceCopy{padding:5px;color:#587190}
+.traceDetails .traceCopy svg{width:15px;height:15px}
+.traceDetails .traceDataset .traceLink svg:last-child{display:none}
+.traceDetails p{padding:4px 22px;color:var(--gray)}
+@media(max-width:850px){.traceHead,.traceFilter{padding:12px 14px}.traceHead .wideBtn{display:none}.traceHead .traceClose{margin-left:auto}.traceFilter select{max-width:70%}.traceDetails td,.traceDetails th{padding:9px 14px}.traceDetails h3{padding:16px 14px 12px}.traceDetails .tableRefs{display:grid}}
 .assetBar h1{font-size:19px;letter-spacing:0;overflow-wrap:anywhere}
 .assetKind{display:inline-flex;align-items:center;gap:5px;background:#edf4ff;color:#245fc0;border-radius:5px;font-size:12px;font-weight:500;line-height:22px;padding:0 7px;white-space:nowrap}
 .assetKind svg{width:15px;height:15px}
@@ -692,7 +721,7 @@ dialog:has(.boardSettings,.permissionSettings){width:min(540px,95vw);padding:22p
  .testPane .resultTitle,.trialIdle{margin-top:12px;padding-top:12px}
 }
 </style>
-<aside></aside><header></header><main></main><dialog></dialog><div id="toast" role="status"></div>
+<aside></aside><header></header><main></main><dialog></dialog><dialog id="traceDrawer" aria-labelledby="traceHeading"></dialog><div id="toast" role="status"></div>
 <script>
 /*! js-yaml 4.3.1
 (The MIT License)
@@ -737,7 +766,7 @@ function filterList(el){for(let b of el.parentElement.querySelectorAll('button')
 function mcp(){let url='http://localhost:8000/mcp';return '<section class="pad"><div class="flex"><h2>客户端配置</h2><div class="push">'+tabs(['Codex','Claude Code','Cursor'],'client')+'</div></div><pre>'+(client?JSON.stringify({mcpServers:{'slate-bi':{url,headers:{Authorization:'Bearer YOUR_TOKEN'}}}},null,2):'[mcp_servers.slate-bi]\nurl = "'+url+'"\nhttp_headers = { Authorization = "Bearer YOUR_TOKEN" }')+'</pre><div class="flex"><small>将 YOUR_TOKEN 替换为你的访问令牌。</small>'+B('复制配置','copyConfig()','copy','primary push')+'</div></section><section><h2 class="pad">内置工具</h2>'+table('工具名称|用途',[['list_subjects','查看主题和表白名单'],['list_datasets','查看主题下的数据集'],['inspect_schema','浏览表结构'],['execute_readonly_sql','试跑只读查询'],['upsert_dataset','创建或更新数据集'],['read_board_page','读取看板'],['put_board_page','发布看板']])+'</section>'}
 async function copyConfig(){try{await navigator.clipboard.writeText($('pre').innerText);toast('已复制示例配置')}catch{toast('请选中配置后手动复制')}}
 function modal(title,body){let el=$('dialog');el.classList.remove('dbDialog');el.style.width='';el.innerHTML='<div class="flex"><h2>'+title+'</h2>'+B('关闭',"this.closest('dialog').close()",'x','push')+'</div><br>'+body;el.showModal()}
-document.onkeydown=e=>{if(!reading&&(e.metaKey||e.ctrlKey)&&e.key=='k'){e.preventDefault();search()}}
+document.onkeydown=e=>{if(!reading&&!drawer.open&&(e.metaKey||e.ctrlKey)&&e.key=='k'){e.preventDefault();search()}}
 const subjectDrafts=new Map()
 let bindingDraft,editingTopic
 function openAssetForm(n,edit=false,i=0,j=0){
@@ -921,7 +950,6 @@ if(inStudio){
     if(selected && (selected.offsetTop>$('.directory').clientHeight+oldTop||selected.offsetTop<oldTop))selected.scrollIntoView({block:'nearest'})
   }
   if($('.portMap'))routeObserver.observe($('.portMap'))
-  if($('.lanes'))observer.observe($('.lanes'))
   return
 }
 $('main').innerHTML=(page?'<div class="flex"><h1>MCP 接入</h1></div>':'')+'<article>'+(page?mcp():overview())+'</article>'
@@ -1291,7 +1319,7 @@ function showStudio(){
   const side=`<div class="directory" id="topicsPane">${paneHeader('topics')}
     <div class="subjects">${topicRows()}</div></div>`
   if(empty)return emptyTopics()
-  return '<div class="library">'+side+'<div class="workspace">'+({overview:topicHome,dataset:dataDesk,board:boardDesk,lineage:traceDesk}[surface])()+'</div></div>'
+  return '<div class="library">'+side+'<div class="workspace">'+({overview:topicHome,dataset:dataDesk,board:boardDesk}[surface])()+'</div></div>'
 }
 function addAsset(){
   modal('新建资产',`<div class="assetChoices">
@@ -1412,7 +1440,7 @@ function lightUp(side,n){
 }
 function assetRows(){
   const rows=browseMode===1?table('数据集|来源表|引用看板|操作',datasetNames(s).map((n,j)=>[B(n,'openSet(s,'+j+')','dataset'),sourceLabel(s,j),boardIds(s,j).length,B('血缘','lineage(s,'+j+')','workflow')])):
-  table('看板|数据集|可见范围|操作',boardNums().map(j=>[B(miniature(j)+boardName(s,j),'openBoard(s,'+j+')'),used(s,j).length,'<button class="editVisibility" title="权限设置" aria-label="权限设置 · '+boardName(s,j)+'" onclick="boardPermissions('+j+')">'+visibilitySummary(s,j)+I('pencil')+'</button>',B('编辑源码','openBoard(s,'+j+',1,true)','pencil')+B('打开看板','portal(s,'+j+')','arrow-up-right')]))
+  table('看板|数据集|可见范围|操作',boardNums().map(j=>[B(miniature(j)+boardName(s,j),'openBoard(s,'+j+')'),used(s,j).length,'<button class="editVisibility" title="权限设置" aria-label="权限设置 · '+boardName(s,j)+'" onclick="boardPermissions('+j+')">'+visibilitySummary(s,j)+I('pencil')+'</button>',B('血缘','lineage(s,0,'+j+')','workflow')+B('编辑源码','openBoard(s,'+j+',1,true)','pencil')+B('打开看板','portal(s,'+j+')','arrow-up-right')]))
   return '<div class="assetList">'+rows+'</div>'
 }
 function moveTo(i,target){
@@ -1429,54 +1457,9 @@ function openBoard(i,b,mode=0,edit=false){
   moveTo(i,'board')
   if(edit&&boardEdit===null){boardEdit=boardSource();render()}
 }
-let traceOrigin=null
-function lineage(i,j,b=-1){
-  if(page!==5||surface!=='lineage'||!traceOrigin){
-    const input=$('.boardStage textarea')||$('.boardStage pre')
-    traceOrigin={page,s,k,focus,surface,browseMode,originY,y:scrollY,
-      result:$('#trial')?.innerHTML,trialTop:$('#trial .scroll')?.scrollTop,
-      paneTop:$('.testPane')?.scrollTop,treeTop:$('.catalog')?.scrollTop,
-      cursor:input&&[input.selectionStart,input.selectionEnd,input.scrollTop,input.scrollLeft]}
-    if(page===5&&surface==='dataset'){
-      try{
-        const info=previewSources(currentYaml())
-        if(info.db>=0)traceOrigin.source=info
-      }catch{traceOrigin.source=null}
-    }
-    if(boardExpanded)setBoardFull(false)
-  }
-  k=j;focus=b;moveTo(i,'lineage')
-}
-function leaveLineage(){
-  if(!traceOrigin)return returnTopic()
-  const from=traceOrigin
-  traceOrigin=null
-  page=from.page;s=from.s;k=from.k;focus=from.focus
-  surface=from.surface;browseMode=from.browseMode;originY=from.originY
-  render()
-  if($('#trial')&&from.result){
-    $('#trial').innerHTML=from.result
-    if($('#trial .scroll'))$('#trial .scroll').scrollTop=from.trialTop||0
-    $('.testPane').scrollTop=from.paneTop||0
-    watchScrollRegions()
-  }
-  if($('.catalog'))$('.catalog').scrollTop=from.treeTop||0
-  const input=$('.boardStage textarea')||$('.boardStage pre')
-  if(input&&from.cursor){
-    const [start,end,top,left]=from.cursor
-    if(input.matches('textarea'))input.setSelectionRange(start,end)
-    input.scrollTo(left,top)
-    if(input.matches('textarea'))alignYaml(input)
-  }
-  scrollTo(0,from.y)
-}
 function returnTopic(){surface='overview';render();scrollTo(0,originY)}
 function assetKind(icon,label){
   return '<span class="assetKind">'+I(icon)+label+'</span>'
-}
-function assetBar(t,actions){
-  const title=B('返回','leaveLineage()','arrow-left','traceBack')+'<h1>'+t+'</h1>'
-  return workspaceNav('<div class="flex assetBar">'+title+'<div class="push"></div>'+actions+'</div>')
 }
 function previewSources(text){
   const {cfg}=yamlConfig(text)
@@ -1763,13 +1746,12 @@ function boardDesk(){
   return '<div class="boardGrid '+(boardExpanded?'expanded':'')+'"><div class="boardBarWrap"><div class="boardBar">'+tools+'</div></div>'+
     '<div class="boardStage '+(boardView===2?'splitView':'')+'" style="--codeWidth:'+boardFraction+'%">'+(boardView?code:'')+(boardView===2?splitDivider(38):'')+(boardView===1?'':boardFrame(text))+'</div></div>'
 }
-async function copySetId(j){
-  try{await navigator.clipboard.writeText(datasetId(s,j));toast('已复制数据集 ID')}catch{toast('请手动复制数据集 ID')}
-}
-function traceDesk(){
-  const isBoard=focus>=0,n=isBoard?focus:k
-  const same=traceOrigin?.page===5&&traceOrigin.s===s&&(isBoard?traceOrigin.surface==='board'&&n===boardIndex:traceOrigin.surface==='dataset'&&traceOrigin.k===n)
-  return assetBar('数据血缘',same?'':B(isBoard?'查看看板':'查看数据集',isBoard?'openBoard(s,'+n+')':'openSet(s,'+n+')',isBoard?'board':'dataset','outline'))+lineageView()
+async function copySetId(j,btn,i){
+  try{
+    await navigator.clipboard.writeText(datasetId(i,j))
+    btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 12 5 5 11-11"/></svg>'
+    setTimeout(()=>btn.innerHTML=I('copy'),1200)
+  }catch{btn.textContent=datasetId(i,j)}
 }
 function definition(){
 const inputs=sourceTables(s,k)
@@ -1901,6 +1883,7 @@ function yamlMode(action){
     if(!parsed)return
     const first=state.creating
     if((first||state.meta)&&!saveCreated(state,parsed.cfg))return
+    state.modified=true
     state.saved=state.draft
     if(first||state.meta){
       state.draft=null
@@ -1944,19 +1927,6 @@ function runPreview(){
   if(offset>pane.clientHeight-140)pane.scrollTop=Math.max(0,offset-10)
 }
 
-function traceSource(j){
-  return traceOrigin?.source&&traceOrigin.s===s&&traceOrigin.k===j?traceOrigin.source:null
-}
-const traceDb=j=>traceSource(j)?.db??database(s,j)
-const traceTables=j=>traceSource(j)?.names??sourceTables(s,j)
-function lineageView(){
-let data=datasetNames(s),bs=Array.from({length:boards[s]},(_,b)=>boardName(s,b)),ids=focus<0?[k]:used(s,focus),targets=focus<0?boardIds(s,k):[focus]
-let groups=[...new Set(ids.map(j=>traceDb(j)))],ts=[...new Set(ids.flatMap(j=>traceTables(j)))]
-let rows=ids.map(j=>[B(src[traceDb(j)],'go(4,'+traceDb(j)+')','database'),traceTables(j).map((n,pos)=>B(n,'openTable('+j+','+pos+')','table-2')).join(''),'<span class="traceDataset">'+B(data[j],'openSet(s,'+j+')','')+icon('copy','复制数据集 ID','copySetId('+j+')','traceCopy')+'</span>',''])
-return '<section><div class="flex pad"><h2>依赖路径</h2><select aria-label="血缘焦点" style="width:auto" onchange="this.value<nums[s]?lineage(s,+this.value):lineage(s,0,this.value-nums[s])"><optgroup label="数据集">'+options(data,focus<0?k:-1)+'</optgroup><optgroup label="看板">'+bs.map((t,b)=>'<option value="'+(nums[s]+b)+'" '+(focus==b?'selected':'')+'>'+t+'</option>').join('')+'</optgroup></select><small class="push">'+ts.length+' 张源表　/　'+ids.length+' 个数据集　/　'+targets.length+' 张看板</small></div><div class="scroll"><div class="lanes">'+[
-groups.map(j=>B(src[j],'go(4,'+j+')','database')),ts.map(t=>{const j=ids.find(j=>traceTables(j).includes(t));return B(t,'openTable('+j+','+traceTables(j).indexOf(t)+')','table-2')}),ids.map(j=>B(data[j],'lineage(s,'+j+')','dataset',focus<0?'focus':'')),targets.map(b=>B(bs[b],'lineage(s,0,'+b+')','board',focus==b?'focus':''))].map((nodes,i)=>'<div><small>'+['数据源','源表','数据集','看板'][i]+'</small>'+nodes.join('')+'</div>').join('')+'</div></div><div class="pad">'+'<h3>'+(focus<0?'变更会影响以下看板':'看板使用以下数据集')+'</h3></div>'+(focus<0?table('下游看板|',targets.map(b=>[bs[b],B('打开看板','portal(s,'+b+')','arrow-up-right')])):table('数据源|源表|数据集|',rows.map((r,i)=>[...r.slice(0,3),B('查看 YAML','openSet(s,'+ids[i]+')')])))+'</section>'
-}
-function openTable(j,pos=0){scopeIndex=0;dbTab=0;d=traceDb(j);resetCatalog(d,0);k=tables[d].indexOf(traceTables(j)[pos].split('.').pop());page=4;render();scrollTo(0,0)}
 function portal(i=portalS,b=portalB){if(!boards[i])return modal('暂无看板','发布第一张看板后，就可以在门户中查看。');document.body.classList.remove('home','exploring','studio');$('dialog').close();reading=true;portalS=i;portalB=b;document.body.classList.add('viewer');showBoard();scrollTo(0,0)}
 function back(){reading=false;document.body.classList.remove('viewer','present');render()}
 function boardContents(i,b){
@@ -1977,25 +1947,133 @@ function search(){if(!src.length&&!sub.length)return modal('暂无资产','连�
 let entries=src.map((t,j)=>[t,'数据源','go(4,'+j+')']).concat(indices.flatMap(i=>[[sub[i],'分析主题','go(5,'+i+')'],...datasetNames(i).map((t,j)=>[t,sub[i]+' · 数据集','openSet('+i+','+j+')']),...Array.from({length:boards[i]},(_,j)=>[boardName(i,j),'看板','portal('+i+','+j+')'])]))
 modal('搜索资产','<div class="list" style="border:none;padding:0"><input autofocus placeholder="搜索数据源、主题、数据集或看板" oninput="filterList(this)">'+entries.map(([n,l,f])=>B(n+'<small class="push">'+l+'</small>',f,l==='看板'?'board':l.includes('数据集')?'dataset':l==='数据源'?'database':'layers')).join('')+'</div>')
 }
-function connect(){
-let box=$('.lanes')
-if(!box)return
-let ids=focus<0?[k]:used(s,focus),targets=focus<0?boardIds(s,k):[focus]
-let groups=[...new Set(ids.map(j=>traceDb(j)))],ts=[...new Set(ids.flatMap(j=>traceTables(j)))]
-let paths=new Set(),r=box.getBoundingClientRect()
-function link(c,a,b){
-let x=box.children[c].querySelectorAll('button')[a].getBoundingClientRect(),y=box.children[c+1].querySelectorAll('button')[b].getBoundingClientRect()
-let X=x.right-r.left,Y=x.top+x.height/2-r.top,U=y.left-r.left,V=y.top+y.height/2-r.top
-paths.add('<path d="M'+X+' '+Y+' C'+(X+22)+' '+Y+' '+(U-22)+' '+V+' '+U+' '+V+'" fill="none" stroke-width="1.7" stroke="#80a9df"/>')
-}
-ids.forEach((j,n)=>{
-traceTables(j).forEach(name=>{const t=ts.indexOf(name);link(0,groups.indexOf(traceDb(j)),t);link(1,t,n)})
-targets.forEach((b,m)=>link(2,n,m))
+const drawer=$('#traceDrawer')
+drawer.addEventListener('click',e=>{
+  if(e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)drawer.close()
 })
-box.querySelector('.edges')?.remove()
-box.insertAdjacentHTML('beforeend','<svg class="edges">'+[...paths].join('')+'</svg>')
+drawer.addEventListener('close',()=>observer.disconnect())
+function toggleTraceSize(btn){
+  const wide=drawer.classList.toggle('wide')
+  btn.innerHTML=I(wide?'reduceBoard':'expandBoard')
+  btn.title=wide?'还原':'全屏'
+  btn.setAttribute('aria-label',btn.title)
+}
+function lineage(i,j,b=-1){
+  const data=datasetNames(i),bs=Array.from({length:boards[i]},(_,n)=>boardName(i,n))
+  const entry=page===5&&surface==='dataset'&&s===i?k:-1
+  let draft
+  if(entry>=0){
+    try{draft=previewSources(currentYaml())}catch{}
+  }
+  if(!drawer.open){
+    drawer.classList.remove('wide')
+    drawer.showModal()
+  }
+  drawer.innerHTML='<div class="traceHead flex">'+I('workflow')+'<h2 id="traceHeading">数据血缘</h2><small>'+sub[i]+'</small>'+
+    icon('expandBoard','全屏','toggleTraceSize(this)','wideBtn push')+icon('x','关闭','drawer.close()','traceClose')+'</div>'+
+    '<div class="traceFilter flex"><strong>依赖路径</strong><select aria-label="血缘焦点"><optgroup label="数据集">'+options(data,b<0?j:-1)+'</optgroup><optgroup label="看板">'+bs.map((name,n)=>'<option value="'+(data.length+n)+'" '+(b===n?'selected':'')+'>'+name+'</option>').join('')+'</optgroup></select><small class="push"></small></div>'+
+    '<div class="traceGraph scroll"></div><div class="traceDetails"></div>'
+  const picker=$('.traceFilter select')
+  function draw(){
+    const index=+picker.value,board=index>=data.length
+    const sets=board?used(i,index-data.length):[index]
+    const targets=board?[index-data.length]:boardIds(i,index)
+    const sources=[],refs=[],edges=[]
+    const link=(kind,label,id,selected=false)=>'<a class="traceLink '+(selected?'focus':'')+'" target="_blank" rel="noopener" title="在新标签页打开" href="#asset/'+kind+'/'+id+'/'+scene+'">'+I(kind)+label+I('arrow-up-right')+'</a>'
+    const setLink=n=>link('dataset',data[n],i+'/'+n,n===index)
+    const boardLink=n=>link('board',bs[n],i+'/'+n,n+data.length===index)
+    const dbLink=db=>link('database',src[db],db)
+    const tableLink=({name,db})=>link('table-2',encoded(name),db+'/'+encodeURIComponent(name))
+    const rows=sets.map((n,pos)=>{
+      const info=n===entry&&draft?.db>=0?draft:null
+      const db=info?.db??database(i,n),names=info?.names??sourceTables(i,n)
+      if(!sources.includes(db))sources.push(db)
+      const tables=names.map(name=>{
+        let ref=refs.find(r=>r.db===db&&r.name===name)
+        if(!ref){ref={db,name};refs.push(ref);edges.push([0,sources.indexOf(db),refs.length-1])}
+        edges.push([1,refs.indexOf(ref),pos])
+        return tableLink(ref)
+      })
+      targets.forEach((_,p)=>edges.push([2,pos,p]))
+      const copy=icon('copy','复制数据集 ID','copySetId('+n+',this,'+i+')','traceCopy')
+      return ['<span class="traceDataset">'+setLink(n)+copy+'</span>',dbLink(db),'<div class="tableRefs">'+(tables.join('')||'—')+'</div>']
+    })
+    $('.traceFilter small').textContent=refs.length+' 张源表　/　'+sets.length+' 个数据集　/　'+targets.length+' 张看板'
+    const lanes=[sources.map(dbLink),refs.map(tableLink),sets.map(setLink),targets.map(boardLink)]
+    $('.traceGraph').innerHTML='<div class="lanes">'+lanes.map((links,p)=>'<div><small>'+['数据源','源表','数据集','看板'][p]+'</small>'+(links.join('')||'<span class="muted" style="text-align:center">—</span>')+'</div>').join('')+'</div>'
+    $('.traceDetails').innerHTML=board?'<h3>使用的数据集</h3>'+(rows.length?table('数据集|数据源|源表',rows):'<p>暂未使用数据集</p>'):
+      '<h3>引用看板</h3>'+(targets.length?table('看板|可见范围',targets.map(n=>[boardLink(n),visibilitySummary(i,n)])):'<p>暂无看板引用</p>')
+    const box=$('.traceGraph .lanes')
+    box.connections=edges
+    observer.disconnect()
+    observer.observe(box)
+    drawer.scrollTop=0
+    const active=box.querySelector('.focus'),graph=$('.traceGraph')
+    if(active)graph.scrollLeft=active.getBoundingClientRect().left-box.getBoundingClientRect().left+(active.offsetWidth-graph.clientWidth)/2
+  }
+  picker.onchange=draw
+  draw()
+  drawer.querySelector('.traceClose').focus({preventScroll:true})
+}
+function connect(){
+  const box=$('#traceDrawer[open] .lanes')
+  if(!box)return
+  const rect=box.getBoundingClientRect()
+  const paths=box.connections.map(([c,a,b])=>{
+    const start=box.children[c].querySelectorAll('a')[a].getBoundingClientRect()
+    const end=box.children[c+1].querySelectorAll('a')[b].getBoundingClientRect()
+    const x=start.right-rect.left,y=start.top+start.height/2-rect.top,u=end.left-rect.left,v=end.top+end.height/2-rect.top
+    return '<path d="M'+x+' '+y+' C'+(x+22)+' '+y+' '+(u-22)+' '+v+' '+u+' '+v+'" fill="none" stroke-width="1.7" stroke="#80a9df"/>'
+  })
+  box.querySelector('.edges')?.remove()
+  box.insertAdjacentHTML('beforeend','<svg class="edges" aria-hidden="true">'+paths.join('')+'</svg>')
 }
 const observer=new ResizeObserver(connect)
+// A new tab needs a copy of any mock assets created in this preview session.
+drawer.addEventListener('click',event=>{
+  const link=event.target.closest('a.traceLink')
+  if(!link||(!boardDrafts.size&&!subjectDrafts.size&&![...sessions.values()].some(v=>v.meta||v.modified)))return
+  const child=window.open('about:blank','_blank')
+  if(!child)return
+  event.preventDefault()
+  child.opener=null
+  try{
+    const saved=[...sessions].filter(([,v])=>v.saved&&(v.modified||v.meta)).map(([key,v])=>[key,{saved:v.saved,meta:v.meta}])
+    child.sessionStorage.setItem('slatePreview',JSON.stringify({sample,saved,initialCounts,boards:[...boardDrafts]}))
+  }catch{}
+  child.location.replace(link.href)
+})
+function openTraceResource(){
+  const [kind,raw,ref,scenario]=location.hash.slice(7).split('/')
+  const i=Number(raw),n=Number(ref)
+  if(Number(scenario)>0&&Number(scenario)<=6)previewScene(Number(scenario),2)
+  try{
+    const snapshot=JSON.parse(sessionStorage.getItem('slatePreview'))
+    if(snapshot){
+      sample.forEach((a,j)=>a.splice(0,a.length,...snapshot.sample[j]))
+      indices.splice(0,indices.length,...sub.map((_,j)=>j))
+      snapshot.saved.forEach(([key,v])=>sessions.set(key,{...v,modified:true,draft:null,values:new Map()}))
+      snapshot.boards.forEach(([key,v])=>boardDrafts.set(key,v))
+      initialCounts.splice(0,initialCounts.length,...snapshot.initialCounts)
+    }
+  }catch{}
+  if(kind==='board'&&n>=0&&n<boards[i])return openBoard(i,n)
+  if(kind==='dataset'&&n>=0&&n<nums[i])return openSet(i,n)
+  if((kind==='database'||kind==='table-2')&&src[i]){
+    let table=-1
+    if(kind==='table-2'){
+      try{table=tables[i].indexOf(decodeURIComponent(ref).split('.').pop())}catch{}
+    }
+    resetCatalog(i,0)
+    d=i;scopeIndex=dbTab=0;k=table;page=table<0?1:4
+    render()
+    if(matchMedia('(max-width:970px)').matches&&table<0)$('.explorer').classList.add('browse')
+    if(kind==='table-2'&&table<0)toast('当前示例目录中没有这张表')
+    return
+  }
+  go(2)
+  toast('当前演示中找不到该资产')
+}
 function newDataset(){
   if(!links[s].length){openAssetForm(0,true);return}
   const index=nums[s],key=s+'/'+index
@@ -2030,7 +2108,8 @@ function saveCreated(state,cfg){
   return true
 }
 
-if(location.hash==='#dataset-lineage'){openSet(0,0);lineage(0,0)}
+if(location.hash.startsWith('#asset/'))openTraceResource()
+else if(location.hash==='#dataset-lineage'){openSet(0,0);lineage(0,0)}
 else if(location.hash==='#board-lineage'){openBoard(0,0);lineage(0,0,0)}
 else if(location.hash==='#dataset-split'){boardExpanded=true;openSet(0,0);yamlMode('edit');runPreview()}
 else if(location.hash==='#board-access'){openBoard(0,1);boardPermissions()}
