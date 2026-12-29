@@ -634,6 +634,29 @@ body:has(.boardGrid.expanded) #toast{z-index:7}
  .boardDivider{cursor:row-resize;border:0;border-block:1px solid #dfe6f0}
  .boardDivider:before{width:38px;height:3px}
 }
+dialog:has(.boardSettings){width:min(540px,95vw);padding:22px 24px;max-height:94dvh}
+.boardSettings h3,.boardSettings>label{font-size:13px;font-weight:600}
+.boardSettings>label{margin:0 0 16px;display:block}
+.boardSettings>label>*{font-weight:400}
+.boardSettings .selectSets{margin:6px 0 16px;max-height:128px}
+.boardSettings .selectSets label{cursor:pointer}
+.boardSettings .selectSets input{height:15px}
+.accessModes{display:grid;grid-template-columns:repeat(3,1fr);padding:3px;gap:3px;background:#f1f4f9;border-radius:8px;margin-top:9px}
+.accessModes label{position:relative;cursor:pointer;text-align:center;padding:7px 0;margin:0;color:#536781;border-radius:6px}
+.accessModes input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;height:100%}
+.accessModes label:has(:checked){background:white;color:var(--ink);font-weight:600;box-shadow:0 1px 4px #162b501c}
+.accessModes label:focus-within{outline:2px solid #92b9ff}
+.boardSettings .accessHint,.boardSettings .roleCount{font-size:12px;color:#627792;margin-top:9px}
+.roleChoices{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin-top:8px;overflow:auto;max-height:145px}
+.roleChoices label{cursor:pointer;margin:0;padding:6px 8px;border-radius:6px;display:flex;align-items:center;gap:8px}
+.roleChoices label:hover{background:#f6f8fd}
+.roleChoices label:has(:checked){color:#1658c5;background:#edf4ff}
+.roleChoices input{accent-color:var(--ink);margin:0;width:15px;height:15px}
+.roleIssue:not(:empty){margin-top:8px;font-size:12px;color:#b43232}
+.boardSettings .topicFoot{border-top:1px solid var(--line);padding-top:15px;position:sticky;bottom:-22px;background:white;padding-bottom:12px;margin-bottom:-12px}
+.roleSummary{display:flex;gap:5px;flex-wrap:wrap;max-width:300px;white-space:normal}
+.roleSummary span{background:#f0f5fc;color:#395b87;padding:3px 8px;border-radius:5px;font-size:12px}
+@media(max-width:500px){dialog:has(.boardSettings){padding:16px}.boardSettings .topicFoot{bottom:-16px}.accessModes label{font-size:12px}.roleChoices{gap:4px}}
 </style>
 <aside></aside><header></header><main></main><dialog></dialog><div id="toast" role="status"></div>
 <script>
@@ -1242,7 +1265,7 @@ function boardBrief(){
 function buildBrief(form){
   const selected=Array.from(form.querySelectorAll(':checked'),el=>datasetNames(s)[+el.value]+'（'+encoded(datasetId(s,+el.value))+'）')
   if(!selected.length){form.querySelector('small').textContent='请至少选择一个数据集';return}
-  const prompt=`请通过 SlateBI MCP 在「${sub[s]}」主题（${codes[s]}）中创建「${form.elements.caption.value}」。\n\n${form.elements.request.value}\n\n优先复用以下数据集：${selected.join('、')}。先用 list_datasets 核实数据集 ID、字段与参数，如果数据不足请先告知我。通过 Slate SDK 查询数据，确保声明的依赖与实际引用一致。请勿覆盖已有看板，默认仅自己可见，完成后提供预览链接。`
+  const prompt=`请通过 SlateBI MCP 在「${sub[s]}」主题（${codes[s]}）中创建「${form.elements.caption.value}」。\n\n${form.elements.request.value}\n\n优先复用以下数据集：${selected.join('、')}。先用 list_datasets 核实数据集 ID、字段与参数，如果数据不足请先告知我。通过 Slate SDK 查询数据，确保声明的依赖与实际引用一致。请勿覆盖已有看板，默认仅开发人员可见，完成后提供预览链接。`
   modal('创建说明','<textarea id="briefText" rows="9" aria-label="创建说明"></textarea><div class="flex">'+B('复制说明','copyBrief()','copy','primary push')+'</div>')
   $('#briefText').value=prompt
 }
@@ -1342,7 +1365,7 @@ function lightUp(side,n){
 }
 function assetRows(){
   const rows=browseMode===1?table('数据集|来源表|引用看板|操作',datasetNames(s).map((n,j)=>[B(n,'openSet(s,'+j+')','dataset'),sourceLabel(s,j),boardIds(s,j).length,B('血缘','lineage(s,'+j+')','workflow')])):
-  table('看板|数据集|可见范围|操作',boardNums().map(j=>[B(miniature(j)+boardName(s,j),'openBoard(s,'+j+')'),used(s,j).length,accessLabels[boardAccess(s,j)],B('编辑源码','openBoard(s,'+j+',1,true)','pencil')+B('打开看板','portal(s,'+j+')','arrow-up-right')]))
+  table('看板|数据集|可见范围|操作',boardNums().map(j=>[B(miniature(j)+boardName(s,j),'openBoard(s,'+j+')'),used(s,j).length,visibilitySummary(s,j),B('编辑源码','openBoard(s,'+j+',1,true)','pencil')+B('打开看板','portal(s,'+j+')','arrow-up-right')]))
   return '<div class="assetList">'+rows+'</div>'
 }
 function moveTo(i,target){
@@ -1405,8 +1428,31 @@ function dataDesk(){
   return title+
     '<div class="workGrid datasetGrid"><div class="editor">'+editor()+'</div><div class="related datasetLinks">'+relatedMarkup()+'</div></div>'
 }
-const accessLabels=['已登录用户','指定用户','仅自己']
-const boardAccess=(i,b)=>boardDrafts.get(i+'/'+b)?.access??(b?1:0)
+const accessLabels=['所有登录用户','指定角色','仅开发人员']
+const viewerRoles=['管理层','区域负责人','业务分析师','财务人员','运营人员','门店负责人']
+const boardAccess=(i,b)=>boardDrafts.get(i+'/'+b)?.access??(b===0?0:b===3?2:1)
+const boardRoles=(i,b)=>boardDrafts.get(i+'/'+b)?.roles??(b%2?[0,1]:[2,4])
+function visibilitySummary(i,b){
+  if(boardAccess(i,b)!==1)return accessLabels[boardAccess(i,b)]
+  return '<div class="roleSummary" aria-label="指定角色">'+boardRoles(i,b).map(j=>'<span>'+viewerRoles[j]+'</span>').join('')+'</div>'
+}
+function updateVisibility(form){
+  const mode=Number(form.elements.access.value),count=form.querySelectorAll('[name=roles]:checked').length
+  form.querySelector('.rolePicker').hidden=mode!==1
+  form.querySelector('.roleCount').textContent=mode===1?'已选 '+count+' 个角色':''
+  form.querySelector('.accessHint').textContent=['所有登录用户均可查看此看板','拥有任一所选角色即可查看','仅开发人员可查看，适用于开发和调试'][mode]
+  form.querySelector('.roleIssue').textContent=''
+}
+function visibilityPicker(create,access){
+  const selected=!create&&access===1?boardRoles(s,boardIndex):[]
+  return `<div onchange="updateVisibility(this.closest('form'))">
+    <h3 class="flex">可见范围<span class="push roleCount"></span></h3>
+    <div class="accessModes" role="radiogroup" aria-label="可见范围">${[2,1,0].map(m=>`<label><input type="radio" name="access" value="${m}" ${m===access?'checked':''}>${accessLabels[m]}</label>`).join('')}</div>
+    <div class="accessHint"></div>
+    <div class="rolePicker"><div class="roleChoices" role="group" aria-label="可查看看板的角色">${viewerRoles.map((name,j)=>`<label><input type="checkbox" name="roles" value="${j}" ${selected.includes(j)?'checked':''}>${name}</label>`).join('')}</div>
+    <div class="roleIssue" role="alert"></div></div></div>`
+}
+
 let boardView=0,boardEdit=null,boardCursor=null
 function switchBoardView(mode){
   const input=$('.boardGrid textarea')
@@ -1424,21 +1470,24 @@ function switchBoardView(mode){
   }
 }
 function boardForm(create=false){
-  const item=create?null:boardDrafts.get(s+'/'+boardIndex)
   const ids=create?[0]:used(s,boardIndex),access=create?2:boardAccess(s,boardIndex)
-  modal(create?'新建看板':'看板设置',`<form class="brief" onsubmit="event.preventDefault();configureBoard(this,${create})">
+  modal(create?'新建看板':'看板设置',`<form class="brief boardSettings" onsubmit="event.preventDefault();configureBoard(this,${create})">
     <label>看板名称<input name="caption" maxlength="36" required pattern=".*\\S.*" placeholder="例如 销售周报" value="${create?'':boardName(s,boardIndex)}"></label>
     ${create?'<label>起始模板<select name="layout">'+options(['指标总览 · 趋势、占比和明细','空白 HTML'],0)+'</select></label>':''}
     <h3>使用的数据集</h3><div class="selectSets">${datasetNames(s).map((n,j)=>`<label><input name="sets" type="checkbox" value="${j}" ${ids.includes(j)?'checked':''}>${n}</label>`).join('')}</div>
-    <label>可见范围<select name="access" onchange="this.form.elements.users.closest('label').style.display=this.value==='1'?'block':'none'">${options(accessLabels,access)}</select></label>
-    <label style="display:${access===1?'block':'none'}">允许访问的用户 ID<input name="users" placeholder="多个 ID 用逗号分隔" value="${encoded(item?.users??(access===1?'lin_qing':''))}"></label>
+    ${visibilityPicker(create,access)}
     <div class="flex topicFoot"><button type="button" class="outline push" onclick="this.closest('dialog').close()">取消</button><button class="primary">${create?'创建并编辑':'保存设置'}</button></div>
   </form>`)
+  updateVisibility($('.boardSettings'))
   $('dialog input').focus()
 }
 function configureBoard(form,create){
-  const data=new FormData(form),name=encoded(data.get('caption').trim()),access=+data.get('access'),users=data.get('users').trim()
-  if(access===1&&!users){form.elements.users.focus();return toast('请填写允许访问的用户 ID')}
+  const data=new FormData(form),name=encoded(data.get('caption').trim()),access=+data.get('access'),roles=access===1?data.getAll('roles').map(Number):[]
+  if(access===1&&!roles.length){
+    form.querySelector('.roleIssue').textContent='请至少选择一个角色'
+    form.querySelector('[name=roles]').focus()
+    return
+  }
   const b=create?boards[s]:boardIndex
   if(boardNums().some(j=>j!==b&&boardName(s,j)===name))return toast('看板名称已存在')
   if(create){
@@ -1446,7 +1495,7 @@ function configureBoard(form,create){
     boards[s]++
   }
   const key=s+'/'+b
-  boardDrafts.set(key,{...boardDrafts.get(key),name,access,users,ids:data.getAll('sets').map(Number)})
+  boardDrafts.set(key,{...boardDrafts.get(key),name,access,roles,ids:data.getAll('sets').map(Number)})
   $('dialog').close()
   if(create){
     browseMode=2
@@ -1605,7 +1654,7 @@ function boardDesk(){
     '<div class="related boardInfo" hidden><h3 class="flex">使用的数据集　'+ids.length+icon('x','关闭','toggleBoardInfo()','push closeInfo')+'</h3>'+
     ids.map(j=>B(stamp()+'<span>'+datasetNames(s)[j]+'<small>'+(editing?encoded(datasetId(s,j)):src[database(s,j)])+'</small></span>'+I(editing?'copy':'chevron-right'),editing?'copySetId('+j+')':'setBoardFull(false);openSet(s,'+j+')')).join('')+
     (editing?'<small>点击复制数据集 ID</small>':B('查看血缘','setBoardFull(false);lineage(s,0,boardIndex)','workflow'))+
-    '<h3>可见范围</h3><small>'+accessLabels[boardAccess(s,b)]+'</small>'+
+    '<h3>可见范围</h3>'+visibilitySummary(s,b)+
     (editing?'<h3>快捷键</h3><small>⌘ / Ctrl + Enter　预览<br>⌘ / Ctrl + S　保存</small>':'')+'</div></div>'
 }
 async function copySetId(j){
@@ -1866,7 +1915,8 @@ function saveCreated(state,cfg){
   return true
 }
 
-if(location.hash==='#board')openBoard(0,0)
+if(location.hash==='#board-access'){openBoard(0,1);boardForm()}
+else if(location.hash==='#board')openBoard(0,0)
 else if(location.hash==='#board-split'){boardExpanded=true;openBoard(0,0,2,true)}
 else if(location.hash==='#dataset-errors'){
   newDataset()
