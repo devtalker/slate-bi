@@ -393,7 +393,9 @@ dialog.dbDialog{width:min(600px,94vw);padding:22px;color:#14223a;max-height:90dv
 .workspace .assetBar{border-bottom:1px solid var(--line);padding-bottom:15px;gap:8px}
 .assetBar .traceBack{padding:6px 9px;color:#475f7d;border:1px solid #dfe6f0;gap:5px;margin-right:5px}
 .assetBar .traceBack svg{width:16px}
-.traceCopy{padding:6px;color:#587190}
+.traceDataset{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+.traceCopy{padding:5px;color:#587190}
+.traceCopy svg{width:15px;height:15px}
 @media(max-width:520px){.workspace .assetBar .traceBack{padding:5px}.assetBar>svg{display:none}.workspace .assetBar .outline{padding:6px}}
 .assetBar h1{font-size:19px;letter-spacing:0;overflow-wrap:anywhere}
 .assetKind{display:inline-flex;align-items:center;gap:5px;background:#edf4ff;color:#245fc0;border-radius:5px;font-size:12px;font-weight:500;line-height:22px;padding:0 7px;white-space:nowrap}
@@ -1950,7 +1952,7 @@ const traceTables=j=>traceSource(j)?.names??sourceTables(s,j)
 function lineageView(){
 let data=datasetNames(s),bs=Array.from({length:boards[s]},(_,b)=>boardName(s,b)),ids=focus<0?[k]:used(s,focus),targets=focus<0?boardIds(s,k):[focus]
 let groups=[...new Set(ids.map(j=>traceDb(j)))],ts=[...new Set(ids.flatMap(j=>traceTables(j)))]
-let rows=ids.map(j=>[B(src[traceDb(j)],'go(4,'+traceDb(j)+')','database'),traceTables(j).map((n,pos)=>B(n,'openTable('+j+','+pos+')','table-2')).join(''),B(data[j],'openSet(s,'+j+')','')+icon('copy','复制数据集 ID','copySetId('+j+')','traceCopy'),''])
+let rows=ids.map(j=>[B(src[traceDb(j)],'go(4,'+traceDb(j)+')','database'),traceTables(j).map((n,pos)=>B(n,'openTable('+j+','+pos+')','table-2')).join(''),'<span class="traceDataset">'+B(data[j],'openSet(s,'+j+')','')+icon('copy','复制数据集 ID','copySetId('+j+')','traceCopy')+'</span>',''])
 return '<section><div class="flex pad"><h2>依赖路径</h2><select aria-label="血缘焦点" style="width:auto" onchange="this.value<nums[s]?lineage(s,+this.value):lineage(s,0,this.value-nums[s])"><optgroup label="数据集">'+options(data,focus<0?k:-1)+'</optgroup><optgroup label="看板">'+bs.map((t,b)=>'<option value="'+(nums[s]+b)+'" '+(focus==b?'selected':'')+'>'+t+'</option>').join('')+'</optgroup></select><small class="push">'+ts.length+' 张源表　/　'+ids.length+' 个数据集　/　'+targets.length+' 张看板</small></div><div class="scroll"><div class="lanes">'+[
 groups.map(j=>B(src[j],'go(4,'+j+')','database')),ts.map(t=>{const j=ids.find(j=>traceTables(j).includes(t));return B(t,'openTable('+j+','+traceTables(j).indexOf(t)+')','table-2')}),ids.map(j=>B(data[j],'lineage(s,'+j+')','dataset',focus<0?'focus':'')),targets.map(b=>B(bs[b],'lineage(s,0,'+b+')','board',focus==b?'focus':''))].map((nodes,i)=>'<div><small>'+['数据源','源表','数据集','看板'][i]+'</small>'+nodes.join('')+'</div>').join('')+'</div></div><div class="pad">'+'<h3>'+(focus<0?'变更会影响以下看板':'看板使用以下数据集')+'</h3></div>'+(focus<0?table('下游看板|',targets.map(b=>[bs[b],B('打开看板','portal(s,'+b+')','arrow-up-right')])):table('数据源|源表|数据集|',rows.map((r,i)=>[...r.slice(0,3),B('查看 YAML','openSet(s,'+ids[i]+')')])))+'</section>'
 }
