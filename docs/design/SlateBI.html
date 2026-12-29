@@ -391,23 +391,16 @@ dialog.dbDialog{width:min(600px,94vw);padding:22px;color:#14223a;max-height:90dv
 .assetList td:last-child button{margin-left:auto}
 .assetList .mini{max-width:70px}
 .workspace .assetBar{border-bottom:1px solid var(--line);padding-bottom:15px;gap:8px}
-.assetBar button:first-child{padding-left:0;color:#475f7d}
+.assetBar .traceBack{padding:6px 9px;color:#475f7d;border:1px solid #dfe6f0;gap:5px;margin-right:5px}
+.assetBar .traceBack svg{width:16px}
+.traceCopy{padding:6px;color:#587190}
+@media(max-width:520px){.workspace .assetBar .traceBack{padding:5px}.assetBar>svg{display:none}.workspace .assetBar .outline{padding:6px}}
 .assetBar h1{font-size:19px;letter-spacing:0;overflow-wrap:anywhere}
 .assetKind{display:inline-flex;align-items:center;gap:5px;background:#edf4ff;color:#245fc0;border-radius:5px;font-size:12px;font-weight:500;line-height:22px;padding:0 7px;white-space:nowrap}
 .assetKind svg{width:15px;height:15px}
 .assetBar>svg{color:#7f91aa;width:15px}
 .workGrid{display:grid;grid-template-columns:minmax(0,1fr) 228px;gap:24px;margin-top:19px}
 .workGrid>div{min-width:0}
-.related{border-left:1px solid var(--line);padding:0 0 0 18px}
-.related h3{margin:3px 0 11px;font-size:13px}
-.related h3:not(:first-child){border-top:1px solid var(--line);margin-top:17px;padding-top:18px}
-.related button{text-align:left;justify-content:start;padding:8px 4px;width:100%;white-space:normal;overflow-wrap:anywhere;gap:9px}
-.related button>svg:last-child{margin-left:auto;color:#92a3b9}
-.related img{width:18px;height:18px;object-fit:contain}
-.related small{font-size:11px}
-.related button .mini{width:49px}
-.related .stamp{color:#2373dd}
-.related .warnTiny{color:#a66507}
 .editor .tabs{margin-top:0;gap:18px}
 .editor .tabs button{font-size:13px}
 .editor .code{background:#f7f9fc;border:0;padding:13px 0;line-height:1.8}
@@ -428,8 +421,8 @@ dialog.dbDialog{width:min(600px,94vw);padding:22px;color:#14223a;max-height:90dv
 .topicEmpty{padding:12vh 0;text-align:center}
 .topicEmpty .primary{margin:18px auto}
 .topicEmpty h1{margin:12px 0}
-@media(max-width:1170px){.library{grid-template-columns:182px minmax(0,1fr)}.workspace{padding-inline:18px}.mapHead,.portMap{grid-template-columns:39% 19% 42%}.workspace .node.bd{gap:8px;padding-left:11px}.node strong{font-size:13px}.workGrid{grid-template-columns:minmax(0,1fr) 184px;gap:15px}.related{padding-left:12px}.editor .tabs{gap:10px}.workspace button .mini{width:68px}.related button .mini{width:34px}}
-@media(max-width:1040px){.workGrid{display:block}.related{margin-top:22px;border:0;padding:0}.library{display:block}.directory{display:none}.subjectOpen .directory{display:flex;position:fixed;inset:54px auto 0 var(--rail);width:min(290px,100vw);background:white;z-index:3;box-shadow:8px 9px 34px #253c6226}.topicMobile{display:flex}.workspace{padding-top:12px}.topicMobile button{padding-left:0;color:var(--ink)}}
+@media(max-width:1170px){.library{grid-template-columns:182px minmax(0,1fr)}.workspace{padding-inline:18px}.mapHead,.portMap{grid-template-columns:39% 19% 42%}.workspace .node.bd{gap:8px;padding-left:11px}.node strong{font-size:13px}.workGrid{grid-template-columns:minmax(0,1fr) 184px;gap:15px}.editor .tabs{gap:10px}.workspace button .mini{width:68px}}
+@media(max-width:1040px){.workGrid{display:block}.library{display:block}.directory{display:none}.subjectOpen .directory{display:flex;position:fixed;inset:54px auto 0 var(--rail);width:min(290px,100vw);background:white;z-index:3;box-shadow:8px 9px 34px #253c6226}.topicMobile{display:flex}.workspace{padding-top:12px}.topicMobile button{padding-left:0;color:var(--ink)}}
 @media(max-width:700px){.mapHead,.portMap{display:block}.mapHead,.track,.port{display:none}.mapNodes:before{content:attr(aria-label);font-weight:600;font-size:15px;margin-top:20px}.mapCaption{display:none}.workspace .node.ds{padding:7px 3px}.workspace .node.bd{padding:6px 0;min-height:70px}.node .mini{width:88px!important}.assetNav{gap:15px;margin-top:12px}.assetNav button{font-size:12px;gap:3px}.topicTitle h1{font-size:20px}.workspace{padding:12px 14px 20px}.bindings .alertLink{margin:0}.topicTitle{gap:5px}.topicTitle button,.assetBar button{font-size:12px;padding:7px 8px}.topicTitle button svg{width:14px}.workspace .assetBar h1{font-size:17px}.assetBar .push{margin-left:0}.editor .tabs{gap:8px}.editor .tabs button{font-size:12px}.assetBar{flex-wrap:wrap}.assetPath{margin-top:5px}.boardPaper{padding:11px}.boardPaper .kpis b{font-size:16px}.boardPaper .kpis div{padding-inline:5px}.workspace .assetNav svg{display:none}.studio header{gap:1px}}
 @media(prefers-reduced-motion:no-preference){.routes path,.node{transition:opacity .13s,background-color .13s}}
 .assetChoices button{width:100%;justify-content:start;text-align:left;gap:14px;padding:16px 10px;white-space:normal}
@@ -450,7 +443,7 @@ dialog.dbDialog{width:min(600px,94vw);padding:22px;color:#14223a;max-height:90dv
 .topicEmpty p{color:#62748e;line-height:1.8;text-wrap:balance}
 .topicEmpty .flex{margin:22px auto;justify-content:center}
 .topicEmpty .primary{margin:0}
-.studio .node .mini,.studio .related .mini,.studio .assetList .mini{flex-shrink:0;pointer-events:none;height:auto}
+.studio .node .mini,.studio .assetList .mini{flex-shrink:0;pointer-events:none;height:auto}
 .topicEmpty p+p{margin-top:4px}
 .topicEmpty p strong{color:#314c72;font-weight:500}
 .topicEmpty small{margin-top:14px}
@@ -573,8 +566,6 @@ html:has(.studio){scroll-padding-top:140px}
   .library.subjectOpen .directory{z-index:4}
   html:has(.studio){scroll-padding-top:168px}
 }
-.unlistedTable{display:flex;align-items:center;gap:9px;padding:8px 4px;overflow-wrap:anywhere}
-.unlistedTable small{display:block}
 /* Suppress vertical rubber-banding while preserving horizontal browser gestures. */
 html,body,.studio .independentScroll,.exploring .catalog{
   overscroll-behavior-y:none;
@@ -603,10 +594,6 @@ html,body,.studio .independentScroll,.exploring .catalog{
 .boardDivider{display:grid;place-items:center;flex:0 0 9px;background:#edf1f7;cursor:col-resize;touch-action:none;border-inline:1px solid #dfe6f0}
 .boardDivider:before{content:'';width:3px;height:38px;background:#adbdd1;border-radius:3px}
 .boardDivider:is(:hover,:focus-visible,:active):before{background:var(--ink)}
-.boardInfo.related{margin:0;padding:18px 16px;width:min(310px,95%);position:absolute;inset:0 0 0 auto;z-index:2;overflow:auto;background:white;box-shadow:-8px 0 24px #223f6114;overscroll-behavior:contain}
-.boardInfo.related button.closeInfo{width:auto;padding:3px}
-.boardInfo.related button.closeInfo svg{margin:0}
-.boardInfo[hidden]{display:none}
 .boardGrid.expanded{position:fixed;inset:0;z-index:5;height:100dvh}
 body:has(.boardGrid.expanded){overflow:hidden}
 body:has(.boardGrid.expanded) #toast{z-index:7}
@@ -614,9 +601,8 @@ body:has(.boardGrid.expanded) #toast{z-index:7}
 .boardBar .boardMobile{display:none}
 .boardTitle small{white-space:nowrap}
 .boardStage .yamlCanvas textarea:focus-visible{outline:1px solid #98baff;outline-offset:-1px}
-.boardInfo.related small{overflow-wrap:anywhere}
 @media(max-width:1040px){.boardBar .boardMobile{display:flex}}
-@container boardSpace (max-width:990px){.boardTitle small,.boardBar .fullBtn span,.boardBar .openPortal span{display:none}.boardBar{padding-inline:10px;gap:4px}}
+@container boardSpace (max-width:990px){.traceEntry span,.boardTitle small,.boardBar .fullBtn span,.boardBar .openPortal span{display:none}.boardBar{padding-inline:10px;gap:4px}}
 .boardBarWrap{container:boardSpace / inline-size}
 @container boardSpace (max-width:700px){
  .boardBar{flex-wrap:wrap;padding:6px 8px}
@@ -655,7 +641,6 @@ dialog:has(.boardSettings,.permissionSettings){width:min(540px,95vw);padding:22p
 .permissionSettings .roleCount{font-weight:400;margin-left:auto}
 .assetList .editVisibility{padding:5px 6px;white-space:normal;justify-content:flex-start}
 .editVisibility>svg{width:14px;color:#7589a5}
-.boardInfo.related .permissionLink{width:auto;margin-left:auto;color:var(--ink);font-weight:400}
 .accessModes{display:grid;grid-template-columns:repeat(3,1fr);padding:3px;gap:3px;background:#f1f4f9;border-radius:8px;margin-top:9px}
 .accessModes label{position:relative;cursor:pointer;text-align:center;padding:7px 0;margin:0;color:#536781;border-radius:6px}
 .accessModes input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;height:100%}
@@ -672,7 +657,7 @@ dialog:has(.boardSettings,.permissionSettings){width:min(540px,95vw);padding:22p
 .roleSummary{display:flex;gap:5px;flex-wrap:wrap;max-width:300px;white-space:normal}
 .roleSummary span{background:#f0f5fc;color:#395b87;padding:3px 8px;border-radius:5px;font-size:12px}
 @media(max-width:500px){dialog:has(.boardSettings,.permissionSettings){padding:16px}:is(.boardSettings,.permissionSettings) .topicFoot{bottom:-16px}.accessModes label{font-size:12px}.roleChoices{gap:4px}}
-.datasetGrid .infoBtn[hidden],.datasetGrid .boardStage:not(.splitView)>:is(.boardDivider,.testPane){display:none}
+.datasetGrid .boardStage:not(.splitView)>:is(.boardDivider,.testPane){display:none}
 .datasetGrid .editor{min-height:0}
 .datasetGrid .yamlBox{display:flex;flex-direction:column;height:100%;border:0;border-radius:0;box-shadow:none}
 .datasetGrid .yamlCanvas{flex:1;min-height:0;height:auto}
@@ -694,9 +679,6 @@ dialog:has(.boardSettings,.permissionSettings){width:min(540px,95vw);padding:22p
 .trialIdle{flex:1;display:flex;flex-direction:column;font-size:14px;min-height:150px}
 .trialIdle div{margin:auto;text-align:center;padding:20px 0 12%;font-size:13px;color:#71839b}
 .trialIdle svg{display:block;margin:0 auto 12px;width:74px;height:52px}
-.datasetGrid .infoHeading{padding-bottom:12px;margin-bottom:15px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
-.datasetGrid .boardInfo .closeInfo{padding:4px;width:auto}
-.datasetGrid .datasetLinks h3:first-child{padding:0;border:0;margin-top:0}
 .datasetGrid .boardBar .modeText{color:#72839d}
 .datasetGrid:has(.editing) .modeText{color:var(--ink)}
 @media(max-width:850px){
@@ -906,7 +888,7 @@ function syncScrollBoundary(el){
 const scrollRegions=new ResizeObserver(entries=>entries.forEach(({target})=>syncScrollBoundary(target)))
 function watchScrollRegions(){
   scrollRegions.disconnect()
-  document.querySelectorAll('.studio :is(.subjects,.datasetLinks,.yamlError,.yamlCanvas pre,.yamlCanvas textarea,#trial .scroll)').forEach(el=>scrollRegions.observe(el))
+  document.querySelectorAll('.studio :is(.subjects,.yamlError,.yamlCanvas pre,.yamlCanvas textarea,#trial .scroll)').forEach(el=>scrollRegions.observe(el))
 }
 function render(){
 scrollRegions.disconnect()
@@ -1245,7 +1227,7 @@ function dbBody(){
       return ['<span class="dtype '+kind+'">'+({num:'#',str:'Aa',date:'◷'}[kind])+'</span>'+field,'<span class="muted">'+t+'</span>',nullable,desc]
     }),
     sets.map(({i,j,n})=>[B(n,'openSet('+i+','+j+')','dataset'),sub[i],boardIds(i,j).length,B('血缘','lineage('+i+','+j+')','workflow')]),
-    down.map(({i,b})=>[B(boardName(i,b),'portal('+i+','+b+')','board'),sub[i],B('查看依赖','lineage('+i+',0,'+b+')','workflow')]),
+    down.map(({i,b})=>[B(boardName(i,b),'portal('+i+','+b+')','board'),sub[i],B('血缘','lineage('+i+',0,'+b+')','workflow')]),
   ][dbTab]
   const text=['字段名|数据类型|可空|注释','数据集|所属主题|引用看板|操作','看板|所属主题|操作'][dbTab]
   const result=rows.length?table(text,rows):'<div class="empty">'+['暂无字段','还没有数据集使用这张表','还没有看板使用这张表'][dbTab]+'</div>'
@@ -1445,13 +1427,53 @@ function openBoard(i,b,mode=0,edit=false){
   moveTo(i,'board')
   if(edit&&boardEdit===null){boardEdit=boardSource();render()}
 }
-function lineage(i,j,b=-1){k=j;focus=b;moveTo(i,'lineage')}
+let traceOrigin=null
+function lineage(i,j,b=-1){
+  if(page!==5||surface!=='lineage'||!traceOrigin){
+    const input=$('.boardStage textarea')||$('.boardStage pre')
+    traceOrigin={page,s,k,focus,surface,browseMode,originY,y:scrollY,
+      result:$('#trial')?.innerHTML,trialTop:$('#trial .scroll')?.scrollTop,
+      paneTop:$('.testPane')?.scrollTop,treeTop:$('.catalog')?.scrollTop,
+      cursor:input&&[input.selectionStart,input.selectionEnd,input.scrollTop,input.scrollLeft]}
+    if(page===5&&surface==='dataset'){
+      try{
+        const info=previewSources(currentYaml())
+        if(info.db>=0)traceOrigin.source=info
+      }catch{traceOrigin.source=null}
+    }
+    if(boardExpanded)setBoardFull(false)
+  }
+  k=j;focus=b;moveTo(i,'lineage')
+}
+function leaveLineage(){
+  if(!traceOrigin)return returnTopic()
+  const from=traceOrigin
+  traceOrigin=null
+  page=from.page;s=from.s;k=from.k;focus=from.focus
+  surface=from.surface;browseMode=from.browseMode;originY=from.originY
+  render()
+  if($('#trial')&&from.result){
+    $('#trial').innerHTML=from.result
+    if($('#trial .scroll'))$('#trial .scroll').scrollTop=from.trialTop||0
+    $('.testPane').scrollTop=from.paneTop||0
+    watchScrollRegions()
+  }
+  if($('.catalog'))$('.catalog').scrollTop=from.treeTop||0
+  const input=$('.boardStage textarea')||$('.boardStage pre')
+  if(input&&from.cursor){
+    const [start,end,top,left]=from.cursor
+    if(input.matches('textarea'))input.setSelectionRange(start,end)
+    input.scrollTo(left,top)
+    if(input.matches('textarea'))alignYaml(input)
+  }
+  scrollTo(0,from.y)
+}
 function returnTopic(){surface='overview';render();scrollTo(0,originY)}
 function assetKind(icon,label){
   return '<span class="assetKind">'+I(icon)+label+'</span>'
 }
-function assetBar(t,ico,actions){
-  const title=I(ico)+'<h1>'+t+'</h1>'
+function assetBar(t,actions){
+  const title=B('返回','leaveLineage()','arrow-left','traceBack')+'<h1>'+t+'</h1>'
   return workspaceNav('<div class="flex assetBar">'+title+'<div class="push"></div>'+actions+'</div>')
 }
 function previewSources(text){
@@ -1466,32 +1488,6 @@ function previewSources(text){
   }
   return {source,db,names:[...names]}
 }
-function relatedMarkup(){
-  const tags=boardIds(s,k)
-  let html=''
-  try{
-    const {source,db,names}=previewSources(currentYaml())
-    if(names.length)html='<h3>来源表　'+names.length+'</h3>'+names.map(name=>{
-      const index=tables[db]?.indexOf(name.split('.').pop())??-1
-      const label=(db<0?I('database'):dbImage(type[db]))+'<span>'+encoded(name)+'<small>'+encoded(source)+'</small></span>'
-      return index<0?'<div class="unlistedTable">'+label+'</div>':B(label+I('chevron-right'),'setBoardFull(false);visitSource('+db+','+index+')')
-    }).join('')
-  }catch{html='<small>修正 YAML 后更新来源表</small>'}
-  if(tags.length)html+='<h3>引用看板　'+tags.length+'</h3>'+tags.map(b=>B(miniature(b)+'<span>'+boardName(s,b)+'</span>'+I('chevron-right'),'setBoardFull(false);openBoard(s,'+b+')')).join('')
-  return html
-}
-function visitSource(db,index){
-  scopeIndex=0;dbTab=0;d=db;resetCatalog(db,0);k=index;page=4;render();scrollTo(0,0)
-}
-function refreshRelated(){
-  const panel=$('.datasetLinks'),html=relatedMarkup()
-  $('.infoBtn').hidden=!html
-  if(!html&&!$('.boardInfo').hidden)toggleBoardInfo()
-  if(panel.dataset.last!==html){
-    panel.innerHTML=html
-    panel.dataset.last=html
-  }
-}
 let datasetFraction=57,datasetSplit=true
 function showDataLayout(split){
   datasetSplit=split
@@ -1502,6 +1498,9 @@ function showDataLayout(split){
     el.setAttribute('aria-pressed',String(active))
   })
 }
+function lineageButton(action){
+  return '<button class="boardIcon traceEntry" title="数据血缘" aria-label="数据血缘" onclick="'+action+'">'+I('workflow')+'<span>血缘</span></button>'
+}
 function dataTools(){
   const state=yamlState(),editing=state.draft!==null
   const title=state.creating?'新建数据集':datasetNames(s)[k]
@@ -1509,15 +1508,13 @@ function dataTools(){
   return icon('chevrons-up-down','切换主题',"document.querySelector('.library').classList.add('subjectOpen')",'boardMobile',boardExpanded?'style="display:none"':'')+
     '<div class="boardTitle flex"><h1>'+title+'</h1>'+(state.creating?'':assetKind('dataset','数据集'))+'<small class="modeText">'+(editing?(state.draft===state.saved?'编辑中':'未保存'):'只读')+'</small></div>'+
     modes+
-    icon('layers','来源表与引用看板','toggleBoardInfo()','infoBtn','aria-expanded="false"'+(relatedMarkup()?'':' hidden'))+
-    (state.creating?'':icon('workflow','查看血缘','setBoardFull(false);lineage(s,k)'))+
+    (state.creating?'':lineageButton('lineage(s,k)'))+
     (editing?B('取消',"yamlMode('cancel')")+B('保存',"yamlMode('save')",'','primary'):B('编辑',"yamlMode('edit')",'pencil','primary'))+
     fullButton()
 }
 function dataDesk(){
   return '<div class="boardGrid datasetGrid '+(boardExpanded?'expanded':'')+'"><div class="boardBarWrap"><div class="boardBar">'+dataTools()+'</div></div>'+
-    '<div class="boardStage '+(datasetSplit?'splitView':'')+'" style="--codeWidth:'+datasetFraction+'%">'+editor()+'</div>'+
-    '<div class="related boardInfo" hidden><div class="flex infoHeading">关联资产'+icon('x','关闭','toggleBoardInfo()','push closeInfo')+'</div><div class="datasetLinks">'+relatedMarkup()+'</div></div></div>'
+    '<div class="boardStage '+(datasetSplit?'splitView':'')+'" style="--codeWidth:'+datasetFraction+'%">'+editor()+'</div></div>'
 }
 
 const accessLabels=['所有登录用户','指定角色','仅开发人员']
@@ -1569,8 +1566,7 @@ function boardPermissions(b=boardIndex){
     selected:access===1?boardRoles(i,b):[],roles:viewerRoles,
     onSave:settings=>{
       boardDrafts.set(key,{...boardDrafts.get(key),...settings})
-      if($('.boardVisibility'))$('.boardVisibility').innerHTML=visibilitySummary(i,b)
-      else render()
+      if(surface==='overview')render()
     }
   })
 }
@@ -1725,14 +1721,8 @@ document.addEventListener('fullscreenchange',()=>{
 })
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||!$('.boardGrid')||$('dialog[open]'))return
-  if(!$('.boardInfo').hidden)toggleBoardInfo()
-  else if(boardExpanded)setBoardFull(false)
+  if(boardExpanded)setBoardFull(false)
 })
-function toggleBoardInfo(){
-  const info=$('.boardInfo')
-  info.hidden=!info.hidden
-  $('.infoBtn').setAttribute('aria-expanded',String(!info.hidden))
-}
 function resizeBoard(bar,value){
   const fraction=Math.max(24,Math.min(76,value))
   if(bar.closest('.datasetGrid'))datasetFraction=fraction
@@ -1756,32 +1746,28 @@ const icon=(name,label,call,cls='',extra='')=>'<button class="boardIcon '+cls+'"
 function fullButton(){return icon(boardExpanded?'reduceBoard':'expandBoard',boardExpanded?'退出全屏':'全屏','toggleBoardFull()','fullBtn').replace('</button>','<span>'+(boardExpanded?'退出全屏':'全屏')+'</span></button>')}
 function splitDivider(value){return '<div class="boardDivider" role="separator" aria-label="调整分屏比例" aria-valuemin="24" aria-valuemax="76" aria-valuenow="'+Math.round(value)+'" tabindex="0" onpointerdown="dragBoard(event)" onkeydown="keyBoardSize(event)" ondblclick="resizeBoard(this,'+value+')"></div>'}
 function boardDesk(){
-  const b=boardIndex,ids=used(s,b),editing=boardEdit!==null,text=boardEdit??boardSource()
+  const b=boardIndex,editing=boardEdit!==null,text=boardEdit??boardSource()
 
   const modes='<div class="flex switch">'+['预览','源码','分屏'].map((label,m)=>B(label,'switchBoardView('+m+')',['play','html-code','splitBoard'][m],boardView===m?'on':'')).join('')+'</div>'
   const actions=editing?B('取消','boardEdit=null;switchBoardView(0)')+B('保存','saveBoardDraft()','','primary'):
     icon('settings-2','看板设置','boardForm()')+icon('visibility','权限设置','boardPermissions()')+'<button class="openPortal" title="打开看板" aria-label="打开看板" onclick="setBoardFull(false);portal(s,boardIndex)">'+I('arrow-up-right')+'<span>打开看板</span></button>'+B('编辑','boardEdit=boardSource();switchBoardView(boardView||2)','pencil','primary')
   const tools=icon('chevrons-up-down','切换主题',"document.querySelector('.library').classList.add('subjectOpen')",'boardMobile',boardExpanded?'style="display:none"':'')+
     '<div class="boardTitle flex"><h1>'+boardName(s,b)+'</h1>'+assetKind('board','看板')+'<small>'+(editing?'草稿':boardView===1?'只读':'示例数据')+'</small></div>'+
-    modes+(boardView?icon('copy','复制源码','copyBoard()'):'')+icon('dataset','数据集与看板信息','toggleBoardInfo()','infoBtn','aria-expanded="false"')+actions+
+    modes+(boardView?icon('copy','复制源码','copyBoard()'):'')+lineageButton('lineage(s,0,boardIndex)')+actions+
     fullButton()
   const code='<div class="editor"><div class="yamlCanvas"><pre class="code" '+(editing?'aria-hidden="true"':'tabindex="0"')+'>'+paintHtml(text)+'</pre>'+
     (editing?'<textarea aria-label="HTML 源码" spellcheck="false" wrap="off" oninput="typeBoard(this)" onscroll="alignYaml(this)" onkeydown="boardKeys(event)">'+encoded(text)+'</textarea>':'')+'</div></div>'
 
   return '<div class="boardGrid '+(boardExpanded?'expanded':'')+'"><div class="boardBarWrap"><div class="boardBar">'+tools+'</div></div>'+
-    '<div class="boardStage '+(boardView===2?'splitView':'')+'" style="--codeWidth:'+boardFraction+'%">'+(boardView?code:'')+(boardView===2?splitDivider(38):'')+(boardView===1?'':boardFrame(text))+'</div>'+
-    '<div class="related boardInfo" hidden><h3 class="flex">使用的数据集　'+ids.length+icon('x','关闭','toggleBoardInfo()','push closeInfo')+'</h3>'+
-    ids.map(j=>B(stamp()+'<span>'+datasetNames(s)[j]+'<small>'+(editing?encoded(datasetId(s,j)):src[database(s,j)])+'</small></span>'+I(editing?'copy':'chevron-right'),editing?'copySetId('+j+')':'setBoardFull(false);openSet(s,'+j+')')).join('')+
-    (editing?'<small>点击复制数据集 ID</small>':B('查看血缘','setBoardFull(false);lineage(s,0,boardIndex)','workflow'))+
-    '<h3 class="flex">可见范围'+B('权限设置','boardPermissions()','','permissionLink')+'</h3><div class="boardVisibility">'+visibilitySummary(s,b)+'</div>'+
-    (editing?'<h3>快捷键</h3><small>⌘ / Ctrl + Enter　预览<br>⌘ / Ctrl + S　保存</small>':'')+'</div></div>'
+    '<div class="boardStage '+(boardView===2?'splitView':'')+'" style="--codeWidth:'+boardFraction+'%">'+(boardView?code:'')+(boardView===2?splitDivider(38):'')+(boardView===1?'':boardFrame(text))+'</div></div>'
 }
 async function copySetId(j){
   try{await navigator.clipboard.writeText(datasetId(s,j));toast('已复制数据集 ID')}catch{toast('请手动复制数据集 ID')}
 }
 function traceDesk(){
   const isBoard=focus>=0,n=isBoard?focus:k
-  return assetBar('数据血缘','workflow',B(isBoard?'查看看板':'查看数据集',isBoard?'openBoard(s,'+n+')':'openSet(s,'+n+')',isBoard?'board':'dataset','outline'))+lineageView()
+  const same=traceOrigin?.page===5&&traceOrigin.s===s&&(isBoard?traceOrigin.surface==='board'&&n===boardIndex:traceOrigin.surface==='dataset'&&traceOrigin.k===n)
+  return assetBar('数据血缘',same?'':B(isBoard?'查看看板':'查看数据集',isBoard?'openBoard(s,'+n+')':'openSet(s,'+n+')',isBoard?'board':'dataset','outline'))+lineageView()
 }
 function definition(){
 const inputs=sourceTables(s,k)
@@ -1899,9 +1885,7 @@ function changeYaml(el){
   $('#trial').replaceChildren()
   if($('.yamlError').childElementCount)validateYaml()
   else $('.yamlError').replaceChildren()
-  refreshRelated()
   syncScrollBoundary(el)
-  syncScrollBoundary($('.datasetLinks'))
 }
 function yamlMode(action){
   const state=yamlState(),pos=$('.yamlCanvas .code').scrollTop
@@ -1930,8 +1914,6 @@ function yamlMode(action){
   const result=action==='cancel'?'':$('#trial').innerHTML
   $('.datasetGrid .boardBar').innerHTML=dataTools()
   $('.datasetGrid .boardStage').innerHTML=editor()
-  $('.infoBtn').setAttribute('aria-expanded',String(!$('.boardInfo').hidden))
-  refreshRelated()
   $('#trial').innerHTML=result
   watchScrollRegions()
   const el=$('.yamlCanvas textarea')||$('.yamlCanvas pre')
@@ -1960,14 +1942,19 @@ function runPreview(){
   if(offset>pane.clientHeight-140)pane.scrollTop=Math.max(0,offset-10)
 }
 
+function traceSource(j){
+  return traceOrigin?.source&&traceOrigin.s===s&&traceOrigin.k===j?traceOrigin.source:null
+}
+const traceDb=j=>traceSource(j)?.db??database(s,j)
+const traceTables=j=>traceSource(j)?.names??sourceTables(s,j)
 function lineageView(){
 let data=datasetNames(s),bs=Array.from({length:boards[s]},(_,b)=>boardName(s,b)),ids=focus<0?[k]:used(s,focus),targets=focus<0?boardIds(s,k):[focus]
-let groups=[...new Set(ids.map(j=>database(s,j)))],ts=[...new Set(ids.flatMap(j=>sourceTables(s,j)))]
-let rows=ids.map(j=>[B(src[database(s,j)],'go(4,'+database(s,j)+')','database'),sourceTables(s,j).map((n,pos)=>B(n,'openTable('+j+','+pos+')','table-2')).join(''),B(data[j],'openSet(s,'+j+')',''),''])
+let groups=[...new Set(ids.map(j=>traceDb(j)))],ts=[...new Set(ids.flatMap(j=>traceTables(j)))]
+let rows=ids.map(j=>[B(src[traceDb(j)],'go(4,'+traceDb(j)+')','database'),traceTables(j).map((n,pos)=>B(n,'openTable('+j+','+pos+')','table-2')).join(''),B(data[j],'openSet(s,'+j+')','')+icon('copy','复制数据集 ID','copySetId('+j+')','traceCopy'),''])
 return '<section><div class="flex pad"><h2>依赖路径</h2><select aria-label="血缘焦点" style="width:auto" onchange="this.value<nums[s]?lineage(s,+this.value):lineage(s,0,this.value-nums[s])"><optgroup label="数据集">'+options(data,focus<0?k:-1)+'</optgroup><optgroup label="看板">'+bs.map((t,b)=>'<option value="'+(nums[s]+b)+'" '+(focus==b?'selected':'')+'>'+t+'</option>').join('')+'</optgroup></select><small class="push">'+ts.length+' 张源表　/　'+ids.length+' 个数据集　/　'+targets.length+' 张看板</small></div><div class="scroll"><div class="lanes">'+[
-groups.map(j=>B(src[j],'go(4,'+j+')','database')),ts.map(t=>{const j=ids.find(j=>sourceTables(s,j).includes(t));return B(t,'openTable('+j+','+sourceTables(s,j).indexOf(t)+')','table-2')}),ids.map(j=>B(data[j],'lineage(s,'+j+')','dataset',focus<0?'focus':'')),targets.map(b=>B(bs[b],'lineage(s,0,'+b+')','board',focus==b?'focus':''))].map((nodes,i)=>'<div><small>'+['数据源','源表','数据集','看板'][i]+'</small>'+nodes.join('')+'</div>').join('')+'</div></div><div class="pad">'+'<h3>'+(focus<0?'变更会影响以下看板':'看板使用以下数据集')+'</h3></div>'+(focus<0?table('下游看板|',targets.map(b=>[bs[b],B('打开看板','portal(s,'+b+')','arrow-up-right')])):table('数据源|源表|数据集|',rows.map((r,i)=>[...r.slice(0,3),B('查看 YAML','openSet(s,'+ids[i]+')')])))+'</section>'
+groups.map(j=>B(src[j],'go(4,'+j+')','database')),ts.map(t=>{const j=ids.find(j=>traceTables(j).includes(t));return B(t,'openTable('+j+','+traceTables(j).indexOf(t)+')','table-2')}),ids.map(j=>B(data[j],'lineage(s,'+j+')','dataset',focus<0?'focus':'')),targets.map(b=>B(bs[b],'lineage(s,0,'+b+')','board',focus==b?'focus':''))].map((nodes,i)=>'<div><small>'+['数据源','源表','数据集','看板'][i]+'</small>'+nodes.join('')+'</div>').join('')+'</div></div><div class="pad">'+'<h3>'+(focus<0?'变更会影响以下看板':'看板使用以下数据集')+'</h3></div>'+(focus<0?table('下游看板|',targets.map(b=>[bs[b],B('打开看板','portal(s,'+b+')','arrow-up-right')])):table('数据源|源表|数据集|',rows.map((r,i)=>[...r.slice(0,3),B('查看 YAML','openSet(s,'+ids[i]+')')])))+'</section>'
 }
-function openTable(j,pos=0){scopeIndex=0;dbTab=0;d=database(s,j);resetCatalog(d,0);k=tables[d].indexOf(sourceTables(s,j)[pos]);page=4;render()}
+function openTable(j,pos=0){scopeIndex=0;dbTab=0;d=traceDb(j);resetCatalog(d,0);k=tables[d].indexOf(traceTables(j)[pos].split('.').pop());page=4;render();scrollTo(0,0)}
 function portal(i=portalS,b=portalB){if(!boards[i])return modal('暂无看板','发布第一张看板后，就可以在门户中查看。');document.body.classList.remove('home','exploring','studio');$('dialog').close();reading=true;portalS=i;portalB=b;document.body.classList.add('viewer');showBoard();scrollTo(0,0)}
 function back(){reading=false;document.body.classList.remove('viewer','present');render()}
 function boardContents(i,b){
@@ -1992,7 +1979,7 @@ function connect(){
 let box=$('.lanes')
 if(!box)return
 let ids=focus<0?[k]:used(s,focus),targets=focus<0?boardIds(s,k):[focus]
-let groups=[...new Set(ids.map(j=>database(s,j)))],ts=[...new Set(ids.flatMap(j=>sourceTables(s,j)))]
+let groups=[...new Set(ids.map(j=>traceDb(j)))],ts=[...new Set(ids.flatMap(j=>traceTables(j)))]
 let paths=new Set(),r=box.getBoundingClientRect()
 function link(c,a,b){
 let x=box.children[c].querySelectorAll('button')[a].getBoundingClientRect(),y=box.children[c+1].querySelectorAll('button')[b].getBoundingClientRect()
@@ -2000,7 +1987,7 @@ let X=x.right-r.left,Y=x.top+x.height/2-r.top,U=y.left-r.left,V=y.top+y.height/2
 paths.add('<path d="M'+X+' '+Y+' C'+(X+22)+' '+Y+' '+(U-22)+' '+V+' '+U+' '+V+'" fill="none" stroke-width="1.7" stroke="#80a9df"/>')
 }
 ids.forEach((j,n)=>{
-sourceTables(s,j).forEach(name=>{const t=ts.indexOf(name);link(0,groups.indexOf(database(s,j)),t);link(1,t,n)})
+traceTables(j).forEach(name=>{const t=ts.indexOf(name);link(0,groups.indexOf(traceDb(j)),t);link(1,t,n)})
 targets.forEach((b,m)=>link(2,n,m))
 })
 box.querySelector('.edges')?.remove()
@@ -2041,7 +2028,9 @@ function saveCreated(state,cfg){
   return true
 }
 
-if(location.hash==='#dataset-split'){boardExpanded=true;openSet(0,0);yamlMode('edit');runPreview()}
+if(location.hash==='#dataset-lineage'){openSet(0,0);lineage(0,0)}
+else if(location.hash==='#board-lineage'){openBoard(0,0);lineage(0,0,0)}
+else if(location.hash==='#dataset-split'){boardExpanded=true;openSet(0,0);yamlMode('edit');runPreview()}
 else if(location.hash==='#board-access'){openBoard(0,1);boardPermissions()}
 else if(location.hash==='#board-settings'){openBoard(0,1);boardForm()}
 else if(location.hash==='#boards'){go(5,0);browseMode=2;render()}
