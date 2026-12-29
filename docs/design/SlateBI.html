@@ -580,14 +580,60 @@ html:has(.studio){scroll-padding-top:140px}
 html,body,.studio .independentScroll,.exploring .catalog{
   overscroll-behavior-y:none;
 }
-.boardFrame,.boardGrid .editor .yamlCanvas :is(pre,textarea){height:clamp(420px,calc(100vh - 228px),960px)}
-.boardFrame{display:block;width:100%;border:0;background:#f5f8fd}
-.boardGrid .yamlTools{padding:9px 12px;flex-wrap:wrap}
-.boardGrid .switch{margin:0}
-.boardGrid .switch button{gap:6px}
-.boardGrid .related small{overflow-wrap:anywhere}
-.boardGrid .editor .yamlCanvas pre div{min-width:max-content}
-@media(max-width:700px){.boardGrid .yamlTools{padding:6px;gap:3px}.boardGrid .yamlTools button{padding:4px 6px}}
+/* Board workspace */
+.library:has(.boardGrid)>.workspace{max-width:none;padding:0;min-width:0}
+.boardGrid{display:flex;flex-direction:column;position:relative;height:calc(100dvh - 54px);background:white;min-width:0}
+.boardBar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);flex:none;min-width:0}
+.boardBar button{padding:6px 10px;height:32px;gap:6px}
+.boardBar .boardTitle{min-width:0;flex:1;gap:7px;flex-wrap:nowrap}
+.boardTitle h1,.boardTitle button{font-size:16px;font-weight:600;letter-spacing:0;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.boardTitle>svg{color:#8495ae;width:15px}
+.boardBar .switch{flex-wrap:nowrap;margin:0;background:#f2f5fa;border:0;padding:3px;gap:2px}
+.boardBar .switch button{font-size:13px;height:28px;border-radius:6px;color:#556781}
+.boardBar .switch .on{background:white;color:var(--ink);box-shadow:0 1px 4px #192f561a}
+.boardBar .boardIcon{padding:7px;color:#465b78}
+.boardBar .boardIcon svg{width:17px;height:17px}
+.boardBar .fullBtn{border-left:1px solid var(--line);padding-left:12px;border-radius:0;gap:5px}
+.boardStage{flex:1;display:flex;min-height:0;min-width:0;background:#f6f8fd;overflow:hidden}
+.boardFrame{display:block;flex:1;width:100%;min-width:0;height:100%;border:none}
+.boardStage>.editor{min-width:0;flex:1;overflow:hidden}
+.boardStage.splitView>.editor{flex:0 0 var(--codeWidth,38%)}
+.boardStage .yamlCanvas,.boardStage .editor .yamlCanvas :is(pre,textarea){height:100%}
+.boardStage .editor .yamlCanvas :is(pre,textarea){overscroll-behavior:none;background-color:transparent;padding-block:16px}
+.boardStage .editor .yamlCanvas pre div{min-width:max-content}
+.boardStage .yamlCanvas{background:#fcfdff}
+.boardDivider{display:grid;place-items:center;flex:0 0 9px;background:#edf1f7;cursor:col-resize;touch-action:none;border-inline:1px solid #dfe6f0}
+.boardDivider:before{content:'';width:3px;height:38px;background:#adbdd1;border-radius:3px}
+.boardDivider:is(:hover,:focus-visible,:active):before{background:var(--ink)}
+.boardInfo.related{margin:0;padding:18px 16px;width:min(310px,95%);position:absolute;inset:0 0 0 auto;z-index:2;overflow:auto;background:white;box-shadow:-8px 0 24px #223f6114;overscroll-behavior:contain}
+.boardInfo.related button.closeInfo{width:auto;padding:3px}
+.boardInfo.related button.closeInfo svg{margin:0}
+.boardInfo[hidden]{display:none}
+.boardGrid.expanded{position:fixed;inset:0;z-index:5;height:100dvh}
+body:has(.boardGrid.expanded){overflow:hidden}
+body:has(.boardGrid.expanded) #toast{z-index:7}
+.boardGrid.expanded .boardTitle button,.boardGrid.expanded .boardTitle>svg{display:none}
+.boardGrid.expanded .boardBar{padding-block:6px}
+.boardBar .boardMobile{display:none}
+.boardTitle small{white-space:nowrap}
+.boardStage .yamlCanvas textarea:focus-visible{outline:1px solid #98baff;outline-offset:-1px}
+.boardInfo.related small{overflow-wrap:anywhere}
+@media(max-width:1040px){.boardBar .boardMobile{display:flex}}
+@container boardSpace (max-width:990px){.boardTitle button,.boardTitle>svg,.boardTitle small,.boardBar .fullBtn span,.boardBar .openPortal span{display:none}.boardBar{padding-inline:10px;gap:4px}}
+.boardBarWrap{container:boardSpace / inline-size}
+@container boardSpace (max-width:700px){
+ .boardBar{flex-wrap:wrap;padding:6px 8px}
+ .boardBar .switch{order:5;width:100%}
+ .boardBar .switch button{flex:1}
+ .boardBar button{padding-inline:6px}
+ .boardBar .boardTitle h1{font-size:14px}
+ .boardBar .fullBtn{border:none;padding:6px}
+}
+@media(max-width:850px){
+ .boardStage.splitView{flex-direction:column}
+ .boardDivider{cursor:row-resize;border:0;border-block:1px solid #dfe6f0}
+ .boardDivider:before{width:38px;height:3px}
+}
 </style>
 <aside></aside><header></header><main></main><dialog></dialog><div id="toast" role="status"></div>
 <script>
@@ -742,7 +788,7 @@ function go(p,x=0,y=0){
   if(p===5)s=x
   $('aside').className='';$('dialog').close();render();scrollTo(0,0)
 }
-const paneHidden={topics:false,sources:false}
+const paneHidden={board:true,topics:false,sources:false}
 function paneHeader(key){
   const topic=key==='topics',action=topic?'新建主题':'添加数据源'
   return `<h2 class="flex paneHead">${topic?'分析主题':'数据源'}<small>${topic?sub.length:src.length}</small>
@@ -752,6 +798,7 @@ function paneHeader(key){
 function mountPaneToggle(key){
   const pane=$('#'+key+'Pane')
   if(!pane)return
+  if(key==='topics'&&surface==='board')key='board'
   const frame=pane.parentElement,button=document.createElement('button')
   button.className='paneToggle'
   button.innerHTML=I('chevron-right')
@@ -760,7 +807,7 @@ function mountPaneToggle(key){
   function sync(){
     const hidden=paneHidden[key]
     frame.classList.toggle('paneHidden',hidden)
-    button.title=(hidden?'展开':'收起')+(key==='topics'?'分析主题':'数据源')+'目录'
+    button.title=(hidden?'展开':'收起')+(key==='sources'?'数据源':'分析主题')+'目录'
     button.setAttribute('aria-label',button.title)
     button.setAttribute('aria-expanded',String(!hidden))
   }
@@ -811,7 +858,7 @@ $('main').innerHTML=(page?'<div class="flex"><h1>MCP 接入</h1></div>':'')+'<ar
 }
 document.addEventListener('click',event=>{
  const pane=$('.subjectOpen')
- if(pane&&!event.target.closest('.directory,.topicMobile'))pane.classList.remove('subjectOpen')
+ if(pane&&!event.target.closest('.directory,.topicMobile,.boardMobile'))pane.classList.remove('subjectOpen')
 })
 function illustration(){
   // A family of contour lines traces the two planes of the SlateBI mark.
@@ -1307,6 +1354,7 @@ function moveTo(i,target){
 function openSet(i,j,v=0){k=j;view=v;focus=-1;moveTo(i,'dataset')}
 function openBoard(i,b,mode=0,edit=false){
   boardIndex=b;boardView=mode;boardEdit=null;boardCursor=null
+  paneHidden.board=true
   if(edit&&s===i)boardEdit=boardSource()
   moveTo(i,'board')
   if(edit&&boardEdit===null){boardEdit=boardSource();render()}
@@ -1366,6 +1414,7 @@ function switchBoardView(mode){
   boardView=mode
   render()
   const next=$('.boardGrid textarea')
+  if(next&&!boardCursor)next.focus({preventScroll:true})
   if(next&&boardCursor){
     const [start,end,top,left]=boardCursor
     next.focus({preventScroll:true})
@@ -1436,15 +1485,25 @@ function boardSource(){
     small { color: #687991 }
     b { display: block; font-size: 23px; margin-top: 6px }
     .cols { display: grid; grid-template-columns: 1.8fr 1fr; gap: 14px }
-    .plot { width: 100%; font-size: 13px; fill: #8191a9 }
-    .rank { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center }
+    .plot { display:block; width:100%; max-height:clamp(220px,36vh,410px); font-size: 13px; fill: #8191a9 }
+    .rank { display: grid; height: calc(100% - 42px); grid-template-columns: auto 1fr auto; gap: 12px; align-items: center }
     .rank i { background: var(--accent); height: 7px; border-radius: 6px }
     table { width: 100%; border-collapse: collapse; text-align: left }
     th, td { padding: 12px 16px; border-bottom: 1px solid #edf1f8 }
     th { color: #687991; font-weight: 500 }
     .scroll { overflow: auto }
+    .kpis div:last-child { border: 0 }
+    @media(min-width: 761px) { th,td { padding-block:clamp(6px,1.15vh,13px) } }
     @media(max-width: 760px) { .cols { display: block } }
-    @media(max-width: 480px) { .kpis { grid-template-columns: 1fr; gap: 12px } }
+    @media(max-width: 480px) {
+      body { padding: 9px }
+      .pad { padding: 12px }
+      .kpis { padding: 12px 0 }
+      .kpis div { padding: 0 8px }
+      .kpis small { display:block; font-size: 11px; min-height: 33px }
+      b { font-size: 19px; margin: 0 }
+      th,td { font-size: 12px; padding: 9px 6px }
+    }
 `).replace('</body>',content+'\n</body>')
 }
 function boardFrame(text){
@@ -1457,6 +1516,9 @@ function typeBoard(input){
   boardEdit=input.value
   input.previousElementSibling.innerHTML=paintHtml(boardEdit)
   alignYaml(input)
+  const frame=$('.boardFrame')
+  clearTimeout(liveTimer)
+  if(frame)liveTimer=setTimeout(()=>{if(frame.isConnected)frame.srcdoc=input.value},350)
 }
 function boardKeys(e){
   if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();e.target.setRangeText('  ',e.target.selectionStart,e.target.selectionEnd,'end');typeBoard(e.target)}
@@ -1474,21 +1536,75 @@ function saveBoardDraft(){
   boardDrafts.set(key,{...boardDrafts.get(key),html:boardEdit})
   boardEdit=null;render();toast('已保存到当前设计预览')
 }
+let boardExpanded=false,boardFraction=38,liveTimer
+icons.splitBoard='<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M11 4v16"/>'
+icons.expandBoard='<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>'
+icons.reduceBoard='<path d="M9 4v5H4m11-5v5h5m-5 11v-5h5M9 20v-5H4"/>'
+function setBoardFull(on){
+  boardExpanded=on
+  const grid=$('.boardGrid')
+  if(grid){
+    grid.classList.toggle('expanded',on)
+    const btn=grid.querySelector('.fullBtn')
+    btn.title=on?'退出全屏':'全屏'
+    btn.setAttribute('aria-label',btn.title)
+    btn.innerHTML=I(on?'reduceBoard':'expandBoard')+'<span>'+btn.title+'</span>'
+    grid.querySelector('.boardMobile').style.display=on?'none':''
+  }
+  if(!on&&document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{})
+}
+function toggleBoardFull(){
+  setBoardFull(!boardExpanded)
+  if(boardExpanded)document.documentElement.requestFullscreen?.().catch(()=>{})
+}
+document.addEventListener('fullscreenchange',()=>{
+  if(!document.fullscreenElement&&boardExpanded)setBoardFull(false)
+})
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||!$('.boardGrid')||$('dialog[open]'))return
+  if(!$('.boardInfo').hidden)toggleBoardInfo()
+  else if(boardExpanded)setBoardFull(false)
+})
+function toggleBoardInfo(){
+  const info=$('.boardInfo')
+  info.hidden=!info.hidden
+  $('.infoBtn').setAttribute('aria-expanded',String(!info.hidden))
+}
+function resizeBoard(bar,value){
+  boardFraction=Math.max(24,Math.min(76,value))
+  bar.parentNode.style.setProperty('--codeWidth',boardFraction+'%')
+  bar.setAttribute('aria-valuenow',Math.round(boardFraction))
+}
+function dragBoard(e){
+  const bar=e.currentTarget,box=bar.parentNode.getBoundingClientRect(),vertical=matchMedia('(max-width:850px)').matches
+  bar.setPointerCapture(e.pointerId)
+  bar.nextElementSibling.style.pointerEvents="none"
+  bar.onpointermove=m=>resizeBoard(bar,100*(vertical?(m.clientY-box.top)/box.height:(m.clientX-box.left)/box.width))
+  bar.onlostpointercapture=()=>{bar.onpointermove=null;bar.nextElementSibling.style.pointerEvents=""}
+}
+function keyBoardSize(e){
+  if(!e.key.startsWith('Arrow'))return
+  e.preventDefault()
+  resizeBoard(e.currentTarget,boardFraction+(['ArrowLeft','ArrowUp'].includes(e.key)?-3:3))
+}
 function boardDesk(){
   const b=boardIndex,ids=used(s,b),editing=boardEdit!==null,text=boardEdit??boardSource()
-  const actions=editing?B('取消','boardEdit=null;render()','', 'outline')+B('保存','saveBoardDraft()','','primary'):
-    B('设置','boardForm()','settings-2','outline')+B('打开看板','portal(s,boardIndex)','arrow-up-right','primary')
-  const tools='<div class="flex switch">'+B('预览','switchBoardView(0)','play',boardView?'':'on')+B('源码','switchBoardView(1)','html-code',boardView?'on':'')+'</div>'+
-    '<span class="modeText">'+(boardView?'index.html · '+(editing?'编辑中':'只读'):(editing?'草稿预览':'示例数据'))+'</span><div class="push"></div>'+
-    (editing?(boardView?B('预览草稿','switchBoardView(0)','play','outline'):B('继续编辑','switchBoardView(1)','pencil','outline')):B('编辑源码','boardCursor=null;boardEdit=boardSource();switchBoardView(1)','pencil','outline'))+
-    (boardView?'<button class="copyIcon" title="复制源码" aria-label="复制源码" onclick="copyBoard()">'+I('copy')+'</button>':'')
-  const canvas=boardView?'<div class="yamlCanvas"><pre class="code" '+(editing?'aria-hidden="true"':'tabindex="0"')+'>'+paintHtml(text)+'</pre>'+
-    (editing?'<textarea aria-label="HTML 源码" spellcheck="false" wrap="off" oninput="typeBoard(this)" onscroll="alignYaml(this)" onkeydown="boardKeys(event)">'+encoded(text)+'</textarea>':'')+'</div>':boardFrame(text)
-  return assetBar(boardName(s,b),'board',actions)+
-    '<div class="workGrid boardGrid"><div class="editor"><div class="yamlBox '+(editing&&boardView?'editing':'')+'"><div class="flex yamlTools">'+tools+'</div>'+canvas+'</div></div>'+
-    '<div class="related"><h3>使用的数据集　'+ids.length+'</h3>'+
-    ids.map(j=>B(stamp()+'<span>'+datasetNames(s)[j]+'<small>'+(editing?encoded(datasetId(s,j)):src[database(s,j)])+'</small></span>'+I(editing?'copy':'chevron-right'),editing?'copySetId('+j+')':'openSet(s,'+j+')')).join('')+
-    (editing?'<small>点击复制数据集 ID</small>':B('查看血缘','lineage(s,0,boardIndex)','workflow'))+
+  const icon=(name,label,call,cls='',extra='')=>'<button class="boardIcon '+cls+'" title="'+label+'" aria-label="'+label+'" onclick="'+call+'" '+extra+'>'+I(name)+'</button>'
+  const modes='<div class="flex switch">'+['预览','源码','分屏'].map((label,m)=>B(label,'switchBoardView('+m+')',['play','html-code','splitBoard'][m],boardView===m?'on':'')).join('')+'</div>'
+  const actions=editing?B('取消','boardEdit=null;switchBoardView(0)')+B('保存','saveBoardDraft()','','primary'):
+    icon('settings-2','看板设置','boardForm()')+'<button class="openPortal" title="打开看板" aria-label="打开看板" onclick="setBoardFull(false);portal(s,boardIndex)">'+I('arrow-up-right')+'<span>打开看板</span></button>'+B('编辑','boardEdit=boardSource();switchBoardView(boardView||2)','pencil','primary')
+  const tools=icon('chevrons-up-down','切换主题',"document.querySelector('.library').classList.add('subjectOpen')",'boardMobile',boardExpanded?'style="display:none"':'')+
+    '<div class="boardTitle flex">'+B(sub[s],'setBoardFull(false);returnTopic()')+I('chevron-right')+'<h1>'+boardName(s,b)+'</h1><small>'+(editing?'草稿':boardView===1?'只读':'示例数据')+'</small></div>'+
+    modes+(boardView?icon('copy','复制源码','copyBoard()'):'')+icon('dataset','数据集与看板信息','toggleBoardInfo()','infoBtn','aria-expanded="false"')+actions+
+    icon(boardExpanded?'reduceBoard':'expandBoard',boardExpanded?'退出全屏':'全屏','toggleBoardFull()','fullBtn').replace('</button>','<span>'+(boardExpanded?'退出全屏':'全屏')+'</span></button>')
+  const code='<div class="editor"><div class="yamlCanvas"><pre class="code" '+(editing?'aria-hidden="true"':'tabindex="0"')+'>'+paintHtml(text)+'</pre>'+
+    (editing?'<textarea aria-label="HTML 源码" spellcheck="false" wrap="off" oninput="typeBoard(this)" onscroll="alignYaml(this)" onkeydown="boardKeys(event)">'+encoded(text)+'</textarea>':'')+'</div></div>'
+  const divider='<div class="boardDivider" role="separator" aria-label="调整分屏比例" aria-valuemin="24" aria-valuemax="76" aria-valuenow="'+Math.round(boardFraction)+'" tabindex="0" onpointerdown="dragBoard(event)" onkeydown="keyBoardSize(event)" ondblclick="resizeBoard(this,38)"></div>'
+  return '<div class="boardGrid '+(boardExpanded?'expanded':'')+'"><div class="boardBarWrap"><div class="boardBar">'+tools+'</div></div>'+
+    '<div class="boardStage '+(boardView===2?'splitView':'')+'" style="--codeWidth:'+boardFraction+'%">'+(boardView?code:'')+(boardView===2?divider:'')+(boardView===1?'':boardFrame(text))+'</div>'+
+    '<div class="related boardInfo" hidden><h3 class="flex">使用的数据集　'+ids.length+icon('x','关闭','toggleBoardInfo()','push closeInfo')+'</h3>'+
+    ids.map(j=>B(stamp()+'<span>'+datasetNames(s)[j]+'<small>'+(editing?encoded(datasetId(s,j)):src[database(s,j)])+'</small></span>'+I(editing?'copy':'chevron-right'),editing?'copySetId('+j+')':'setBoardFull(false);openSet(s,'+j+')')).join('')+
+    (editing?'<small>点击复制数据集 ID</small>':B('查看血缘','setBoardFull(false);lineage(s,0,boardIndex)','workflow'))+
     '<h3>可见范围</h3><small>'+accessLabels[boardAccess(s,b)]+'</small>'+
     (editing?'<h3>快捷键</h3><small>⌘ / Ctrl + Enter　预览<br>⌘ / Ctrl + S　保存</small>':'')+'</div></div>'
 }
@@ -1750,7 +1866,9 @@ function saveCreated(state,cfg){
   return true
 }
 
-if(location.hash==='#dataset-errors'){
+if(location.hash==='#board')openBoard(0,0)
+else if(location.hash==='#board-split'){boardExpanded=true;openBoard(0,0,2,true)}
+else if(location.hash==='#dataset-errors'){
   newDataset()
   const el=$('.yamlCanvas textarea')
   el.value=el.value.replace('datasource: warehouse','datasource: archive').replace('  - p_region','  - p_city')
