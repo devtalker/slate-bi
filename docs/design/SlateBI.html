@@ -678,6 +678,9 @@ dialog:has(.boardSettings,.permissionSettings){width:min(540px,95vw);padding:22p
 .datasetGrid .editor{min-height:0}
 .datasetGrid .yamlBox{display:flex;flex-direction:column;height:100%;border:0;border-radius:0;box-shadow:none}
 .datasetGrid .yamlCanvas{flex:1;min-height:0;height:auto}
+.datasetGrid .editor .yamlCanvas :is(pre,textarea){padding-right:50px}
+.datasetGrid .yamlCanvas .copyYaml{position:absolute;right:12px;top:10px;padding:6px;border:1px solid #dce5f0;border-radius:7px;color:#526787;background:#fff}
+.copyYaml svg{width:16px;height:16px}
 .datasetGrid .yamlCanvas pre div{min-height:22px}
 .datasetGrid .editor .yamlCanvas :is(pre,textarea){line-height:22px;padding-left:54px}
 .datasetGrid .yamlError{flex:none;max-height:35%}
@@ -1507,7 +1510,7 @@ function dataTools(){
   const modes='<div class="flex switch">'+B('源码','showDataLayout(false)','html-code',datasetSplit?'':'on')+B('分屏','showDataLayout(true)','splitBoard',datasetSplit?'on':'')+'</div>'
   return icon('chevrons-up-down','切换主题',"document.querySelector('.library').classList.add('subjectOpen')",'boardMobile',boardExpanded?'style="display:none"':'')+
     '<div class="boardTitle flex"><h1>'+title+'</h1>'+(state.creating?'':assetKind('dataset','数据集'))+'<small class="modeText">'+(editing?(state.draft===state.saved?'编辑中':'未保存'):'只读')+'</small></div>'+
-    modes+icon('copy','复制 YAML 源码','copyYaml()')+
+    modes+
     icon('layers','来源表与引用看板','toggleBoardInfo()','infoBtn','aria-expanded="false"'+(relatedMarkup()?'':' hidden'))+
     (state.creating?'':icon('workflow','查看血缘','setBoardFull(false);lineage(s,k)'))+
     (editing?B('取消',"yamlMode('cancel')")+B('保存',"yamlMode('save')",'','primary'):B('编辑',"yamlMode('edit')",'pencil','primary'))+
@@ -1829,7 +1832,8 @@ function editor(){
   const state=yamlState(),editing=state.draft!==null,text=currentYaml()
   return '<div class="editor"><div class="yamlBox '+(editing?'editing':'')+'">'+
     '<div class="yamlError" role="alert"></div><div class="yamlCanvas"><pre class="code" '+(editing?'aria-hidden="true"':'tabindex="0"')+'>'+highlightYaml(text)+'</pre>'+
-    (editing?'<textarea aria-label="YAML 源码" spellcheck="false" wrap="off" oninput="changeYaml(this)" onscroll="alignYaml(this)" onkeydown="yamlKeys(event)">'+encoded(text)+'</textarea>':'')+'</div></div>'+
+    (editing?'<textarea aria-label="YAML 源码" spellcheck="false" wrap="off" oninput="changeYaml(this)" onscroll="alignYaml(this)" onkeydown="yamlKeys(event)">'+encoded(text)+'</textarea>':'')+
+    icon('copy','复制 YAML 源码','copyYaml()','copyYaml')+'</div></div>'+
     '</div>'+splitDivider(57)+'<div class="testPane"><form class="probe" onsubmit="event.preventDefault();runPreview()" oninput="yamlState().values.set(event.target.dataset.param,event.target.value);document.getElementById(\'trial\').replaceChildren()">'+
     '<div class="flex probeTop"><strong>试跑参数</strong><small>最多 100 行</small><div class="push"></div><button type="submit" class="primary">'+I('play')+'试跑</button></div><div class="paramGrid">'+paramFields(text)+'</div></form><div id="trial" aria-live="polite"></div>'+
     '<div class="trialIdle"><strong>试跑结果</strong><div><svg viewBox="0 0 74 52" fill="none" aria-hidden="true"><rect x="3" y="3" width="60" height="42" rx="5" fill="#f6f9fe" stroke="#bfd0ed"/><path d="M4 15h58M4 25h58M4 35h58M22 15v29M43 15v29" stroke="#ccdaf1"/><path d="M10 9h10m8 0h10m8 0h10" stroke="#88abe2" stroke-width="3" stroke-linecap="round"/><circle cx="59" cy="37" r="13" fill="#e6efff" stroke="white" stroke-width="2"/><path d="m56 31 9 6-9 6z" fill="#356dd1"/></svg>点击「试跑」预览查询结果</div></div></div>'
