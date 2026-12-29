@@ -412,10 +412,13 @@ html:has(#traceDrawer[open]){overflow:hidden}
 .traceLink svg{width:15px;height:15px}
 .traceLink svg:last-child{width:13px;color:#8ca0ba}
 .traceLink:hover{color:#1044ac;text-decoration:underline}
-.lanes .traceLink{display:flex;background:white;border:1px solid #dbe4f1;border-radius:7px;padding:10px;justify-content:center;color:#233858;overflow-wrap:anywhere}
-.lanes .traceLink:is(.focus,:hover,:focus-visible){border-color:#75a4f5;background:#edf5ff;color:#1458c9;text-decoration:none}
-.lanes .traceLink svg:last-child{opacity:0}
-.lanes .traceLink:is(:hover,:focus-visible) svg:last-child{opacity:1;color:inherit}
+.traceNode{display:flex;align-items:stretch;background:white;border:1px solid #dbe4f1;border-radius:7px;color:#233858}
+.traceNode:is(.focus,:hover,:focus-within,.picked){border-color:#75a4f5;background:#edf5ff;color:#1458c9}
+.lanes .traceNode button{flex:1;min-width:0;background:none;border:none;color:inherit;padding:10px 0 10px 8px}
+.traceNode .traceLink{padding:0 8px;color:inherit;border-radius:5px}
+.traceNode .traceLink:hover{background:#dbeaff}
+.traceNode .traceLink:hover svg{color:#1458c9}
+.traceNode.dim:not(:hover,:focus-within){opacity:.45}
 .traceDetails h3{padding:22px 22px 14px}
 .traceDetails td,.traceDetails th{text-align:left;padding:10px 22px}
 .traceDetails td:last-child{width:45%}
@@ -1979,9 +1982,15 @@ function lineage(i,j,b=-1){
     const sets=board?used(i,index-data.length):[index]
     const targets=board?[index-data.length]:boardIds(i,index)
     const sources=[],refs=[],edges=[]
-    const link=(kind,label,id,selected=false)=>'<a class="traceLink '+(selected?'focus':'')+'" target="_blank" rel="noopener" title="在新标签页打开" href="#asset/'+kind+'/'+id+'/'+scene+'">'+I(kind)+label+I('arrow-up-right')+'</a>'
-    const setLink=n=>link('dataset',data[n],i+'/'+n,n===index)
-    const boardLink=n=>link('board',bs[n],i+'/'+n,n+data.length===index)
+    const href=(kind,id)=>'#asset/'+kind+'/'+id+'/'+scene
+    const link=(kind,label,id)=>'<a class="traceLink" target="_blank" rel="noopener" title="在新标签页打开" href="'+href(kind,id)+'">'+I(kind)+label+I('arrow-up-right')+'</a>'
+    function node(kind,label,id,value){
+      const hint=value==null?'高亮关联路径':'查看血缘'
+      return '<div class="traceNode'+(value===index?' focus':'')+'"><button title="'+hint+'">'+I(kind)+label+'</button>'+
+        '<a class="traceLink" target="_blank" rel="noopener" title="在新标签页打开" aria-label="新标签页打开 '+label+'" href="'+href(kind,id)+'">'+I('arrow-up-right')+'</a></div>'
+    }
+    const setLink=n=>link('dataset',data[n],i+'/'+n)
+    const boardLink=n=>link('board',bs[n],i+'/'+n)
     const dbLink=db=>link('database',src[db],db)
     const tableLink=({name,db})=>link('table-2',encoded(name),db+'/'+encodeURIComponent(name))
     const rows=sets.map((n,pos)=>{
@@ -1999,12 +2008,42 @@ function lineage(i,j,b=-1){
       return ['<span class="traceDataset">'+setLink(n)+copy+'</span>',dbLink(db),'<div class="tableRefs">'+(tables.join('')||'—')+'</div>']
     })
     $('.traceFilter small').textContent=refs.length+' 张源表　/　'+sets.length+' 个数据集　/　'+targets.length+' 张看板'
-    const lanes=[sources.map(dbLink),refs.map(tableLink),sets.map(setLink),targets.map(boardLink)]
+    const lanes=[
+      sources.map(db=>node('database',src[db],db)),
+      refs.map(({name,db})=>node('table-2',encoded(name),db+'/'+encodeURIComponent(name))),
+      sets.map(n=>node('dataset',data[n],i+'/'+n,n)),
+      targets.map(n=>node('board',bs[n],i+'/'+n,data.length+n))
+    ]
     $('.traceGraph').innerHTML='<div class="lanes">'+lanes.map((links,p)=>'<div><small>'+['数据源','源表','数据集','看板'][p]+'</small>'+(links.join('')||'<span class="muted" style="text-align:center">—</span>')+'</div>').join('')+'</div>'
     $('.traceDetails').innerHTML=board?'<h3>使用的数据集</h3>'+(rows.length?table('数据集|数据源|源表',rows):'<p>暂未使用数据集</p>'):
       '<h3>引用看板</h3>'+(targets.length?table('看板|可见范围',targets.map(n=>[boardLink(n),visibilitySummary(i,n)])):'<p>暂无看板引用</p>')
     const box=$('.traceGraph .lanes')
     box.connections=edges
+    const columns=Array.from(box.children,col=>[...col.querySelectorAll('.traceNode')])
+    columns.forEach((nodes,c)=>nodes.forEach((item,pos)=>{
+      const btn=item.querySelector('button')
+      btn.onclick=()=>{
+        if(c>=2){
+          picker.value=c===2?sets[pos]:data.length+targets[pos]
+          draw()
+          $('.lanes .focus button')?.focus({preventScroll:true})
+          return
+        }
+        const clear=item.classList.contains('picked')
+        const path=columns.map(()=>new Set())
+        path[c].add(pos)
+        if(c===1)path[0].add(sources.indexOf(refs[pos].db))
+        for(const [level,a,b] of edges){
+          if(level>=c&&path[level].has(a))path[level+1].add(b)
+        }
+        columns.forEach((col,l)=>col.forEach((el,n)=>{
+          el.classList.toggle('dim',!clear&&!path[l].has(n))
+          el.classList.toggle('picked',!clear&&el===item)
+          if(l<2)el.querySelector('button').setAttribute('aria-pressed',String(!clear&&el===item))
+        }))
+        connect()
+      }
+    }))
     observer.disconnect()
     observer.observe(box)
     drawer.scrollTop=0
@@ -2020,10 +2059,11 @@ function connect(){
   if(!box)return
   const rect=box.getBoundingClientRect()
   const paths=box.connections.map(([c,a,b])=>{
-    const start=box.children[c].querySelectorAll('a')[a].getBoundingClientRect()
-    const end=box.children[c+1].querySelectorAll('a')[b].getBoundingClientRect()
+    const from=box.children[c].querySelectorAll('.traceNode')[a],to=box.children[c+1].querySelectorAll('.traceNode')[b]
+    const start=from.getBoundingClientRect(),end=to.getBoundingClientRect()
+    const faded=from.classList.contains('dim')||to.classList.contains('dim')
     const x=start.right-rect.left,y=start.top+start.height/2-rect.top,u=end.left-rect.left,v=end.top+end.height/2-rect.top
-    return '<path d="M'+x+' '+y+' C'+(x+22)+' '+y+' '+(u-22)+' '+v+' '+u+' '+v+'" fill="none" stroke-width="1.7" stroke="#80a9df"/>'
+    return '<path d="M'+x+' '+y+' C'+(x+22)+' '+y+' '+(u-22)+' '+v+' '+u+' '+v+'" fill="none" stroke-width="1.7" stroke="#80a9df" opacity="'+(faded ? 0.15 : 1)+'"/>'
   })
   box.querySelector('.edges')?.remove()
   box.insertAdjacentHTML('beforeend','<svg class="edges" aria-hidden="true">'+paths.join('')+'</svg>')
